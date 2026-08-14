@@ -1,0 +1,958 @@
+(function (global) {
+  "use strict";
+
+  const EPSILON = 1e-5;
+
+  class Vector {
+    constructor(x = 0, y = 0, z = 0) { this.x = Number(x) || 0; this.y = Number(y) || 0; this.z = Number(z) || 0; }
+    clone() { return new Vector(this.x, this.y, this.z); }
+    negated() { return new Vector(-this.x, -this.y, -this.z); }
+    plus(a) { return new Vector(this.x + a.x, this.y + a.y, this.z + a.z); }
+    minus(a) { return new Vector(this.x - a.x, this.y - a.y, this.z - a.z); }
+    times(a) { return new Vector(this.x * a, this.y * a, this.z * a); }
+    dividedBy(a) { return Math.abs(a) < EPSILON ? this.clone() : this.times(1 / a); }
+    dot(a) { return this.x * a.x + this.y * a.y + this.z * a.z; }
+    lerp(a, t) { return this.plus(a.minus(this).times(t)); }
+    length() { return Math.sqrt(this.dot(this)); }
+    unit() { const length = this.length(); return length > EPSILON ? this.dividedBy(length) : new Vector(0, 1, 0); }
+    cross(a) { return new Vector(this.y * a.z - this.z * a.y, this.z * a.x - this.x * a.z, this.x * a.y - this.y * a.x); }
+    toArray() { return [this.x, this.y, this.z]; }
+    static from(value) { return value instanceof Vector ? value : new Vector(value?.[0], value?.[1], value?.[2]); }
+  }
+
+  class Vertex {
+    constructor(pos, normal) { this.pos = Vector.from(pos); this.normal = Vector.from(normal || [0, 1, 0]); }
+    clone() { return new Vertex(this.pos.clone(), this.normal.clone()); }
+    flip() { this.normal = this.normal.negated(); }
+    interpolate(other, t) { return new Vertex(this.pos.lerp(other.pos, t), this.normal.lerp(other.normal, t).unit()); }
+  }
+
+  class Plane {
+    constructor(normal, w) { this.normal = Vector.from(normal); this.w = Number(w) || 0; }
+    clone() { return new Plane(this.normal.clone(), this.w); }
+    flip() { this.normal = this.normal.negated(); this.w = -this.w; }
+    static fromPoints(a, b, c) {
+      const normal = Vector.from(b).minus(Vector.from(a)).cross(Vector.from(c).minus(Vector.from(a))).unit();
+      return new Plane(normal, normal.dot(Vector.from(a)));
+    }
+    splitPolygon(polygon, coplanarFront, coplanarBack, front, back) {
+      const COPLANAR = 0, FRONT = 1, BACK = 2, SPANNING = 3;
+      let polygonType = 0;
+      const types = polygon.vertices.map(vertex => {
+        const t = this.normal.dot(vertex.pos) - this.w;
+        const type = t < -EPSILON ? BACK : t > EPSILON ? FRONT : COPLANAR;
+        polygonType |= type;
+        return type;
+      });
+      if (polygonType === COPLANAR) {
+        (this.normal.dot(polygon.plane.normal) > 0 ? coplanarFront : coplanarBack).push(polygon);
+      } else if (polygonType === FRONT) {
+        front.push(polygon);
+      } else if (polygonType === BACK) {
+        back.push(polygon);
+      } else {
+        const f = [], b = [];
+        for (let i = 0; i < polygon.vertices.length; i += 1) {
+          const j = (i + 1) % polygon.vertices.length;
+          const ti = types[i], tj = types[j];
+          const vi = polygon.vertices[i], vj = polygon.vertices[j];
+          if (ti !== BACK) f.push(vi);
+          if (ti !== FRONT) b.push(ti !== BACK ? vi.clone() : vi);
+          if ((ti | tj) === SPANNING) {
+            const denominator = this.normal.dot(vj.pos.minus(vi.pos));
+            if (Math.abs(denominator) < EPSILON) continue;
+            const t = (this.w - this.normal.dot(vi.pos)) / denominator;
+            const v = vi.interpolate(vj, t);
+            f.push(v);
+            b.push(v.clone());
+          }
+        }
+        if (f.length >= 3) front.push(new Polygon(f, polygon.shared));
+        if (b.length >= 3) back.push(new Polygon(b, polygon.shared));
+      }
+    }
+  }
+
+  class Polygon {
+    constructor(vertices, shared = null) {
+      this.vertices = vertices;
+      this.shared = shared;
+      this.plane = Plane.fromPoints(vertices[0].pos, vertices[1].pos, vertices[2].pos);
+      this.vertices.forEach(vertex => { vertex.normal = this.plane.normal.clone(); });
+    }
+    clone() { return new Polygon(this.vertices.map(vertex => vertex.clone()), this.shared); }
+    flip() { this.vertices.reverse().forEach(vertex => vertex.flip()); this.plane.flip(); }
+  }
+
+  class Node {
+    constructor(polygons) {
+      this.plane = null;
+      this.front = null;
+      this.back = null;
+      this.polygons = [];
+      if (polygons?.length) this.build(polygons);
+    }
+    clone() {
+      const node = new Node();
+      node.plane = this.plane?.clone() || null;
+      node.front = this.front?.clone() || null;
+      node.back = this.back?.clone() || null;
+      node.polygons = this.polygons.map(polygon => polygon.clone());
+      return node;
+    }
+    invert() {
+      this.polygons.forEach(polygon => polygon.flip());
+      this.plane?.flip();
+      this.front?.invert();
+      this.back?.invert();
+      const temp = this.front; this.front = this.back; this.back = temp;
+    }
+    clipPolygons(polygons) {
+      if (!this.plane) return polygons.slice();
+      let front = [], back = [];
+      polygons.forEach(polygon => this.plane.splitPolygon(polygon, front, back, front, back));
+      if (this.front) front = this.front.clipPolygons(front);
+      if (this.back) back = this.back.clipPolygons(back); else back = [];
+      return front.concat(back);
+    }
+    clipTo(node) {
+      this.polygons = node.clipPolygons(this.polygons);
+      this.front?.clipTo(node);
+      this.back?.clipTo(node);
+    }
+    allPolygons() {
+      let polygons = this.polygons.slice();
+      if (this.front) polygons = polygons.concat(this.front.allPolygons());
+      if (this.back) polygons = polygons.concat(this.back.allPolygons());
+      return polygons;
+    }
+    build(polygons) {
+      if (!polygons.length) return;
+      if (!this.plane) this.plane = polygons[0].plane.clone();
+      const front = [], back = [];
+      polygons.forEach(polygon => this.plane.splitPolygon(polygon, this.polygons, this.polygons, front, back));
+      if (front.length) { if (!this.front) this.front = new Node(); this.front.build(front); }
+      if (back.length) { if (!this.back) this.back = new Node(); this.back.build(back); }
+    }
+  }
+
+  class Solid {
+    constructor(polygons) { this.polygons = polygons || []; }
+    clone() { return new Solid(this.polygons.map(polygon => polygon.clone())); }
+    toPolygons() { return this.polygons; }
+    union(other) {
+      const a = new Node(this.clone().polygons), b = new Node(other.clone().polygons);
+      a.clipTo(b); b.clipTo(a); b.invert(); b.clipTo(a); b.invert(); a.build(b.allPolygons());
+      return protect(new Solid(a.allPolygons()));
+    }
+    subtract(other) {
+      const a = new Node(this.clone().polygons), b = new Node(other.clone().polygons);
+      a.invert(); a.clipTo(b); b.clipTo(a); b.invert(); b.clipTo(a); b.invert(); a.build(b.allPolygons()); a.invert();
+      return protect(new Solid(a.allPolygons()));
+    }
+    intersect(other) {
+      const a = new Node(this.clone().polygons), b = new Node(other.clone().polygons);
+      a.invert(); b.clipTo(a); b.invert(); a.clipTo(b); b.clipTo(a); a.build(b.allPolygons()); a.invert();
+      return protect(new Solid(a.allPolygons()));
+    }
+    inverse() { const result = this.clone(); result.polygons.forEach(polygon => polygon.flip()); return result; }
+  }
+
+  function protect(solid) {
+    return solid;
+  }
+
+  function polygon(points, shared) {
+    const vertices = points.map(point => new Vertex(point, [0, 1, 0]));
+    return new Polygon(vertices, shared);
+  }
+
+  function boxSolid() {
+    const p = [
+      [-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5],
+      [-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]
+    ];
+    const faces = [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]];
+    return new Solid(faces.map(face => polygon(face.map(index => p[index]))));
+  }
+
+  function cylinderSolid(segments = 32) {
+    const polygons = [];
+    const bottom = [], top = [];
+    for (let i = 0; i < segments; i += 1) {
+      const angle = i * Math.PI * 2 / segments;
+      bottom.push([Math.cos(angle) * .5, -.5, Math.sin(angle) * .5]);
+      top.push([Math.cos(angle) * .5, .5, Math.sin(angle) * .5]);
+    }
+    polygons.push(polygon(bottom));
+    polygons.push(polygon(top.slice().reverse()));
+    for (let i = 0; i < segments; i += 1) {
+      const j = (i + 1) % segments;
+      polygons.push(polygon([bottom[i], top[i], top[j], bottom[j]]));
+    }
+    return new Solid(polygons);
+  }
+
+  function coneSolid(segments = 32) {
+    const polygons = [];
+    const bottom = [];
+    for (let i = 0; i < segments; i += 1) {
+      const angle = i * Math.PI * 2 / segments;
+      bottom.push([Math.cos(angle) * .5, -.5, Math.sin(angle) * .5]);
+    }
+    polygons.push(polygon(bottom));
+    const apex = [0,.5,0];
+    for (let i = 0; i < segments; i += 1) {
+      const j = (i + 1) % segments;
+      polygons.push(polygon([bottom[i],apex,bottom[j]]));
+    }
+    return new Solid(polygons);
+  }
+
+  function sphereSolid(latSegments = 12, lonSegments = 20) {
+    const polygons = [];
+    function point(lat, lon) {
+      const phi = lat * Math.PI / latSegments;
+      const theta = lon * Math.PI * 2 / lonSegments;
+      return [Math.cos(theta) * Math.sin(phi) * .5, Math.cos(phi) * .5, Math.sin(theta) * Math.sin(phi) * .5];
+    }
+    for (let lat = 0; lat < latSegments; lat += 1) {
+      for (let lon = 0; lon < lonSegments; lon += 1) {
+        const a = point(lat,lon), b = point(lat,lon+1), c = point(lat+1,lon+1), d = point(lat+1,lon);
+        if (lat === 0) polygons.push(polygon([a,c,d]));
+        else if (lat === latSegments - 1) polygons.push(polygon([a,b,d]));
+        else polygons.push(polygon([a,b,c,d]));
+      }
+    }
+    return new Solid(polygons);
+  }
+
+  function wedgeSolid() {
+    const p = [
+      [-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,-.5],
+      [.5,-.5,-.5],[.5,.5,-.5],[.5,-.5,.5]
+    ];
+    const faces = [[1,2,0],[4,5,3],[3,5,1,0],[2,4,3,0],[5,4,2,1]];
+    return new Solid(faces.map(face => polygon(face.map(index=>p[index]))));
+  }
+
+  function primitiveSolid(primitive) {
+    if (primitive === "cylinder") return cylinderSolid();
+    if (primitive === "sphere") return sphereSolid();
+    if (primitive === "cone") return coneSolid();
+    if (primitive === "wedge") return wedgeSolid();
+    if (primitive === "tube") return cylinderSolid(36).subtract(transformSolid(cylinderSolid(36), { dimensions:[.62,1.04,.62] }));
+    return boxSolid();
+  }
+
+  function rotatePoint(point, rotationDegrees) {
+    let x = point.x, y = point.y, z = point.z;
+    const rx = (Number(rotationDegrees?.[0]) || 0) * Math.PI / 180;
+    const ry = (Number(rotationDegrees?.[1]) || 0) * Math.PI / 180;
+    const rz = (Number(rotationDegrees?.[2]) || 0) * Math.PI / 180;
+    let c = Math.cos(rx), s = Math.sin(rx), ny = y*c-z*s, nz = y*s+z*c; y=ny; z=nz;
+    c = Math.cos(ry); s = Math.sin(ry); let nx=x*c+z*s; nz=-x*s+z*c; x=nx; z=nz;
+    c = Math.cos(rz); s = Math.sin(rz); nx=x*c-y*s; ny=x*s+y*c; x=nx; y=ny;
+    return new Vector(x,y,z);
+  }
+
+  function transformPoint(point, transform) {
+    const dimensions = transform?.dimensions || [1,1,1];
+    const position = transform?.position || [0,0,0];
+    const scaled = new Vector(point.x * (Number(dimensions[0]) || 1), point.y * (Number(dimensions[1]) || 1), point.z * (Number(dimensions[2]) || 1));
+    const rotated = rotatePoint(scaled, transform?.rotation || [0,0,0]);
+    return rotated.plus(Vector.from(position));
+  }
+
+  function transformSolid(solid, transform = {}) {
+    return new Solid(solid.polygons.map(source => {
+      const points = source.vertices.map(vertex => transformPoint(vertex.pos, transform));
+      return polygon(points.map(point => point.toArray()), source.shared);
+    }));
+  }
+
+  function meshSolid(mesh, transform = {}) {
+    if (!mesh || !Array.isArray(mesh.positions) || !Array.isArray(mesh.indices)) throw new Error("The selected mesh is incomplete.");
+    const polygons = [];
+    for (let i = 0; i < mesh.indices.length; i += 3) {
+      const points = [];
+      for (let j = 0; j < 3; j += 1) {
+        const index = Number(mesh.indices[i+j]) * 3;
+        const point = new Vector(mesh.positions[index],mesh.positions[index+1],mesh.positions[index+2]);
+        points.push(transformPoint(point, transform).toArray());
+      }
+      try { polygons.push(polygon(points)); } catch (_) {}
+    }
+    if (!polygons.length) throw new Error("The selected mesh does not contain usable closed geometry.");
+    return new Solid(polygons);
+  }
+
+  function solidFromObject(object) {
+    if (!object || object.visible === false) throw new Error("The selected object is hidden.");
+    const transform = { position:object.position || [0,0,0], rotation:object.rotation || [0,0,0], dimensions:object.dimensions || [1,1,1] };
+    if (object.primitive === "mesh") return meshSolid(object.mesh, transform);
+    return transformSolid(primitiveSolid(object.primitive === "plate" ? "box" : object.primitive), transform);
+  }
+
+  function profilePoints(profile, width, height, segments = 32) {
+    width = Math.max(.1, Number(width) || 20); height = Math.max(.1, Number(height) || width);
+    if (profile === "circle") {
+      return Array.from({length:segments},(_,i)=>{
+        const a=i*Math.PI*2/segments;return [Math.cos(a)*width/2,Math.sin(a)*height/2];
+      });
+    }
+    if (profile === "slot") {
+      const radius = Math.min(width,height)/2;
+      const straight = Math.max(0,width/2-radius);
+      const points=[];
+      for(let i=0;i<=segments/2;i+=1){const a=-Math.PI/2+i*Math.PI/(segments/2);points.push([straight+Math.cos(a)*radius,Math.sin(a)*radius]);}
+      for(let i=0;i<=segments/2;i+=1){const a=Math.PI/2+i*Math.PI/(segments/2);points.push([-straight+Math.cos(a)*radius,Math.sin(a)*radius]);}
+      return points;
+    }
+    return [[-width/2,-height/2],[width/2,-height/2],[width/2,height/2],[-width/2,height/2]];
+  }
+
+  function mapSketchPoint(u,v,w,plane,center) {
+    const c = center || [0,0,0];
+    if (plane === "top") return [u+c[0],w+c[1],-v+c[2]];
+    if (plane === "right") return [w+c[0],v+c[1],-u+c[2]];
+    return [u+c[0],v+c[1],w+c[2]];
+  }
+
+  function extrudeProfile(options = {}) {
+    const points = profilePoints(options.profile || "rectangle", options.width, options.height, options.segments || 32);
+    const depth = Math.max(.1, Number(options.depth) || 10);
+    const half = depth/2;
+    const plane = ["top","front","right"].includes(options.plane) ? options.plane : "top";
+    const center = (options.center || [0,0,0]).map(value=>Number(value)||0);
+    const bottom = points.map(([u,v])=>mapSketchPoint(u,v,-half,plane,center));
+    const top = points.map(([u,v])=>mapSketchPoint(u,v,half,plane,center));
+    const polygons=[polygon(bottom.slice().reverse()),polygon(top)];
+    for(let i=0;i<points.length;i+=1){const j=(i+1)%points.length;polygons.push(polygon([bottom[i],bottom[j],top[j],top[i]]));}
+    return new Solid(polygons);
+  }
+
+  function normalizedFaceFrame(options = {}) {
+    const normal = Vector.from(options.normal || [0,1,0]).unit();
+    let u = Vector.from(options.uAxis || [1,0,0]);
+    u = u.minus(normal.times(u.dot(normal)));
+    if (u.length() < EPSILON) {
+      const fallback = Math.abs(normal.y) < 0.9 ? new Vector(0,1,0) : new Vector(1,0,0);
+      u = fallback.minus(normal.times(fallback.dot(normal)));
+    }
+    u = u.unit();
+    let v = normal.cross(u).unit();
+    if (v.length() < EPSILON) v = new Vector(0,0,1);
+    return {
+      center: Vector.from(options.center || [0,0,0]),
+      normal,
+      u,
+      v
+    };
+  }
+
+  function solveSketchConstraints(options = {}) {
+    const constraints = options.constraints && typeof options.constraints === "object" ? options.constraints : {};
+    let width = Math.max(.1, Number(options.width) || 20);
+    let height = Math.max(.1, Number(options.height) || width);
+    let offsetU = Number(options.offsetU);
+    let offsetV = Number(options.offsetV);
+    const widthKnown = Number.isFinite(Number(options.width));
+    const heightKnown = Number.isFinite(Number(options.height));
+    const uKnown = Number.isFinite(offsetU);
+    const vKnown = Number.isFinite(offsetV);
+    if (!uKnown) offsetU = 0;
+    if (!vKnown) offsetV = 0;
+    if (constraints.equal_sides) height = width;
+    if (constraints.center_u || constraints.symmetric) offsetU = 0;
+    if (constraints.center_v || constraints.symmetric) offsetV = 0;
+    const unresolved = [];
+    if (!widthKnown) unresolved.push("width");
+    if (!heightKnown && !constraints.equal_sides) unresolved.push("height");
+    if (!uKnown && !constraints.center_u && !constraints.symmetric) unresolved.push("horizontal position");
+    if (!vKnown && !constraints.center_v && !constraints.symmetric) unresolved.push("vertical position");
+    const applied = [];
+    if (constraints.equal_sides) applied.push("equal width and height");
+    if (constraints.center_u || constraints.symmetric) applied.push("centered on face U axis");
+    if (constraints.center_v || constraints.symmetric) applied.push("centered on face V axis");
+    if (constraints.symmetric) applied.push("symmetric about selected face center");
+    if (widthKnown) applied.push(`width = ${width} mm`);
+    if (heightKnown && !constraints.equal_sides) applied.push(`height = ${height} mm`);
+    if (uKnown && !constraints.center_u && !constraints.symmetric) applied.push(`U offset = ${offsetU} mm`);
+    if (vKnown && !constraints.center_v && !constraints.symmetric) applied.push(`V offset = ${offsetV} mm`);
+    return {
+      width,
+      height,
+      offsetU,
+      offsetV,
+      constraints: applied,
+      unresolved,
+      degrees_of_freedom: unresolved.length,
+      status: unresolved.length ? "under_constrained" : "fully_constrained"
+    };
+  }
+
+  function faceProfileSolid(options = {}) {
+    const frame = normalizedFaceFrame(options);
+    const solved = solveSketchConstraints(options);
+    const points = profilePoints(options.profile || "rectangle", solved.width, solved.height, options.segments || 36);
+    const start = Number.isFinite(Number(options.start)) ? Number(options.start) : 0;
+    const end = Number.isFinite(Number(options.end)) ? Number(options.end) : Math.max(.1, Number(options.depth) || 10);
+    if (Math.abs(end - start) < EPSILON) throw new Error("Face extrusion distance must be greater than zero.");
+    const faceCenter = frame.center.plus(frame.u.times(solved.offsetU)).plus(frame.v.times(solved.offsetV));
+    const mapPoint = (uv, w) => faceCenter.plus(frame.u.times(uv[0])).plus(frame.v.times(uv[1])).plus(frame.normal.times(w)).toArray();
+    const low = Math.min(start,end), high = Math.max(start,end);
+    const bottom = points.map(point => mapPoint(point, low));
+    const top = points.map(point => mapPoint(point, high));
+    const polygons = [polygon(bottom.slice().reverse()), polygon(top)];
+    for (let i=0;i<points.length;i+=1) {
+      const j=(i+1)%points.length;
+      polygons.push(polygon([bottom[i],bottom[j],top[j],top[i]]));
+    }
+    return { solid:new Solid(polygons), frame, solved, start:low, end:high, center:faceCenter };
+  }
+
+  function faceSketchGeometry(baseObject, options = {}) {
+    const operation = ["new_body","join","cut"].includes(options.operation) ? options.operation : "new_body";
+    const depth = Math.max(.1, Number(options.depth) || 8);
+    const flip = options.flip_direction === true;
+    const normal = Vector.from(options.normal || [0,1,0]).unit().times(flip ? -1 : 1);
+    const overlap = Math.min(.2, Math.max(.02, depth * .01));
+    let start = 0, end = depth;
+    if (operation === "join") { start = -overlap; end = depth; }
+    if (operation === "cut") { start = -depth; end = overlap; }
+    const tool = faceProfileSolid(Object.assign({}, options, { normal:normal.toArray(), start, end, depth }));
+    let solid = tool.solid;
+    if (operation !== "new_body") {
+      if (!baseObject) throw new Error("Select the solid that should receive this face sketch feature.");
+      const base = solidFromObject(baseObject);
+      solid = operation === "cut" ? base.subtract(tool.solid) : base.union(tool.solid);
+      if (!solid.polygons.length) throw new Error("The face sketch operation removed all solid geometry. Reduce the profile or extrusion depth.");
+    }
+    const geometry = solidToCreatorGeometry(solid);
+    return Object.assign({}, geometry, {
+      sketch: {
+        operation,
+        profile:String(options.profile || "rectangle"),
+        width_mm:tool.solved.width,
+        height_mm:tool.solved.height,
+        depth_mm:depth,
+        offset_u_mm:tool.solved.offsetU,
+        offset_v_mm:tool.solved.offsetV,
+        constraint_status:tool.solved.status,
+        degrees_of_freedom:tool.solved.degrees_of_freedom,
+        constraints:tool.solved.constraints.slice(),
+        unresolved:tool.solved.unresolved.slice(),
+        face_point_mm:tool.frame.center.toArray(),
+        face_normal:tool.frame.normal.toArray(),
+        face_u_axis:tool.frame.u.toArray(),
+        face_v_axis:tool.frame.v.toArray(),
+        flip_direction:flip
+      }
+    });
+  }
+
+
+  function sketchKernel() {
+    let kernel = global.ContinuumSketchKernel;
+    if (!kernel && typeof require === "function") {
+      try { require("./sketch-kernel.js"); kernel = global.ContinuumSketchKernel; }
+      catch (_) {}
+    }
+    if (!kernel) throw new Error("The Continuum Sketch Kernel is not loaded.");
+    return kernel;
+  }
+
+  function triangulateLoop2d(input) {
+    const points=(input||[]).map(p=>[Number(p[0])||0,Number(p[1])||0]);
+    if(points.length<3)throw new Error("A closed sketch profile needs at least three points.");
+    const area=sketchKernel().signedArea(points);
+    const order=Array.from({length:points.length},(_,i)=>i);
+    if(area<0)order.reverse();
+    const tris=[];
+    const cross2=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    const inTri=(p,a,b,c)=>{
+      const c1=cross2(p,a,b),c2=cross2(p,b,c),c3=cross2(p,c,a);
+      const neg=(c1<-EPSILON)||(c2<-EPSILON)||(c3<-EPSILON),pos=(c1>EPSILON)||(c2>EPSILON)||(c3>EPSILON);
+      return !(neg&&pos);
+    };
+    let guard=0;
+    while(order.length>3&&guard++<points.length*points.length){
+      let ear=false;
+      for(let k=0;k<order.length;k+=1){
+        const ia=order[(k-1+order.length)%order.length],ib=order[k],ic=order[(k+1)%order.length];
+        const a=points[ia],b=points[ib],c=points[ic];
+        if(cross2(a,b,c)<=EPSILON)continue;
+        let contains=false;
+        for(const idx of order){if(idx===ia||idx===ib||idx===ic)continue;if(inTri(points[idx],a,b,c)){contains=true;break;}}
+        if(contains)continue;
+        tris.push([ia,ib,ic]);order.splice(k,1);ear=true;break;
+      }
+      if(!ear)break;
+    }
+    if(order.length===3)tris.push(order.slice());
+    if(!tris.length)throw new Error("The sketch contour could not be triangulated. Remove self-intersections or overlapping entities.");
+    return {points,triangles:tris,ccw:area>=0};
+  }
+
+  function extrudeSketchLoop(points, frame, start, end) {
+    const tri=triangulateLoop2d(points);
+    const center=frame.center,normal=frame.normal,u=frame.u,v=frame.v;
+    const map=(p,w)=>center.plus(u.times(p[0])).plus(v.times(p[1])).plus(normal.times(w)).toArray();
+    const low=Math.min(start,end),high=Math.max(start,end);
+    const bottom=tri.points.map(p=>map(p,low)),top=tri.points.map(p=>map(p,high));
+    const polygons=[];
+    for(const t of tri.triangles){polygons.push(polygon([bottom[t[2]],bottom[t[1]],bottom[t[0]]]));polygons.push(polygon([top[t[0]],top[t[1]],top[t[2]]]));}
+    for(let i=0;i<tri.points.length;i+=1){const j=(i+1)%tri.points.length;polygons.push(polygon([bottom[i],bottom[j],top[j],top[i]]));}
+    return protect(new Solid(polygons));
+  }
+
+  function sketchProfileSolidFromEntities(options = {}) {
+    const kernel=sketchKernel();
+    const solved=kernel.solveSketch(options.sketch||{}, {iterations:16, contourTolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
+    if(solved.status==="constraint_conflict")throw new Error("The sketch contains conflicting constraints. Resolve the highlighted relationships before creating a solid feature.");
+    const loops=kernel.buildContours(solved.sketch,{tolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
+    if(!loops.length)throw new Error("The sketch does not contain a closed profile. Close the endpoints before creating a solid feature.");
+    const frame=normalizedFaceFrame(options);
+    const start=Number.isFinite(Number(options.start))?Number(options.start):0;
+    const end=Number.isFinite(Number(options.end))?Number(options.end):Math.max(.1,Number(options.depth)||8);
+    const loopInfo=loops.map((loop,index)=>({loop,index,area:kernel.signedArea(loop),absArea:Math.abs(kernel.signedArea(loop)),sample:loop[0]})).sort((a,b)=>b.absArea-a.absArea);
+    const roots=[];
+    for(const info of loopInfo){
+      let parent=null;
+      for(const candidate of roots.concat(loopInfo.filter(x=>x!==info&&x.absArea>info.absArea))){
+        if(candidate.loop&&kernel.pointInPolygon(info.sample,candidate.loop)){if(!parent||candidate.absArea<parent.absArea)parent=candidate;}
+      }
+      info.parent=parent;
+      let depth=0,p=parent;while(p){depth+=1;p=p.parent;}info.nesting=depth;
+    }
+    let result=null;
+    for(const info of loopInfo){
+      const solid=extrudeSketchLoop(info.loop,frame,start,end);
+      if(info.nesting%2===0)result=result?result.union(solid):solid;
+      else if(result)result=result.subtract(solid);
+    }
+    if(!result||!result.polygons.length)throw new Error("The sketch profiles did not produce a valid closed solid.");
+    return {solid:result,frame,solved,loops,start,end};
+  }
+
+  function entitySketchGeometry(baseObject, options = {}) {
+    const operation=["new_body","join","cut"].includes(options.operation)?options.operation:"new_body";
+    const depth=Math.max(.1,Number(options.depth)||8),flip=options.flip_direction===true;
+    const normal=Vector.from(options.normal||[0,1,0]).unit().times(flip?-1:1);
+    const overlap=Math.min(.2,Math.max(.02,depth*.01));
+    let start=0,end=depth;if(operation==="join"){start=-overlap;end=depth;}if(operation==="cut"){start=-depth;end=overlap;}
+    const tool=sketchProfileSolidFromEntities(Object.assign({},options,{normal:normal.toArray(),start,end,depth}));
+    let solid=tool.solid;
+    if(operation!=="new_body"){
+      if(!baseObject)throw new Error("Select the source solid for this sketch feature.");
+      const base=solidFromObject(baseObject);solid=operation==="cut"?base.subtract(tool.solid):base.union(tool.solid);
+      if(!solid.polygons.length)throw new Error("The sketch operation removed all solid geometry. Adjust the profile or feature depth.");
+    }
+    const geometry=solidToCreatorGeometry(solid);
+    return Object.assign({},geometry,{sketch:{
+      operation,depth_mm:depth,flip_direction:flip,entity_count:tool.solved.sketch.entities.length,constraint_count:tool.solved.sketch.constraints.length,
+      constraint_status:tool.solved.status,degrees_of_freedom:tool.solved.degrees_of_freedom,closed_profiles:tool.loops.length,
+      entities:JSON.parse(JSON.stringify(tool.solved.sketch.entities)),constraints:JSON.parse(JSON.stringify(tool.solved.sketch.constraints)),
+      face_point_mm:tool.frame.center.toArray(),face_normal:tool.frame.normal.toArray(),face_u_axis:tool.frame.u.toArray(),face_v_axis:tool.frame.v.toArray()
+    }});
+  }
+
+  function combineSolids(solids, mode) {
+    if (!solids.length) throw new Error("No solid geometry was selected.");
+    let result = solids[0];
+    if (mode === "subtract") {
+      for (let i=1;i<solids.length;i+=1) result = result.subtract(solids[i]);
+    } else if (mode === "intersect") {
+      for (let i=1;i<solids.length;i+=1) result = result.intersect(solids[i]);
+    } else {
+      for (let i=1;i<solids.length;i+=1) result = result.union(solids[i]);
+    }
+    if (!result.polygons.length) throw new Error("The operation produced no remaining solid. Check the object positions and sizes.");
+    return result;
+  }
+
+  function hashMesh(mesh) {
+    let hash = 2166136261;
+    const sample = [].concat(mesh.positions || [], mesh.indices || []);
+    for (let i=0;i<sample.length;i+=1) {
+      const text=String(Number(sample[i]).toFixed(5));
+      for(let j=0;j<text.length;j+=1){hash^=text.charCodeAt(j);hash=Math.imul(hash,16777619);}
+    }
+    return (hash>>>0).toString(16).padStart(8,"0")+"-"+(mesh.positions?.length||0)+"-"+(mesh.indices?.length||0);
+  }
+
+  function solidToCreatorGeometry(solid) {
+    const positions=[],normals=[],indices=[];
+    let vertexCount=0;
+    for(const poly of solid.polygons){
+      if(poly.vertices.length<3)continue;
+      for(let i=1;i<poly.vertices.length-1;i+=1){
+        const tri=[poly.vertices[0],poly.vertices[i],poly.vertices[i+1]];
+        for(const vertex of tri){positions.push(vertex.pos.x,vertex.pos.y,vertex.pos.z);normals.push(poly.plane.normal.x,poly.plane.normal.y,poly.plane.normal.z);indices.push(vertexCount++);}
+      }
+    }
+    if(!positions.length)throw new Error("The modeling result contains no renderable surface.");
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<positions.length;i+=3){for(let a=0;a<3;a+=1){min[a]=Math.min(min[a],positions[i+a]);max[a]=Math.max(max[a],positions[i+a]);}}
+    const center=min.map((value,a)=>(value+max[a])/2);
+    const dimensions=min.map((value,a)=>Math.max(.1,max[a]-value));
+    const normalized=positions.map((value,index)=>(value-center[index%3])/dimensions[index%3]);
+    const mesh={positions:normalized,normals,indices,bounds:{min:[-.5,-.5,-.5],max:[.5,.5,.5]}};
+    return { mesh, mesh_hash:hashMesh(mesh), position:center, rotation:[0,0,0], dimensions, triangle_count:indices.length/3, world_bounds:{min,max} };
+  }
+
+  function combineObjects(objects, mode = "union") {
+    if(!Array.isArray(objects)||objects.length<(mode==="union"?2:2))throw new Error("Select at least two creator objects for this operation.");
+    const solids=objects.map(solidFromObject);
+    return solidToCreatorGeometry(combineSolids(solids,mode));
+  }
+
+  function sketchGeometry(options = {}) { return solidToCreatorGeometry(extrudeProfile(options)); }
+
+  function holeGeometry(baseObject, options = {}) {
+    if(!baseObject)throw new Error("Select the solid that should receive the hole.");
+    const diameter=Math.max(.1,Number(options.diameter)||6);
+    const depth=Math.max(.1,Number(options.depth)||Math.max(...(baseObject.dimensions||[20,20,20]))*1.25);
+    const axis=["x","y","z"].includes(options.axis)?options.axis:"y";
+    const position=(options.position||baseObject.position||[0,0,0]).map(value=>Number(value)||0);
+    const rotation=axis==="x"?[0,0,90]:axis==="z"?[90,0,0]:[0,0,0];
+    const dimensions=axis==="x"?[diameter,depth,diameter]:axis==="z"?[diameter,depth,diameter]:[diameter,depth,diameter];
+    const cutter=transformSolid(cylinderSolid(36),{position,rotation,dimensions});
+    return solidToCreatorGeometry(solidFromObject(baseObject).subtract(cutter));
+  }
+
+  function sceneSolid(scene) {
+    const visible=(scene||[]).filter(item=>item&&item.visible!==false);
+    const adds=visible.filter(item=>item.operation!=="subtract");
+    const cuts=visible.filter(item=>item.operation==="subtract");
+    if(!adds.length)throw new Error("There are no visible additive solids to export.");
+    let result=solidFromObject(adds[0]);
+    for(let i=1;i<adds.length;i+=1)result=result.union(solidFromObject(adds[i]));
+    for(const cut of cuts)result=result.subtract(solidFromObject(cut));
+    return result;
+  }
+
+  function sceneGeometry(scene) { return solidToCreatorGeometry(sceneSolid(scene)); }
+
+  function drawingProfileGeometry(points, options = {}) {
+    const cleaned = [];
+    for (const value of points || []) {
+      if (!Array.isArray(value) || value.length < 2) continue;
+      const point = [Number(value[0]), Number(value[1])];
+      if (!point.every(Number.isFinite)) continue;
+      const previous = cleaned[cleaned.length - 1];
+      if (!previous || Math.hypot(point[0] - previous[0], point[1] - previous[1]) > EPSILON) cleaned.push(point);
+    }
+    if (cleaned.length > 2 && Math.hypot(
+      cleaned[0][0] - cleaned[cleaned.length - 1][0],
+      cleaned[0][1] - cleaned[cleaned.length - 1][1]
+    ) <= EPSILON) cleaned.pop();
+    if (cleaned.length < 3) throw new Error("A Drawing-to-3D profile needs at least three distinct points.");
+    const depth = Math.max(.1, Number(options.depth) || 8);
+    const frame = normalizedFaceFrame({
+      center:options.center || [0,0,0],
+      normal:options.normal || [0,1,0],
+      uAxis:options.uAxis || [1,0,0]
+    });
+    const solid = extrudeSketchLoop(cleaned, frame, 0, depth);
+    const geometry = solidToCreatorGeometry(solid);
+    return Object.assign({}, geometry, {
+      drawing_profile: {
+        point_count:cleaned.length,
+        depth_mm:depth,
+        closed:true
+      }
+    });
+  }
+
+  function trianglesToCreatorGeometry(triangles) {
+    if (!Array.isArray(triangles) || !triangles.length) throw new Error("The imported model contains no triangle surfaces.");
+    const positions = [], normals = [], indices = [];
+    const min = [Infinity,Infinity,Infinity], max = [-Infinity,-Infinity,-Infinity];
+    let vertexCount = 0;
+    for (const triangle of triangles) {
+      if (!Array.isArray(triangle) || triangle.length !== 3) continue;
+      const points = triangle.map(point => (point || []).slice(0,3).map(Number));
+      if (points.some(point => point.length !== 3 || point.some(value => !Number.isFinite(value)))) continue;
+      const ab = points[1].map((value,index) => value - points[0][index]);
+      const ac = points[2].map((value,index) => value - points[0][index]);
+      const normal = [
+        ab[1]*ac[2]-ab[2]*ac[1],
+        ab[2]*ac[0]-ab[0]*ac[2],
+        ab[0]*ac[1]-ab[1]*ac[0]
+      ];
+      const magnitude = Math.hypot(...normal);
+      if (magnitude <= EPSILON) continue;
+      const unit = normal.map(value => value / magnitude);
+      for (const point of points) {
+        positions.push(...point); normals.push(...unit); indices.push(vertexCount++);
+        for (let axis=0;axis<3;axis+=1) {
+          min[axis] = Math.min(min[axis], point[axis]);
+          max[axis] = Math.max(max[axis], point[axis]);
+        }
+      }
+    }
+    if (!indices.length) throw new Error("The imported model contains no valid non-degenerate triangles.");
+    const center = min.map((value,axis) => (value + max[axis]) / 2);
+    const dimensions = min.map((value,axis) => Math.max(.0001, max[axis] - value));
+    const normalized = positions.map((value,index) => (value - center[index%3]) / dimensions[index%3]);
+    const mesh = { positions:normalized, normals, indices, bounds:{min:[-.5,-.5,-.5],max:[.5,.5,.5]} };
+    return {
+      mesh,
+      mesh_hash:hashMesh(mesh),
+      position:center,
+      rotation:[0,0,0],
+      dimensions,
+      triangle_count:indices.length/3,
+      world_bounds:{min,max}
+    };
+  }
+
+  function trianglesFromObjects(objects) {
+    const triangles = [];
+    for (const object of objects || []) {
+      if (!object || object.visible === false) continue;
+      const solid = solidFromObject(object);
+      for (const poly of solid.polygons) {
+        if (!poly || poly.vertices.length < 3) continue;
+        for (let index=1;index<poly.vertices.length-1;index+=1) {
+          triangles.push([
+            poly.vertices[0].pos.toArray(),
+            poly.vertices[index].pos.toArray(),
+            poly.vertices[index+1].pos.toArray()
+          ]);
+        }
+      }
+    }
+    return triangles;
+  }
+
+  function creatorGeometryFromMesh(mesh) {
+    if (!mesh || !Array.isArray(mesh.positions) || !Array.isArray(mesh.indices)) {
+      throw new Error("The generated projection is missing local mesh geometry.");
+    }
+    const triangles = [];
+    for (let index=0;index+2<mesh.indices.length;index+=3) {
+      triangles.push([0,1,2].map(offset => {
+        const vertex = Number(mesh.indices[index+offset]);
+        return [
+          Number(mesh.positions[vertex*3] || 0),
+          Number(mesh.positions[vertex*3+1] || 0),
+          Number(mesh.positions[vertex*3+2] || 0)
+        ];
+      }));
+    }
+    return trianglesToCreatorGeometry(triangles);
+  }
+
+  function splitTriangleComponents(triangles) {
+    const count = triangles.length;
+    if (count < 2) return [triangles];
+    const parent = new Int32Array(count);
+    const rank = new Uint8Array(count);
+    for (let index=0;index<count;index+=1) parent[index]=index;
+    const find = value => {
+      let root=value;
+      while(parent[root]!==root)root=parent[root];
+      while(parent[value]!==value){const next=parent[value];parent[value]=root;value=next;}
+      return root;
+    };
+    const union = (left,right) => {
+      left=find(left);right=find(right);if(left===right)return;
+      if(rank[left]<rank[right])parent[left]=right;
+      else if(rank[left]>rank[right])parent[right]=left;
+      else {parent[right]=left;rank[left]+=1;}
+    };
+    const owners = new Map();
+    const keyOf = point => point.map(value => Math.round(Number(value)*100000)).join(",");
+    for (let index=0;index<count;index+=1) {
+      for (const point of triangles[index]) {
+        const key=keyOf(point),owner=owners.get(key);
+        if(owner==null)owners.set(key,index);else union(index,owner);
+      }
+    }
+    const groups = new Map();
+    for (let index=0;index<count;index+=1) {
+      const root=find(index);
+      if(!groups.has(root))groups.set(root,[]);
+      groups.get(root).push(triangles[index]);
+    }
+    const sorted=Array.from(groups.values()).sort((left,right)=>right.length-left.length);
+    if(sorted.length<2)return [triangles];
+    return sorted;
+  }
+
+  function parseBinaryStl(buffer) {
+    const view = new DataView(buffer);
+    if (view.byteLength < 84) return null;
+    const count = view.getUint32(80, true);
+    if (!count || 84 + count * 50 > view.byteLength) return null;
+    const triangles = [];
+    let offset = 84;
+    for (let index=0;index<count;index+=1) {
+      offset += 12;
+      const triangle = [];
+      for (let vertex=0;vertex<3;vertex+=1) {
+        triangle.push([
+          view.getFloat32(offset,true),
+          view.getFloat32(offset+4,true),
+          view.getFloat32(offset+8,true)
+        ]);
+        offset += 12;
+      }
+      offset += 2;
+      triangles.push(triangle);
+    }
+    return triangles;
+  }
+
+  function parseAsciiStl(text) {
+    const values = [];
+    const pattern = /\bvertex\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)/ig;
+    let match;
+    while ((match = pattern.exec(String(text || "")))) values.push([Number(match[1]),Number(match[2]),Number(match[3])]);
+    const triangles = [];
+    for (let index=0;index+2<values.length;index+=3) triangles.push([values[index],values[index+1],values[index+2]]);
+    return triangles;
+  }
+
+  function parseObj(text) {
+    const vertices = [], triangles = [];
+    for (const raw of String(text || "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) continue;
+      const parts = line.split(/\s+/);
+      if (parts[0] === "v" && parts.length >= 4) {
+        const point = parts.slice(1,4).map(Number);
+        if (point.every(Number.isFinite)) vertices.push(point);
+      } else if (parts[0] === "f" && parts.length >= 4) {
+        const face = parts.slice(1).map(token => {
+          const value = Number(String(token).split("/")[0]);
+          return value < 0 ? vertices.length + value : value - 1;
+        }).filter(index => Number.isInteger(index) && index >= 0 && index < vertices.length);
+        for (let index=1;index+1<face.length;index+=1) triangles.push([
+          vertices[face[0]], vertices[face[index]], vertices[face[index+1]]
+        ]);
+      }
+    }
+    return triangles;
+  }
+
+  function declaredUpAxis(text) {
+    const source=String(text||"");
+    const patterns=[/\bup[_ -]?axis\s*[:=]?\s*([xyz])\b/i,/\baxis[_ -]?up\s*[:=]?\s*([xyz])\b/i,/\b([xyz])\s*[- ]?up\b/i];
+    for(const pattern of patterns){const match=source.match(pattern);if(match)return String(match[1]).toLowerCase();}
+    return null;
+  }
+
+  function triangleSpans(triangles) {
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(const triangle of triangles||[])for(const point of triangle||[])for(let axis=0;axis<3;axis+=1){const value=Number(point?.[axis]);if(!Number.isFinite(value))continue;min[axis]=Math.min(min[axis],value);max[axis]=Math.max(max[axis],value);}
+    const spans=min.map((value,axis)=>Number.isFinite(value)&&Number.isFinite(max[axis])?Math.max(0,max[axis]-value):0);
+    return{min,max,spans};
+  }
+
+  function resolveSourceUpAxis(triangles,requested="auto",declared=null) {
+    const choice=String(requested||"auto").toLowerCase();
+    if(["x","y","z"].includes(choice))return{axis:choice,reason:"owner-selected",confidence:1};
+    if(["x","y","z"].includes(declared))return{axis:declared,reason:"file-declared",confidence:1};
+    const spans=triangleSpans(triangles).spans,x=spans[0],y=spans[1],z=spans[2],other=Math.max(x,y,1e-9);
+    if(z>other*1.35)return{axis:"z",reason:"auto-dominant-z-height",confidence:Math.min(1,z/other/2)};
+    return{axis:"y",reason:x>Math.max(y,z)*1.35?"auto-preserve-y-for-long-horizontal-model":"auto-y-up-or-ambiguous",confidence:y>Math.max(x,z)*1.20?Math.min(1,y/Math.max(x,z,1e-9)/2):.5};
+  }
+
+  function orientPointToYUp(point,sourceUpAxis) {
+    const x=Number(point?.[0])||0,y=Number(point?.[1])||0,z=Number(point?.[2])||0;
+    if(sourceUpAxis==="z")return[x,z,-y];
+    if(sourceUpAxis==="x")return[-y,x,z];
+    return[x,y,z];
+  }
+
+  function orientTrianglesToYUp(triangles,options={},declared=null) {
+    const resolution=resolveSourceUpAxis(triangles,options.sourceUpAxis,declared),oriented=(triangles||[]).map(triangle=>triangle.map(point=>orientPointToYUp(point,resolution.axis))),ground=options.ground!==false;
+    let groundOffset=0;if(ground&&oriented.length){const bounds=triangleSpans(oriented);if(Number.isFinite(bounds.min[1])){groundOffset=-bounds.min[1];for(const triangle of oriented)for(const point of triangle)point[1]+=groundOffset;}}
+    return{triangles:oriented,source_up_axis:resolution.axis,workspace_up_axis:"y",axis_transform_applied:resolution.axis!=="y",axis_detection_reason:resolution.reason,axis_detection_confidence:resolution.confidence,ground_applied:ground,ground_offset:groundOffset};
+  }
+
+  function importModel(fileName, arrayBuffer, options={}) {
+    const name = String(fileName || "").toLowerCase();
+    if (!(arrayBuffer instanceof ArrayBuffer)) throw new Error("Continuum could not read the selected model bytes.");
+    let triangles = [];
+    let format = "";
+    let sourceText = "";
+    if (name.endsWith(".stl")) {
+      format = "stl";
+      sourceText = new TextDecoder("utf-8").decode(arrayBuffer);
+      triangles = parseBinaryStl(arrayBuffer) || parseAsciiStl(sourceText);
+    } else if (name.endsWith(".obj")) {
+      format = "obj";
+      sourceText = new TextDecoder("utf-8").decode(arrayBuffer);
+      triangles = parseObj(sourceText);
+    } else {
+      throw new Error("Choose an STL or OBJ model.");
+    }
+    const orientation=orientTrianglesToYUp(triangles,options,declaredUpAxis(sourceText));
+    triangles=orientation.triangles;
+    const geometry = trianglesToCreatorGeometry(triangles);
+    const componentTriangles = splitTriangleComponents(triangles);
+    geometry.components = componentTriangles.length > 1
+      ? componentTriangles.map(component => trianglesToCreatorGeometry(component))
+      : [];
+    geometry.import = {
+      format,
+      triangle_count:geometry.triangle_count,
+      disconnected_component_count:geometry.components.length || 1,
+      source_up_axis:orientation.source_up_axis,
+      workspace_up_axis:orientation.workspace_up_axis,
+      axis_transform_applied:orientation.axis_transform_applied,
+      axis_detection_reason:orientation.axis_detection_reason,
+      axis_detection_confidence:orientation.axis_detection_confidence,
+      ground_applied:orientation.ground_applied,
+      ground_offset:orientation.ground_offset
+    };
+    return geometry;
+  }
+
+  function binaryStlFromGeometry(geometry, name = "SENTRA Continuum Model") {
+    const mesh=geometry.mesh||geometry;
+    const triangles=Math.floor(mesh.indices.length/3);
+    const buffer=new ArrayBuffer(84+triangles*50);const view=new DataView(buffer);const header=new Uint8Array(buffer,0,80);
+    const text=(String(name)+" · feature-based draft").slice(0,80);for(let i=0;i<text.length;i+=1)header[i]=text.charCodeAt(i)&255;
+    view.setUint32(80,triangles,true);let offset=84;
+    for(let t=0;t<triangles;t+=1){
+      const ids=[mesh.indices[t*3],mesh.indices[t*3+1],mesh.indices[t*3+2]];
+      const normal=[0,0,0];for(const id of ids){normal[0]+=mesh.normals[id*3]||0;normal[1]+=mesh.normals[id*3+1]||0;normal[2]+=mesh.normals[id*3+2]||0;}
+      const length=Math.hypot(...normal)||1;for(let a=0;a<3;a+=1){view.setFloat32(offset,normal[a]/length,true);offset+=4;}
+      for(const id of ids){for(let a=0;a<3;a+=1){const world=(mesh.positions[id*3+a]||0)*(geometry.dimensions?.[a]||1)+(geometry.position?.[a]||0);view.setFloat32(offset,world,true);offset+=4;}}
+      view.setUint16(offset,0,true);offset+=2;
+    }
+    return buffer;
+  }
+
+  function objFromGeometry(geometry, name = "Continuum Model") {
+    const mesh = geometry.mesh || geometry;
+    const position = geometry.position || [0,0,0];
+    const dimensions = geometry.dimensions || [1,1,1];
+    const lines = ["# Continuum editable model export", "o " + String(name || "Continuum_Model").replace(/\s+/g,"_")];
+    for (let index=0;index<mesh.positions.length;index+=3) {
+      lines.push("v " + [0,1,2].map(axis => (
+        Number(mesh.positions[index+axis] || 0) * Number(dimensions[axis] || 1) + Number(position[axis] || 0)
+      ).toFixed(6)).join(" "));
+    }
+    for (let index=0;index<mesh.normals.length;index+=3) {
+      const normal = [Number(mesh.normals[index]||0),Number(mesh.normals[index+1]||0),Number(mesh.normals[index+2]||0)];
+      const magnitude = Math.hypot(...normal) || 1;
+      lines.push("vn " + normal.map(value => (value/magnitude).toFixed(6)).join(" "));
+    }
+    for (let index=0;index<mesh.indices.length;index+=3) {
+      const face = [0,1,2].map(offset => Number(mesh.indices[index+offset])+1);
+      lines.push("f " + face.map(value => value + "//" + value).join(" "));
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  const API={Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
+  global.ContinuumCSG=API;
+  if(typeof module!=="undefined"&&module.exports)module.exports=API;
+})(typeof window!=="undefined"?window:globalThis);

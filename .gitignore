@@ -1,0 +1,29 @@
+# Continuum runtime state and owner data
+/CONTINUUM SYSTEM/data/
+/CONTINUUM SYSTEM/.continuum-data/
+
+# Local deployment configuration
+/CONTINUUM SYSTEM/sentra-online-link.json
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+id_rsa
+id_rsa.pub
+
+# Generated output
+node_modules/
+coverage/
+logs/
+*.log
+*.tmp
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

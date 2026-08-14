@@ -1,0 +1,14 @@
+{
+  "mode": "ssh_tunnel",
+  "auto_start": false,
+  "ssh_executable": "ssh",
+  "ssh_host": "your-sentra-host.example.com",
+  "ssh_user": "continuum",
+  "remote_host": "127.0.0.1",
+  "remote_port": 4190,
+  "local_host": "127.0.0.1",
+  "local_port": 14190,
+  "server_label": "Sentra Online",
+  "server_alive_interval": 30,
+  "server_alive_count_max": 3
+}

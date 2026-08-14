@@ -1,0 +1,558 @@
+{
+  "version": "3.9.5",
+  "studio": "2D-3D Image Forge",
+  "principle": "Two agreeing Sentra detections establish observed identity. The owner may explicitly label component extents and place exact Front/Back exterior connection points; owner evidence remains visibly user-confirmed, persists locally, and is never mislabeled as independent model detection. Wearable Armor · Human-Fit Aware is the default interpretation: anatomy informs occupant fit, joint clearance, articulation, symmetry, and connection order, while visible armor evidence and owner corrections alone govern exterior geometry. The inferred occupant is never generated as mesh. Side and Top constrain width/depth shape. Front and Back are fused only through height-registered cross-sections; independent perimeter order is never bridged. Four-view Blueprint packages can return through Image Forge without embedding the original mesh. The complete 100% digital audit still gates raster-reference construction.",
+  "families": [
+    {
+      "id": "reference-scope",
+      "label": "Reference scope and region classification",
+      "status": "implemented",
+      "capabilities": [
+        "full object / region / detail / supporting angle",
+        "covered-region assignment",
+        "projection classification",
+        "partial-view-safe registration"
+      ]
+    },
+    {
+      "id": "scope-registration",
+      "label": "Scope-aware evidence registration",
+      "status": "implemented",
+      "capabilities": [
+        "registration readiness instead of blind full-object aspect agreement",
+        "partial views are not penalized for missing geometry outside their region",
+        "projection quality weighting",
+        "mask-bound readiness"
+      ]
+    },
+    {
+      "id": "landmark-registration",
+      "label": "Two-pass pose consensus and crop scaffold",
+      "status": "implemented",
+      "capabilities": [
+        "two independent Sentra pose scans for Front and Back",
+        "only agreeing visible landmarks are treated as observed",
+        "deterministic local-mask landmarks are calculation-only crop guidance",
+        "shared vertical-axis Front/Back/Side checks",
+        "shared lateral-axis front-top check",
+        "visible-source geometry remains authoritative"
+      ]
+    },
+    {
+      "id": "region-agreement",
+      "label": "Per-region semantic agreement",
+      "status": "implemented",
+      "capabilities": [
+        "head/torso/arms/pelvis/legs reports",
+        "stable-part ID matching",
+        "front-only state where no secondary evidence exists",
+        "secondary references only constrain declared covered regions"
+      ]
+    },
+    {
+      "id": "scale-truth",
+      "label": "Real-scale truth gate",
+      "status": "implemented",
+      "capabilities": [
+        "scale unresolved by default",
+        "trusted measurement anchor",
+        "full-object-only scale derivation",
+        "STL blocked until width/height/depth are resolved",
+        "no false mm in Image Forge inspector"
+      ]
+    },
+    {
+      "id": "reference-workspace",
+      "label": "Synchronized front / back / side / top workspace",
+      "status": "implemented",
+      "capabilities": [
+        "four simultaneous evidence canvases",
+        "aspect-preserving full-source FIT with no viewport crop or stretch",
+        "per-reference FOCUS mode for large-detail inspection",
+        "per-view zoom around the fitted full source",
+        "full local source retained",
+        "working evidence up to 1600px longest edge",
+        "front / back / side / top slots default to full-object whole-object near-orthographic evidence",
+        "top horizontal maps to width X and top vertical maps to depth Z, never body height Y"
+      ]
+    },
+    {
+      "id": "windowed-inspection",
+      "label": "Movable Image Forge and live 3D inspection",
+      "status": "implemented",
+      "capabilities": [
+        "persistent drag and resize window geometry",
+        "minimize without closing the reconstruction session",
+        "maximize and restore saved window size",
+        "automatic minimize after a successful Build 3D",
+        "Inspect 3D controls keep the live generated mesh active"
+      ]
+    },
+    {
+      "id": "guided-correction-learning",
+      "label": "Permanent owner-guided correction learning",
+      "status": "implemented",
+      "capabilities": [
+        "direct reference move / resize / rotate frame",
+        "named yellow structural anchors are owner-draggable",
+        "manual anchors constrain registration and later Sentra prompts",
+        "correction records persist in protected Continuum data across restarts and upgrades",
+        "repeated anchor deltas become confidence-gated reusable spatial priors",
+        "before/after digital registration outcomes are recorded",
+        "owner GOOD results may strengthen priors and NEEDS WORK results are excluded from reuse",
+        "two distinct evidence fingerprints are required before automatic prior reuse",
+        "permanent learning versions can be rolled back",
+        "raw reference images are not copied into the learning record",
+        "external Sentra model weights remain unchanged while the bridge is live read-only"
+      ]
+    },
+    {
+      "id": "reference-editor",
+      "label": "Non-destructive active-reference editor",
+      "status": "implemented",
+      "capabilities": [
+        "original full-resolution source retained in the local session",
+        "reversible horizontal and vertical translation",
+        "native-aspect locked sizing",
+        "explicit axis-specific scale correction for known capture distortion",
+        "reversible rotation correction",
+        "horizontal orientation correction",
+        "per-view undo / redo / reset",
+        "digital registration percentage updates without resampling source pixels",
+        "accepted resize and alignment transforms feed the reconstructed component surfaces"
+      ]
+    },
+    {
+      "id": "eight-pass-structural-analysis",
+      "label": "Repeated structural analysis and contradiction control",
+      "status": "implemented",
+      "capabilities": [
+        "evidence quality pass",
+        "anatomical scaffold pass",
+        "structural component pass",
+        "cross-view placement correspondence pass",
+        "visibility-gated side/top component-local multi-section pass",
+        "two independent visibility scans required before identity acceptance",
+        "parent/child connection graph pass",
+        "at most two bounded regional contradiction rescans",
+        "final rescan can recover calculated Front/Back structure from two independent mask thresholds",
+        "Side/Top recovery contributes shape envelopes without manufacturing component identities",
+        "build readiness pass",
+        "unresolved conflicts become unknown and block Build 3D"
+      ]
+    },
+    {
+      "id": "four-view-connection-gate",
+      "label": "Placement and connection gated Build 3D",
+      "status": "implemented",
+      "capabilities": [
+        "stable component IDs in Front and Back plus independently visible secondary matches",
+        "front/back anatomical-left preservation",
+        "shared-axis placement residuals",
+        "Front/Back semantic parent-child connections with visible Side/Top shared-axis depth support",
+        "Front/Back alone govern semantic component-gap acceptance",
+        "Side/Top semantic box gaps are diagnostic shape observations and cannot veto anatomy",
+        "AI-derived joint anchors require two-threshold local-mask support plus proximity to both connected components",
+        "explicit owner connection points may establish a visible exterior joint without mask fill across intentional armor gaps",
+        "owner connection proof must be placed in both Front and Back and still pass shared-axis residual agreement",
+        "hyphenated connection names map exactly to underscore pose-landmark IDs",
+        "occluded Side/Top identities stay unknown instead of being projected from Front",
+        "100 percent of declared digital checks required for Build 3D",
+        "digital registration is not physical certification"
+      ]
+    },
+    {
+      "id": "per-view-mask",
+      "label": "Per-view non-destructive masking",
+      "status": "implemented",
+      "capabilities": [
+        "independent threshold",
+        "independent smoothing",
+        "independent inversion",
+        "paint object/remove/auto overrides",
+        "object-bounds extraction"
+      ]
+    },
+    {
+      "id": "alignment",
+      "label": "Multi-view calibration and alignment",
+      "status": "implemented",
+      "capabilities": [
+        "masked object bounds",
+        "known width/height/depth normalization",
+        "Front/Back/Side/Top aspect and shared-axis agreement score",
+        "object-normalized coordinate mapping",
+        "alignment overlays"
+      ]
+    },
+    {
+      "id": "detail-evidence",
+      "label": "High-detail regional evidence preparation",
+      "status": "implemented",
+      "capabilities": [
+        "1024px regional evidence crops available for optional AI detail interpretation",
+        "separate core/right-arm/left-arm/right-leg/left-leg source regions",
+        "visible-only side/top depth evidence",
+        "component-clipped mask sections prevent full-silhouette depth reuse",
+        "crop coordinates remapped to original reference space",
+        "local internal linework extraction inside accepted component contours",
+        "detail curves remapped into object space for surface projection"
+      ]
+    },
+    {
+      "id": "segmentation-review",
+      "label": "Repeated visual structural segmentation before geometry",
+      "status": "implemented",
+      "capabilities": [
+        "two-pass Front and Back component consensus",
+        "local pixel contour refinement",
+        "subject-relative exterior assembly part labels",
+        "2D source overlays",
+        "segmentation review list",
+        "Analyze and Build separated",
+        "malformed or one-pass-only Sentra component evidence is safely rejected",
+        "calculated recovery remains visually and digitally distinguishable from observed Sentra identity"
+      ]
+    },
+    {
+      "id": "visibility-consensus",
+      "label": "Occlusion-aware component identity consensus",
+      "status": "implemented",
+      "capabilities": [
+        "independent initial and confirmation scans",
+        "same stable ID required in both passes",
+        "bounding-box placement agreement required",
+        "Side/Top bilateral overlap is never duplicated into two identities",
+        "missing, occluded, cropped, or contradictory identities remain unknown"
+      ]
+    },
+    {
+      "id": "edge-analysis",
+      "label": "Edge evidence",
+      "status": "implemented",
+      "capabilities": [
+        "local Sobel edge field",
+        "toggleable edge overlay",
+        "mask + edge comparison"
+      ]
+    },
+    {
+      "id": "landmarks",
+      "label": "Local exterior connection anchors and registration scaffold",
+      "status": "implemented",
+      "capabilities": [
+        "deterministic front and mirrored-back connection-anchor scaffolds",
+        "local side/top registration landmarks",
+        "landmarks normalized into object space",
+        "source landmark overlay",
+        "connection anchors organize component relationships but never generate an internal body"
+      ]
+    },
+    {
+      "id": "owner-connection-proof",
+      "label": "Owner-correctable parent/child connection proof",
+      "status": "implemented",
+      "capabilities": [
+        "every failed parent/child link is listed by exact component names",
+        "exact failure reasons and missing Front/Back component IDs are shown",
+        "one-click routing to label a missing component",
+        "click/drag visible exterior joint placement in Front and Back",
+        "owner proof remains a separate user-confirmed truth state",
+        "Front/Back residual agreement remains mandatory",
+        "connection points persist in permanent Continuum learning and later Sentra context"
+      ]
+    },
+    {
+      "id": "exterior-assembly-interpretation",
+      "label": "Occupant-aware wearable armor truth boundary",
+      "status": "implemented",
+      "capabilities": [
+        "Wearable Armor · Human-Fit Aware is the default",
+        "visible shell contours remain geometry authority",
+        "human anatomy informs non-geometric occupant fit, joint clearance, articulation, symmetry, and connection order",
+        "owner-corrected anchors teach design-specific fit and articulation locations",
+        "skin, muscle, bone, mannequin, skeleton, and hidden human-body geometry are prohibited",
+        "weak component contours are not shifted toward a humanoid scaffold in exterior mode",
+        "the inferred occupant is reasoning context only and is not exported as mesh",
+        "surface construction rejects internal-body component labels",
+        "build metadata explicitly records that no internal human form was generated"
+      ]
+    },
+    {
+      "id": "anchor-bounded-response-recovery",
+      "label": "Sentra response recovery and anchor-bounded limb evidence",
+      "status": "implemented",
+      "capabilities": [
+        "structured, nested, fenced, double-encoded, and safely salvageable Sentra JSON is normalized",
+        "structured answer objects are never converted to [object Object]",
+        "limb recovery searches between the current fit and articulation anchors",
+        "owner-corrected elbow, wrist, hip, knee, ankle, hand, and foot anchors constrain the search",
+        "only exterior mask pixels repeated at two thresholds become calculated component evidence",
+        "anchors cannot generate pixels or reshape visible armor",
+        "Front and Back component identity plus cross-view connection checks remain required"
+      ]
+    },
+    {
+      "id": "truth",
+      "label": "Evidence / inference boundary",
+      "status": "implemented",
+      "capabilities": [
+        "rough hull separated from semantic build",
+        "alignment warnings",
+        "segmentation-ready state",
+        "observed source package metadata"
+      ]
+    },
+    {
+      "id": "manual-registration",
+      "label": "Owner-labeled component and axis evidence",
+      "status": "implemented",
+      "capabilities": [
+        "add, move, relabel, select, and delete persistent points on every view",
+        "canonical and custom component labels",
+        "center plus horizontal/vertical minimum and maximum extent roles",
+        "Side horizontal interpreted as depth Z and vertical as height Y",
+        "Top horizontal interpreted as width X and vertical as depth Z",
+        "owner-labeled component boxes merge with repeated Sentra detections without false authority claims",
+        "whole-object envelopes correct relative width/height/depth interpretation",
+        "permanent local learning and Sentra prompt context"
+      ]
+    },
+    {
+      "id": "detail-crops",
+      "label": "User-defined detail crop library",
+      "status": "staged",
+      "capabilities": [
+        "named close-up crops",
+        "component-specific refinement passes",
+        "detail evidence provenance"
+      ]
+    },
+    {
+      "id": "solid-cross-view-component-volume",
+      "label": "Closed cross-view component-volume reconstruction",
+      "status": "implemented",
+      "capabilities": [
+        "56 component-local height stations preserve Front and Back width changes",
+        "Side depth and center are sampled repeatedly across component height",
+        "independently identified Top components contribute local width/depth shape",
+        "global Top silhouette is not reused as hidden lower-body depth",
+        "eight-point cross-section rings connect each height station without Front-to-Back perimeter bridges",
+        "explicit end caps create enclosed component volumes",
+        "triangle winding is conformed and forced outward before preview",
+        "open-edge, non-manifold, collapsed-face, enclosed-volume, crossed-connector, and fold validation",
+        "subdivision refinement only after the base solid passes validation",
+        "no legacy prism fallback in intelligent BUILD 3D"
+      ]
+    },
+    {
+      "id": "assembly-continuity",
+      "label": "Component assembly continuity diagnostics",
+      "status": "implemented",
+      "capabilities": [
+        "semantic adjacency graph for torso/limbs",
+        "gap measurement between adjacent component surfaces",
+        "reference-derived component placement is never silently translated",
+        "articulation gap preserved instead of forced union",
+        "gap and continuity score reported for owner review"
+      ]
+    },
+    {
+      "id": "bidirectional-blueprint",
+      "label": "3D ↔ four-view Blueprint reconstruction",
+      "status": "implemented",
+      "capabilities": [
+        "Front, Back, Side, and Top vector envelopes exported from local 3D components",
+        "stable untruncated component IDs in every view",
+        "scanline silhouettes preserve concave width changes better than a convex-hull-only projection",
+        "56 Side height sections and 56 Top width sections per component preserve taper, depth, and center shift on the inverse path",
+        "dimensionally grounded millimeters and unresolved relative model units remain distinct",
+        "Blueprint packages never embed the original mesh, vertices, or triangles",
+        "Blueprint → Image Forge rebuild creates separately selectable components",
+        "hidden geometry remains calculated and is not claimed as observed or exact"
+      ]
+    },
+    {
+      "id": "surface-detail-registration",
+      "label": "Observed linework registration without false shell geometry",
+      "status": "implemented",
+      "capabilities": [
+        "local linework detected inside accepted front component contours",
+        "principal-path curves distilled from connected line evidence",
+        "detail curves retained as registered evidence metadata",
+        "unvalidated raised-seam tubes are not merged into the solid preview",
+        "detail evidence remains available for later component refinement"
+      ]
+    },
+    {
+      "id": "validation",
+      "label": "Reprojection and silhouette validation",
+      "status": "staged",
+      "capabilities": [
+        "3D-to-view reprojection",
+        "silhouette error heatmaps",
+        "cross-view dimensional conflict report"
+      ]
+    }
+  ],
+  "two_pass_vision_consensus": true,
+  "local_crop_scaffold_is_calculated_not_observed": true,
+  "local_structural_segmentation": true,
+  "sentra_component_evidence_required": false,
+  "sentra_component_evidence_required_for_observed_identity": true,
+  "bounded_primary_structural_recovery": true,
+  "primary_structural_recovery_truth_state": "calculated",
+  "secondary_shape_envelope_recovery": true,
+  "secondary_recovery_synthesizes_component_identities": false,
+  "sentra_direct_geometry_authority": false,
+  "secondary_view_occlusion_policy": "unknown-not-fabricated",
+  "full_silhouette_depth_reuse": false,
+  "cross_view_multisection_surface_reconstruction": true,
+  "closed_component_local_cross_view_volume_fusion": true,
+  "component_volume_section_count": 56,
+  "reference_fidelity_mask_contour_pipeline": "3.9.5-height-registered-contour-rings",
+  "accepted_reference_evidence_pipelines": [
+    "3.9.0-reference-faithful-mask-envelope",
+    "3.9.5-blueprint-four-view-vector-envelope"
+  ],
+  "reference_contour_input_point_ceiling": false,
+  "high_fill_mask_boxes_preserved_as_observed_contours": true,
+  "convex_hull_only_component_contours": false,
+  "registered_front_back_hard_surface_faces": true,
+  "beveled_profile_rims": true,
+  "generic_mannequin_envelope_fallback_allowed": false,
+  "reference_fidelity_gate_requires_mask_contours": true,
+  "component_mesh_outward_winding_required": true,
+  "component_mesh_open_edges_allowed": false,
+  "component_mesh_nonmanifold_edges_allowed": false,
+  "component_mesh_positive_enclosed_volume_required": true,
+  "top_global_envelope_reused_for_hidden_lower_body": false,
+  "assembly_continuity_fitting": false,
+  "assembly_continuity_diagnostics": true,
+  "reference_placement_silent_translation_allowed": false,
+  "surface_detail_projection": true,
+  "surface_detail_registration": true,
+  "surface_detail_geometry": "closed-shallow-front-panel-rails"
+  ,"detail_rail_oriented_volume_validation": true
+  ,"invalid_optional_detail_nonfatal": true
+  ,"base_solid_validation_weakened": false
+  ,"collapsed_detail_segments_are_omitted": true
+  ,"required_reference_views": ["front", "back", "side", "top"]
+  ,"top_axis_mapping": {"horizontal": "width-x", "vertical": "depth-z", "body_height_axis_present": false}
+  ,"nondestructive_reference_editor": true
+  ,"structural_analysis_pass_count": 8
+  ,"maximum_bounded_regional_rescans": 2
+  ,"connection_gated_build_3d": true
+  ,"semantic_connection_authority_views": ["front", "back"]
+  ,"secondary_component_gaps_are_diagnostic_only": true
+  ,"dual_threshold_mask_corroborated_joint_anchors": true
+  ,"owner_connection_proof_editor": true
+  ,"owner_connection_points_front_back_required": true
+  ,"owner_connection_points_bypass_mask_gap_not_cross_view_residual": true
+  ,"owner_connection_truth_state": "user-confirmed-connection-point"
+  ,"wrist_landmark_key_normalization_repaired": true
+  ,"fresh_local_recovery_landmarks": true
+  ,"failed_sentra_landmark_reuse": false
+  ,"owner_corrections_preserved_during_recovery": true
+  ,"learned_priors_preserved_during_recovery": true
+  ,"distal_arm_crop_expansion": true
+  ,"missing_component_diagnostics": true
+  ,"digital_build_registration_requirement_percent": 100
+  ,"manipulable_component_assembly": true
+  ,"movable_resizable_image_forge_window": true
+  ,"minimize_preserves_live_3d": true
+  ,"direct_reference_free_transform": true
+  ,"editable_structural_anchors": true
+  ,"owner_labeled_component_points": true
+  ,"owner_evidence_add_move_relabel_delete": true
+  ,"owner_evidence_truth_state": "user-confirmed-correction-evidence"
+  ,"side_owner_extent_axes": {"horizontal": "depth-z", "vertical": "height-y"}
+  ,"top_owner_extent_axes": {"horizontal": "width-x", "vertical": "depth-z"}
+  ,"relative_xyz_shape_without_mm_scale": true
+  ,"owner_labeled_points_in_sentra_context": true
+  ,"owner_labeled_points_permanent_local_storage": true
+  ,"permanent_continuum_correction_learning": true
+  ,"permanent_learning_storage": "CONTINUUM DATA/learning/image-forge-learning-v1.json"
+  ,"learned_spatial_priors": true
+  ,"learning_outcome_tracking": true
+  ,"learning_model_rollback": true
+  ,"remote_sentra_model_weight_training": false
+  ,"default_subject_interpretation": "exterior_assembly"
+  ,"anatomical_terms_are_component_addresses_only": false
+  ,"anatomical_terms_support_human_fit_reasoning": true
+  ,"human_occupant_fit_reasoning_in_exterior_mode": true
+  ,"occupant_fit_envelope_mesh_generation": false
+  ,"visible_exterior_evidence_is_geometry_authority": true
+  ,"internal_human_form_generation_in_exterior_mode": false
+  ,"humanoid_scaffold_geometry_shift_in_exterior_mode": false
+  ,"structured_sentra_response_adapter": true
+  ,"nested_and_double_encoded_json_recovery": true
+  ,"anchor_bounded_limb_recovery": true
+  ,"anchor_bounded_recovery_views": ["front", "back"]
+  ,"anchor_bounded_recovery_requires_dual_mask_thresholds": true
+  ,"owner_fit_anchors_constrain_recovery_search": true
+  ,"owner_fit_anchors_generate_pixels": false
+  ,"local_side_top_depth_authority": true
+  ,"sentra_semantic_depth_required": false
+  ,"dual_threshold_depth_envelopes_always_available": true
+  ,"relative_xyz_applied_to_build_dimensions": true
+  ,"planar_component_face_caps": false
+  ,"piecewise_planar_component_faces": true
+  ,"multi_station_hard_surface_lofts": true
+  ,"preview_xyz_dimension_calibration_required": true
+  ,"preview_dimension_tolerance_fraction": 0.002
+  ,"reported_dimensions_must_match_mesh_bounds": true
+  ,"controlled_component_bevels": true
+  ,"folded_cap_triangulation_allowed": false
+  ,"registered_front_back_contour_points_per_component": 56
+  ,"height_registered_surface_stations": 56
+  ,"surface_ring_samples": 8
+  ,"registered_contour_surface_fusion": true
+  ,"front_back_perimeter_bridges_allowed": false
+  ,"geometric_fold_gate_required": true
+  ,"crossed_profile_connectors_allowed": false
+  ,"depth_center_uses_registered_depth_axis": true
+  ,"fixed_scene_size_ceiling": false
+  ,"fixed_camera_distance_ceiling": false
+  ,"fixed_far_clip_ceiling": false
+  ,"fixed_grid_extent_ceiling": false
+  ,"fixed_image_derived_dimension_ceiling": false
+  ,"fixed_reference_transform_scale_ceiling": false
+  ,"fixed_depth_ratio_ceiling": false
+  ,"fixed_component_count_ceiling": false
+  ,"fixed_mesh_vertex_ceiling": false
+  ,"fixed_model_import_triangle_ceiling": false
+  ,"fixed_model_import_file_size_ceiling": false
+  ,"fixed_import_disconnected_part_ceiling": false
+  ,"fixed_pattern_instance_ceiling": false
+  ,"fixed_modifier_history_ceiling": false
+  ,"fixed_reference_editor_undo_ceiling": false
+  ,"fixed_learning_record_retention_ceiling": false
+  ,"fixed_surface_resolution_ceiling": false
+  ,"fixed_curve_sample_ceiling": false
+  ,"fixed_subdivision_level_ceiling": false
+  ,"fixed_adaptive_mount_repair_point_ceiling": false
+  ,"fixed_analysis_note_ceiling": false
+  ,"fixed_source_material_batch_ceiling": false
+  ,"fixed_project_list_ceiling": false
+  ,"fixed_sentra_response_nesting_ceiling": false
+  ,"fixed_mask_smoothing_pass_ceiling": false
+  ,"fixed_mask_brush_size_ceiling": false
+  ,"fixed_exploded_view_distance_ceiling": false
+  ,"fixed_sculpt_iteration_ceiling": false
+  ,"fixed_reality_measurement_ceiling": false
+  ,"failure_diagnostics_truncated": false
+  ,"adaptive_scene_camera_fit": true
+  ,"adaptive_scene_clip_planes": true
+  ,"adaptive_scene_grid_extent": true
+  ,"large_mesh_uint32_indices": true
+  ,"separately_pickable_preview_components": true
+  ,"bidirectional_blueprint_reconstruction": true
+  ,"bidirectional_blueprint_required_views": ["front", "back", "side", "top"]
+  ,"bidirectional_blueprint_side_top_sections_per_component": 56
+  ,"bidirectional_blueprint_stable_component_ids": true
+  ,"bidirectional_blueprint_rejects_exact_mesh_fields": true
+  ,"bidirectional_blueprint_exact_original_mesh_embedded": false
+  ,"unbounded_scene_size_policy": "no-fixed-product-maximum; finite browser, GPU, memory, and numeric capacity still apply"
+  ,"physical_certification": false
+}

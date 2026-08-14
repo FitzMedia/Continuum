@@ -1,0 +1,407 @@
+PROFESSIONAL CREATION STUDIO v3.9.5
+- Maya-class capability breadth is now the explicit 3D Studio target: modeling, rigging, animation, look development, procedural FX, and production pipeline.
+- This release implements the professional mesh/deformer foundation without falsely claiming unfinished capability families as complete.
+- Editable mesh conversion for primitives and CSG-derived solids.
+- Topology inspection: welded vertices, triangle/edge counts, boundary edges, non-manifold detection, closed-manifold status.
+- Mesh operations: weld, recalculate normals, subdivision, smoothing, conservative auto-remesh, topology-safe reduction fallback, connected-shell separation, symmetry.
+- Surface shaping: inflate/deflate, taper, twist, bend, shell, geometry mirror.
+- Reversible applied-operation history stored with creator objects.
+- Material preview fields: metalness and roughness, rendered through the upgraded local WebGL look-development shader.
+- Deterministic natural-language commands can invoke the professional mesh operations on selected objects.
+- Existing CSG/sketch/scan/blueprint/Sentra features are preserved.
+
+SENTRA Continuum Professional Creation Runtime v3.9.5
+
+Local creator runtime: 127.0.0.1:4319
+Sentra Core bridge: active presence discovery; authenticated counsel remains SEALED by default
+Current Sentra production build: NOT MODIFIED
+Hardware authority: UNAVAILABLE
+External upload/purchasing: UNAVAILABLE
+
+IMAGE FORGE CONTOUR-SAFE + BIDIRECTIONAL BLUEPRINTS v3.9.5
+- Corrects the v3.9.4 failure that paired independently ordered Front and Back perimeter samples and could produce crossed, folded, or blade-like surfaces that still passed a basic watertight-volume check.
+- Front and Back now meet through 56 height-registered eight-point cross-section rings. No Front-to-Back perimeter edge is ever created.
+- Every component must pass open-edge, non-manifold, collapsed-face, winding, enclosed-volume, crossed-connector, and geometric-fold validation before preview.
+- Continuity checks are diagnostic only. They never silently translate a reference-placed child mesh toward an adjacent component.
+- Image Forge preview keeps every reconstructed component separately pickable; project commit and Sentra context no longer truncate structural assemblies at 20, 32, or 40 components.
+- Reference transforms, component depth ratios, image-derived dimensions, input reference-contour points, camera fit, clip planes, and grid extent have no fixed product-size ceiling. Full input contours are preserved as evidence and registered onto 56 auditable surface stations; 56 is the safe reconstruction contract, not an input cutoff.
+- 3D → Blueprint now exports Front, Back, Side, and Top scanline component envelopes with stable IDs plus 56 measured Side and 56 measured Top depth sections per component.
+- Blueprint → 3D opens the reversible package in Image Forge and rebuilds separately selectable components without embedding or recovering the exact original mesh.
+- Relative model units remain explicitly unresolved; only a declared dimensionally grounded package is reported in millimeters.
+- Blueprint packages do not invent parent/child connections from scene order, and hidden geometry remains CALCULATED rather than OBSERVED.
+- Direct Blueprint import rejects embedded mesh, vertex, triangle, and preview-mesh fields; four-view correspondence, IDs, contours, dimensions, and optional connections are validated before reconstruction.
+- Reference-editor undo, Creator working undo, modifier history, permanent local learning records, owner corrections, pattern instances, imported file bytes, imported triangles, disconnected imported parts, mesh vertices, surface resolution, curve/tube/revolve samples, subdivision levels, brush/smoothing values, sculpt iterations, exploded-view distance, Reality measurements, analysis notes, project/source batches, and Sentra response nesting are not silently truncated by fixed application ceilings. Failure lists and bounded rescan plans are complete instead of being shortened. Mesh identity hashes cover the complete mesh rather than sampled positions. Finite device and process resources still apply.
+- Protected request/thumbnail transport limits and a selected printer's real declared machine envelope remain security and physical truth boundaries. They do not cap the Continuum scene or model.
+- v3.9.4 unbounded scene support, owner corrections, permanent local learning, movable Image Forge, menus, Drawing, Workspace, Continuum One, and protected project data are preserved.
+
+IMAGE FORGE STRUCTURAL RECOVERY v3.8.5
+- Front, Back, Side, and Top are first-class required evidence views.
+- Every canvas preserves the original native aspect ratio; Top maps width X against depth Z and is never stretched onto body height.
+- The Reference Editor applies reversible translation, uniform or axis-specific scale, and horizontal orientation correction without resampling original pixels; accepted transforms feed the reconstructed surfaces.
+- Analyze Structure requires two independent Sentra visibility scans before accepting a component identity or placement.
+- Front and Back supply semantic anatomy and connection evidence. Side and Top contribute only independently visible, component-local depth sections; occluded identities remain UNKNOWN.
+- Top has width X and depth Z but no body-height axis. The full Top silhouette is never reused as the depth of every Front component.
+- Analyze Structure records eight explicit review stages: evidence, anatomy, structural components, cross-view correspondence, visibility-gated side/top sections, connection graph, bounded contradiction rescan, and build readiness.
+- Conflicting regions are rescanned at most twice; unresolved evidence remains UNKNOWN and blocks Build 3D.
+- Stable component IDs and parent/child connections must agree in Front and Back. Independently visible Side/Top matches are checked on their physically shared axes and constrain depth without forcing hidden matches.
+- Build 3D requires 100% of declared digital anchor checks within tolerance. This is not a claim of physical accuracy or engineering certification.
+- Front and Back contours both shape the lofted exterior; Side and Top contribute repeated component-clipped depth/width sections only where visibility is confirmed twice.
+- Output components remain separate and selectable when added to the project.
+- Hidden components, transitions, and internal structure remain inferred or unknown; missing evidence is never replaced with a fabricated secondary-view label.
+- If Sentra component JSON remains unusable after bounded retries, the last rescan may recover Front/Back component regions from two independent mask thresholds plus the pose scaffold. These regions are labeled CALCULATED, never OBSERVED.
+- If Side/Top component identities remain unresolved, two independent mask thresholds may contribute global shape envelopes only. They do not synthesize component identities, bilateral anatomy, or hidden parts.
+
+
+IMAGE FORGE TWO-PASS STRUCTURAL VISION v3.8.5
+- Sentra supplies bounded visual component detections only after the owner explicitly chooses Analyze Structure.
+- Two independent pose/component scans must agree; a deterministic local mask scaffold is used only for crop guidance when a pose landmark is not confirmed.
+- Sentra is restricted to semantic naming inside anatomy-bounded regional crops and cannot directly generate geometry.
+- Front core / left arm / right arm / left leg / right leg crops are generated from the local scaffold instead of fixed broad rectangles.
+- Hybrid or broad labels such as arm+leg or generic left/right leg are rejected for high-detail reconstruction.
+- Semantic placement is validated against the local scaffold before any 3D build can be enabled.
+- Side/Top component identity comes from two-pass visibility consensus. Depth remains a deterministic local mask measurement clipped to the accepted component box; Sentra never supplies geometry.
+
+INTELLIGENT RECONSTRUCTION v2
+REGIONAL RESPONSE REPAIR
+- Full-body front analysis is split into core, arms, and legs passes to avoid provider-response truncation.
+- Malformed/truncated JSON is recovered when complete component objects are available, otherwise the affected region is retried once.
+- Incomplete front analysis is blocked rather than presented as a finished reconstruction.
+- Explicit owner-triggered Sentra reference-image decomposition through the paired secure tunnel
+- Complex-source component segmentation instead of one monolithic silhouette
+- Front-view normalized component outlines converted into separate beveled solid meshes
+- Side/top visual analyses contribute conservative component depth estimates when present
+- Intelligent assemblies commit as separately selectable creator objects for exploded-view inspection
+- Rough Visual Hull remains available as a local-only fallback and is labeled as such
+- Raw source files are not persisted by Sentra; only the selected downscaled reference thumbnail is sent per explicit analysis request
+- No internal frame, mechanics, electronics, or hidden geometry is claimed unless separately engineered
+
+ACTIVE LOCAL ABILITIES
+- Drawing profiles converted into editable extruded 3D geometry
+- STL and OBJ mesh import with disconnected-component separation where detectable
+- STL and OBJ geometry export
+- Linear and circular repeat patterns
+- Six-view exterior photo capture and manipulable projection
+- Scan-view conversion into a truth-labeled visual-hull draft
+- Nondestructive exploded component views
+- Confidence-labeled local inference of likely modeled-part roles
+- Front, Back, Side, and Top orthographic blueprint generation plus reversible Blueprint packages
+- Editable SVG and DXF linework export
+- Measurement-evidence tracking for dimensionally grounded versus proportional output
+- Persistent protected Continuum revisions
+- Sentra semantic component localization for complex reference images
+- Local per-component pixel-mask contour tracing from the actual front reference
+- Semantic shape fallback only when the source pixels cannot isolate a reliable component contour
+- Semantic component names recovered from stable IDs instead of generic Component labels
+
+MECHANICAL MODELING FOUNDATION
+- Direct 3D object movement
+- Solid Union / Cut / Intersect and dimensioned Hole features
+- Direct planar-face selection by ray/triangle surface picking
+- Rectangle, circle/ellipse, and slot profiles anchored to selected planar faces
+- New Body, Add/Join, and Cut operations generated normal to selected faces
+- Exact width, height, U/V offsets, centering, equality, symmetry, and direction state
+- Fully constrained / under-constrained status before feature creation
+- Stored feature sources that can be reopened and regenerated
+
+TRUTH BOUNDARIES
+- Exterior imaging cannot reveal or validate sealed internal parts.
+- Scan reconstruction is an editable visual-hull draft, not calibrated photogrammetry or metrology.
+- Part-role analysis is an inference from available model evidence, not verified identification.
+- Blueprints are accurate to current project geometry; real-world dimensional accuracy requires verified scale evidence.
+- SVG/DXF output is editable linework and does not supply manufacturing tolerances, materials, or certification.
+
+NOT IMPLEMENTED AS COMPLETE PROFESSIONAL CAD / DCC / ENGINEERING OPERATIONS
+- automatic hidden-interior reconstruction
+- calibrated photogrammetry, laser/LiDAR, CT, or X-ray reconstruction
+- complete parametric multi-entity spline/constraint solving across all geometry domains
+- production-grade arbitrary edge-chain fillet/chamfer and interactive Quad Draw
+- full UV editor / seam-aware unfold
+- rigging, skinning, animation, FX, production rendering, and full DCC interchange
+- threaded/countersunk/counterbored hole standards
+- assembly mates, joints, GD&T, FEA, or manufacturing control
+
+All modeling runs locally. Continuum may detect the protected local Sentra endpoint and, when explicitly authenticated, send bounded structured project context for read-only counsel. No printer, machine, remote Sentra memory/model-weight write, Sentra identity change, PM2, NGINX, database, or Hook'D Live control is exposed by this release. Owner-approved Image Forge corrections are persisted only in protected local Continuum data and are supplied as bounded learning context during later analyses.
+
+
+V1.8 INTELLIGENCE LINK
+- Continuum actively checks for the protected Sentra endpoint while running.
+- Sentra status is visible in the top bar and a dedicated counsel panel.
+- Authenticated live_readonly mode is honored when configured; default remains sealed.
+- Sentra receives bounded structured project/selection context only; raw source images and files remain local.
+- Continuum retains all geometry, validation, revision, and execution authority.
+
+ONLINE SENTRA LINK
+- Continuum remains local on 127.0.0.1:4319.
+- Online Sentra discovery terminates on 127.0.0.1:14190 only as the local end of an SSH tunnel to the Sentra VPS.
+- Remote Sentra port 4190 is not exposed publicly by this build.
+- The tunnel transports the existing read-only HMAC counsel protocol; it does not grant Sentra mutation authority.
+
+V1.8.2 WINDOWS ONLINE-LINK FIX
+- Removed nested cmd.exe / start process spawning from the SSH tunnel launcher.
+- OpenSSH now authenticates directly in the Continuum console, avoiding the Windows CreateProcess resource failure.
+- Continuum does not start its browser until the forwarded Sentra endpoint is reachable or SSH exits.
+
+
+V1.9 SOURCE INTAKE
+- The visible Drop source material here surface is now a real click/drag/drop target.
+- Inspected source metadata is attached to the active event-sourced Continuum project.
+- Image sources are automatically routed into Image Forge as front/side/top references where possible.
+- Sentra counsel receives only bounded source metadata and view roles; raw source bytes remain local.
+- Project packages and trace summaries include attached source-material records.
+
+HUMANOID SCAFFOLD v2.2.1
+- Sentra reconstruction prompts require anatomical pose landmarks.
+- Armor components are anchored to humanoid kinematic chains before mesh creation.
+- Left/right separation and head/torso/pelvis/limb ordering are sanity-checked.
+- Uncertain component coordinates no longer default to a shared stack.
+
+
+Continuum v3.1.0 adds the Professional 2D Studio foundation: smart image imports, reversible layer compositing, masks, blend modes, non-destructive filter stacks, brush/pencil/path tools, gradients, typography controls, layer effects, color-profile metadata, and PNG/JPEG/WebP/SVG/project export. The full Photoshop-class capability map is tracked explicitly; advanced pixel selections, healing/clone, native PSD/PSB, Camera Raw parity, native OCIO/HDR processing, animation/video, actions/batch, and generative fill remain staged capabilities rather than falsely reported as complete.
+
+
+PROFESSIONAL STUDIO MENUS v3.2.0
+-------------------------------
+Continuum now uses a traditional professional command bar in each creation surface. The main 3D world uses persistent File/Edit/Create/Select/Modify/Display/Windows menus plus Modeling, Rigging, Animation, FX, and Rendering menu sets. Drawing uses File/Edit/Image/Layer/Type/Select/Filter/View/Window/Sentra/Help. Sketch, Blueprint, Object Scan, and 2D→3D each receive domain-specific menus based on their professional workflows.
+
+Every menu item reports one of two truths: implemented commands route to an existing Continuum control; PLANNED commands are visible capability targets and do not pretend an unfinished subsystem exists. The menu architecture uses Continuum styling and code and does not copy another product's interface assets.
+
+
+IMAGE FORGE v3.3.0
+- three simultaneous front / side / top evidence canvases
+- full local source retained; working evidence up to 1600 px longest edge
+- independent per-view masks instead of one shared threshold assumption
+- alignment and dimension calibration report
+- object-normalized coordinates across front / side / top
+- regional high-resolution Sentra evidence crops for core / arms / legs
+- edge, mask, guide, landmark, and semantic-part overlays
+- Analyze + Segment is separate from Build 3D
+- no semantic assembly is built until the segmentation review stage is complete
+- hidden geometry remains inferred unless supported by evidence or measurement
+
+
+IMAGE FORGE v3.3.3 — EVIDENCE REGISTRATION & SCOPE
+- every reference declares Full Object / Region / Detail / Supporting Angle
+- every reference declares covered region and projection class
+- partial side/top references no longer fail whole-body registration
+- registration readiness replaces misleading full-object aspect scoring
+- front/side/top landmark passes are compared only along physically shared image axes
+- semantic agreement is reported by head / torso / arms / pelvis / legs
+- real scale is unresolved by default; pixels are never silently converted to millimeters
+- one trusted measurement can anchor scale; only full-object references may derive whole-object axes
+- manufacturing STL export remains blocked until width / height / depth are scale-resolved
+
+
+IMAGE FORGE v3.3.3 — REFERENCE VIEWPORT CORRECTION
+- FIT now displays the complete source image at its native aspect ratio; portrait and landscape references are never stretched to the viewport.
+- Front / Side / Top canvas cards are substantially taller for professional reference work.
+- FOCUS enlarges any one reference while temporarily hiding the other two; ALL VIEWS restores the comparison layout.
+- Dedicated Front / Side / Top slots now default to FULL OBJECT / WHOLE OBJECT / NEAR ORTHO. Reclassify only when the source itself is partial or perspective-based.
+- Viewport clipping is not evidence cropping. Orthographic occlusion is not treated as missing source data.
+- Scale remains unresolved until a trusted real-world measurement is provided.
+
+IMAGE FORGE GUIDED INSPECTION + PERMANENT CORRECTION LEARNING v3.8.5
+- Image Forge opens as a non-modal movable, resizable window and can be minimized or maximized without destroying its active evidence session.
+- INSPECT 3D minimizes Image Forge so the generated assembly can be examined in the Studio; reopening Forge restores the same session.
+- Each reference supports reversible move, resize, nonuniform scale, horizontal flip, and rotation while preserving the original source pixels.
+- Yellow structural anchors can be moved directly. Manual positions remain distinct from automatic detections and can be reset or rolled back.
+- TEACH + REANALYZE saves the owner correction, reruns structural analysis, and records whether registration and Build 3D improved.
+- Learning records, outcome history, model versions, and rollback state persist atomically under Continuum's protected data directory and survive restarts and upgrades.
+- Consistent repeated corrections form confidence-scored spatial priors; automatic reuse requires at least two agreeing examples and never overrides an explicit project correction.
+- Learning records contain normalized corrections and evidence fingerprints, not raw reference images.
+- The live_readonly bridge may receive these bounded learned priors as prompt context, but it cannot mutate remote Sentra weights. Geometry and build authority remain local to Continuum.
+
+IMAGE FORGE STRUCTURAL RECOVERY OVERRIDE v3.8.5
+- The earlier deterministic full-body identity projection is superseded.
+- Front and Back component bounding boxes require two agreeing Sentra visibility scans.
+- Side and Top cannot inherit a full-body ID list; only identities visible twice are accepted.
+- Invalid, incomplete, one-pass, occluded, or contradictory evidence remains UNKNOWN and cannot silently become geometry.
+- The former 4% registration dead-end is replaced by one final bounded dual-threshold recovery attempt; recovery evidence remains explicitly calculated/inferred and must still pass the full 100% digital placement/connection gate.
+
+IMAGE FORGE WRIST-CONNECTION EVIDENCE REPAIR v3.8.5
+- Front and Back are the semantic authority for parent/child component connectivity.
+- Side and Top continue to constrain depth and shape, but their semantic component-box gaps are diagnostic only and cannot veto a valid Front/Back anatomical connection.
+- A Front/Back component gap above the normal tolerance remains blocked unless a named joint anchor lies near both components and the local source mask supports that anchor at two independent thresholds.
+- Connection names such as right-wrist and left-wrist are normalized to the pose system's right_wrist and left_wrist landmark IDs, so moved yellow anchors now participate in the audit.
+- Front/Back joint locations must still agree on their shared physical axes. Missing, unsupported, or contradictory anchors remain UNKNOWN and BUILD 3D stays blocked.
+- The 100% digital registration requirement is unchanged. This repair removes a false veto; it does not guess geometry or claim physical certification.
+
+IMAGE FORGE DISTAL-LIMB RECOVERY REPAIR v3.8.5
+- The final bounded recovery never duplicates landmarks from a failed or unusable Sentra response as though two independent pose scans agreed.
+- Recovery landmarks are rebuilt from the current local reference mask. Explicit owner-moved anchors and confidence-gated permanent local priors are then applied without being erased.
+- Front/Back arm crops extend beyond the distal wrist/hand anchors so a valid hand cannot be clipped out of a Sentra component request.
+- Two threshold-independent local mask passes remain required before a recovered forearm or hand is accepted as a CALCULATED structural hypothesis.
+- Recovery records disclose how many prior Sentra landmarks were discarded, the local source used, and that failed Sentra landmark reuse is disabled.
+- Connection failures now identify the exact missing parent or child component in each Front/Back view.
+- BUILD 3D remains blocked below 100% digital registration. No recovered component is mislabeled OBSERVED, and no Side/Top component identity is fabricated.
+
+
+IMAGE FORGE CROSS-VIEW MULTI-SECTION SURFACE RECONSTRUCTION v3.4.2
+- Intelligent BUILD 3D uses 13 section curves per accepted component.
+- Side reference masks provide multiple depth samples inside each confirmed visible component box.
+- Top reference masks provide multiple depth samples inside each confirmed visible component box; the global silhouette is never reused per part.
+- Cross-view depth is interpolated per contour point before ContinuumGeometryCore LOFT.
+- Selected major armor surfaces may receive subdivision refinement; large index buffers use 32-bit indices where required and remain bounded only by finite browser/GPU resources.
+- Semantic adjacency fitting reduces floating gaps between chest/abdomen/pelvis, shoulders/arms, and pelvis/legs without unioning articulation gaps.
+- Internal front-reference linework can be extracted locally and projected onto generated surfaces as raised seam preview geometry.
+- Intelligent BUILD 3D still has no silent legacy prism fallback.
+- Observed linework, cross-view evidence, and inferred hidden geometry remain explicitly distinguished.
+
+
+PROFESSIONAL WORKSPACE MANAGER v3.6.1
+- Global WORKSPACE control in the production shell.
+- Persistent movable/resizable professional tool panels.
+- Focus Canvas mode hides rails/inspector without changing project state.
+- Drawing Studio workspace presets: Draw, Focus, Review, Reset.
+- Drawing panel positions, panel visibility, zoom, and pan persist locally.
+- F = Fit, Home = Center, Tab = Focus Canvas, Shift+Tab = side panels.
+- Professional neutral pasteboard replaces the coarse full-stage checkerboard.
+- Live canvas coordinate readout and quick navigation controls.
+- Existing 3D Geometry Core, Image Forge reconstruction, project data, and Sentra bridge are preserved.
+
+
+PROFESSIONAL DRAWING UX v3.6.1
+- Real layer deletion with undoable Delete Layer and per-layer trash controls.
+- Duplicate Layer and Merge Down operate on layers rather than selected objects.
+- Persistent vertical and horizontal canvas scroll controls are synchronized with pan/zoom.
+- Wider grouped tool rail with visible SELECT / PAINT / ERASE / RETOUCH / CREATE / HISTORY sections.
+- Drawing controls use clearer raised, hover, pressed, and active states instead of flat text-button styling.
+- Existing 3D Geometry Core, Image Forge reconstruction, project data, and Sentra bridge remain outside this change.
+
+
+CONTINUUM ONE · ADAPTIVE MOUNT v3.7.0
+- One continuous Seed → Ripple → Proof → Make → Reality → Time interaction model.
+- Protected purpose, camera pose, lid-clearance intent, and authority boundary survive branch and target changes.
+- Low Profile, Balanced, and Reinforced parametric branches remain reversible.
+- Deterministic local CSG geometry receives T-junction repair and an exact welded-edge watertight audit before it can qualify for export.
+- A CSG singularity stops synthesis visibly and produces no approvable artifact.
+- Qualified geometry produces a content-addressed Continuum Build Package.
+- Build package includes a valid 3MF mesh package, binary STL, faceted STEP derivative, editable DESIGN.json, Build Contract, deterministic Proof, README, and manifest.
+- Fit, wall, preliminary load, build envelope, mesh, support proxy, time, cost, machine boundary, and physical unknowns are visibly separated.
+- Exact-artifact approval is one-use, target-scoped, time-limited, and restricted to local package export.
+- No printer start, machine command, external upload, purchasing, or silent Sentra learning is available.
+- Physical measurements create artifact-bound Reality observations alongside modeled truth.
+- Modeled/observed conflicts propose project-only reversible reconciliation patches; modeled truth is never silently overwritten.
+- Professional studio menus, workspace manager, Drawing, Geometry Core, Image Forge, Sentra counsel bridge, and existing project history are preserved.
+
+
+IMAGE FORGE OWNER-LABELED EVIDENCE EDITOR v3.8.6
+- ADD + LABEL POINTS is available on Front, Back, Side, and Top references.
+- Every point carries a component label, axis role, view, and user-confirmed truth state.
+- Points can be added, selected, moved, relabeled, or deleted without altering original reference pixels.
+- Side horizontal extents measure depth Z; Side vertical extents measure height Y.
+- Top horizontal extents measure width X; Top vertical extents measure depth Z.
+- Whole-object envelopes can correct relative width/height/depth proportions before millimeter scale is known.
+- Component-labeled extents participate in deterministic structural analysis and component-local Side/Top sections.
+- Owner-confirmed evidence is accepted as owner authority, never falsely reported as two independent Sentra detections.
+- TEACH + REANALYZE stores the labeled points in the permanent local Continuum learning record and includes them in later Sentra analysis prompts.
+- The live_readonly Sentra bridge can receive correction context but cannot mutate remote Sentra model weights.
+- Millimeter scale remains unresolved until the owner supplies one trusted measurement; relative X/Y/Z shape is reported separately.
+- Pending corrections invalidate Build 3D readiness until they are taught and reanalyzed.
+
+
+IMAGE FORGE OWNER CONNECTION-PROOF + EXTERIOR ASSEMBLY v3.8.7
+- CONFIRM CONNECTIONS lists every failed parent/child link by exact exterior component names and shows the validator's complete failure reason.
+- Missing Front/Back component IDs are identified by view, with direct routing into ADD + LABEL POINTS.
+- The owner can place or move the true visible connection point in Front and Back; both views remain required and their shared-axis residual must agree.
+- Owner connection points can bridge an intentional visible gap between separate armor shells without pretending that mask pixels fill the gap.
+- Owner connection proof is permanently labeled USER-CONFIRMED CONNECTION POINT. It is never reported as a Sentra observation.
+- Connection anchors persist through Continuum's permanent local learning record and are included as owner context in later Sentra analysis requests.
+- Wearable Armor · Human-Fit Aware is the default Image Forge interpretation.
+- Continuum and Sentra recognize that a human occupant must fit and articulate inside wearable armor.
+- Anatomical terms such as chest, forearm, wrist, thigh, and knee inform component identity, connection order, occupant clearance, joint placement, symmetry, and articulation plausibility.
+- Owner-corrected points become design-specific human-fit and articulation evidence in Continuum's permanent local learning record.
+- Skin, muscle, bone, skeleton, mannequin, inner torso, inner limbs, and a hidden human body are not authorized geometry.
+- Weak exterior contours are no longer shifted toward the legacy humanoid scaffold in Exterior Assembly mode.
+- The inferred occupant is a non-geometric reasoning envelope: it is not exported as mesh and cannot stretch, inflate, or reposition visible armor.
+- The surface builder rejects internal-body component labels and records HUMAN OCCUPANT FIT REASONING: TRUE, OCCUPANT FIT ENVELOPE MESH GENERATED: FALSE, and INTERNAL HUMAN FORM GENERATED: FALSE.
+- Front/Back/Side/Top reference contours and explicit owner evidence remain the geometry authority.
+- Existing v3.8.6 owner-labeled extent points, relative X/Y/Z interpretation, movable Forge window, permanent learning, menus, Drawing, Workspace, Continuum One, and project data are preserved.
+
+
+IMAGE FORGE ANCHOR-BOUNDED RESPONSE RECOVERY v3.8.8
+- Sentra answer objects, nested results, fenced JSON, JSON-encoded strings, and complete objects salvaged from a truncated component array are normalized before a response is rejected.
+- A structured Sentra answer is never converted to the unusable text "[object Object]".
+- Final Front/Back limb recovery no longer tests a fixed generic forearm box against owner-corrected joints.
+- Upper arms, elbows, forearms, hands, thighs, knees, shins, and boots are searched between their current fit/articulation anchors.
+- Owner-corrected elbow, wrist, hip, knee, ankle, hand, and foot points constrain that search and remain labeled owner-confirmed.
+- Only exterior reference pixels found inside the anchor corridor at two independent mask thresholds become CALCULATED component evidence.
+- Anchors cannot generate pixels, replace missing mask evidence, create an occupant mesh, or reshape the armor exterior.
+- Front and Back must still independently contain the component, and their parent/child connection and shared-axis placement must still agree.
+- Exact v3.8.7 connection proof, occupant-aware reasoning, permanent local learning, Side/Top shape authority, menus, Drawing, Workspace, Continuum One, and project data are preserved.
+
+
+IMAGE FORGE SOLID CROSS-VIEW COMPONENT VOLUMES v3.8.9
+- Replaces repeated Front-contour depth stacks with 17 component-local height stations.
+- Front and matched Back contours determine each station's width and lateral center.
+- Side and independently identified Top components determine local depth; bounded global evidence remains explicitly fallback evidence.
+- The global Top silhouette is never reused as hidden lower-body component depth.
+- Global-envelope depth on narrow limbs is capped by that component's own visible width so torso depth cannot inflate an arm or leg.
+- Every component receives explicit end caps and consistent outward triangle winding.
+- BUILD 3D rejects open edges, non-manifold edges, unsafe collapsed faces, inward winding, and non-positive enclosed volume before preview.
+- Registered linework remains refinement evidence but is not emitted as unvalidated raised-seam tubes that obscure the base solid.
+- The 100% structural gate, scale-unresolved truth state, exterior-only geometry authority, non-geometric human-fit reasoning, permanent local learning, and all v3.8.8 recovery protections are preserved.
+
+
+IMAGE FORGE REFERENCE-FAITHFUL HARD-SURFACE RECONSTRUCTION v3.9.0
+- Corrects the v3.8.9 result that was closed and solid but visually reduced armor components to rounded mannequin-like envelopes.
+- High-fill component mask boxes remain observed mask contours instead of being discarded and replaced with generic semantic templates.
+- Component silhouettes retain their full ordered row-envelope evidence; convex-hull-only reduction is disabled. v3.9.5 registers that evidence onto 56 safe height stations without truncating the source contour.
+- Exterior Assembly mode requires the v3.9.0 contour pipeline and blocks stale v3.8.9 rounded-envelope analysis until the owner runs RE-ANALYZE STRUCTURE.
+- A reference-fidelity gate blocks BUILD 3D when too many major Front components still rely on generic envelopes.
+- Every exterior component receives a broad registered Front face and matched Back face, preserving the visible armor profile instead of wrapping it around a rounded cross-section tube.
+- Front and Back face rims are shallow-beveled; Side and Top evidence calculate the distance and offset between those faces.
+- Registered reference linework may produce independently closed shallow panel-detail rails on the visible Front surface.
+- Exterior hard-surface faces are not subdivision-smoothed into organic anatomy or mannequin forms.
+- Every base component and emitted detail rail remains closed, outward-facing, positive-volume, and independently validated before preview.
+- The v3.8.9 manifold safeguards, v3.8.8 response recovery, v3.8.7 owner connection proof, v3.8.6 permanent correction evidence, non-geometric human-fit reasoning, menus, Drawing, Workspace, Continuum One, and project data are preserved.
+
+
+IMAGE FORGE PANEL-RAIL VOLUME REPAIR v3.9.1
+- Corrects the owner-reported BUILD 3D stop on upper-arm, thigh, and shin panel-detail rails whose steep Front-surface slope made a closed thin rail fail the base component's axis-aligned bounding-volume heuristic.
+- Panel rails now use an oriented expected-volume check based on segment length, rail width, and actual relief thickness while retaining closed-edge, non-manifold, winding, positive-volume, and collapsed-face checks.
+- A genuinely collapsed, open, non-manifold, or unsafe optional detail segment is recorded and omitted; it can no longer discard the independently validated base armor component.
+- A failed merged-detail validation restores the already validated base component and records every omitted rail instead of stopping the entire reference-faithful assembly.
+- Base armor validation is unchanged and remains strict: open, non-manifold, collapsed, inward, or non-positive-volume component geometry is still blocked.
+- v3.9.0 contour fidelity, broad Front/Back faces, bevels, generic-mannequin block, four-view depth, learning data, menus, movable Forge window, Drawing, Workspace, Continuum One, and project data are preserved.
+
+
+OBJ / STL SOURCE-AXIS NORMALIZATION v3.9.1
+- Corrects the owner-confirmed Halo Spartan OBJ import that placed the model's source Z height onto Continuum's Z depth axis and left the complete assembly lying on its back.
+- Model Files now exposes Source Up Axis: AUTO, Y UP, Z UP, and X UP. The owner may override orientation before import; Continuum never reports an inferred axis as file-proven.
+- AUTO honors a recognizable file-declared up axis, converts a clearly dominant Z height to Continuum Y-up, and otherwise preserves Y-up so long horizontal models are not automatically stood on end.
+- Z-up conversion is the orientation-preserving rotation [X,Y,Z] to [X,Z,-Y]. X-up conversion is [-Y,X,Z]. Mesh winding and disconnected-part placement remain intact.
+- Stand on Work Plane grounds the entire imported assembly once after axis conversion. Disconnected parts retain their positions relative to one another and are not individually collapsed onto the floor.
+- Every imported object records source-axis choice, resolved source axis, workspace Y-up, transform status, grounding status, detection reason, and confidence in its reversible feature metadata.
+- Units, materials, tolerances, object identity, and part function remain unproven unless separately supplied; OBJ and STL have no universal up-axis standard.
+
+
+IMAGE FORGE LOCAL-DEPTH + STABLE HARD-SURFACE FACES v3.9.2
+- Corrects the owner-confirmed v3.9.1 result whose chest, head, arms, and leg plates displayed diagonal folded sheets even after all 22 components passed the structural gate.
+- Registered Side and Top masks are now the relative-depth authority. Two-threshold local silhouette envelopes are measured on every analysis pass, not only after the final recovery pass.
+- Sentra Side/Top component names remain optional semantic refinement. Missing or unusable Sentra depth-map JSON cannot erase locally measured depth, falsely report that depth failed, or block a safe relative-shape build.
+- Side measures depth Z across height Y. Top measures depth Z across width X. Owner-labeled Side/Top extents override the corresponding local sections without being mislabeled as Sentra observations.
+- When millimeter scale is unresolved, Front width/height, Side depth/height, and Top width/depth proportions now determine the actual relative build dimensions. The interface no longer says RELATIVE X/Y/Z ACTIVE while silently building with unrelated default proportions.
+- Every exterior armor component now has one stable planar Front cap and one stable planar Back cap. Local depth is carried through the component's spacing, controlled bevel, and sidewalls instead of warping the cap vertices before triangulation.
+- Panel-detail rails are projected onto the stable Front face plane. A varying per-point depth field can no longer fold a broad plate or float its rail segments across diagonal cap triangles.
+- Base components remain closed, manifold, outward-wound, positive-volume solids. The v3.9.1 optional-detail repair, OBJ/STL axis normalization, v3.9.0 contour fidelity, learning data, menus, movable Forge window, Drawing, Workspace, Continuum One, and project data are preserved.
+
+
+IMAGE FORGE DEPTH-CALIBRATED FACETED HARD-SURFACE v3.9.3
+- Corrects the owner-confirmed v3.9.2 preview whose inspector reported 0.469 width × 1.000 height × 0.273 depth while the generated mesh measured only about 0.410 width × 1.000 height × 0.105 depth.
+- The one-plane-per-component construction is replaced with 17 registered height stations. Each station carries the observed Front width, matched Back width, Side/Top depth, center offset, and a controlled eight-edge armor cross-section.
+- Front and Back armor surfaces are piecewise planar between adjacent stations. They can follow depth changes without a single arbitrary triangulated cap and without collapsing the whole component into a flat slab.
+- After continuity fitting, the complete preview is calibrated on X, Y, and Z to the registered whole-object dimensions. The builder validates the actual mesh bounds, not merely the numbers displayed by the inspector.
+- Scale-unresolved builds preserve relative proportions only; this calibration does not invent millimeters. Resolved-scale builds preserve the owner-supplied physical dimensions.
+- Depth calibration rescales the component meshes and panel rails together, then reruns closed-volume, manifold, outward-winding, and positive-volume validation on every component and on the final preview.
+- Existing v3.9.2 analyses remain compatible. Rebuild 3D is sufficient after installation; a structural rescan is not required solely for this repair.
+
+
+IMAGE FORGE REFERENCE-CONTOUR + UNBOUNDED SCENE v3.9.4
+- World size, image-derived Width/Height/Depth/Base fields, camera distance, far clipping, and grid extent have no fixed product maximum.
+- Camera fit, clip planes, grid spacing, grid extent, and manipulation sensitivity derive from actual scene bounds.
+- Large custom meshes use 32-bit indices when the browser/GPU exposes WebGL's required index extension.
+- 3,657.6 mm (12 ft) and larger finite-scale reconstruction regressions are validated without the former arbitrary calibration-ratio rejection.
+- "No fixed product maximum" does not claim infinite computer resources: finite JavaScript numbers, browser/GPU capabilities, and available memory remain the honest physical boundary.
+- Each exterior component uses its sampled 56-point Front and matching Back contours as actual mesh perimeter geometry.
+- Side/Top center offsets are measured on the registered depth axis, never multiplied by Front width.
+- The correction removes width-amplified posture bends and preserves source contour changes through the beveled closed surface.

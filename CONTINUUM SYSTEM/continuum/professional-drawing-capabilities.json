@@ -1,0 +1,582 @@
+{
+  "schema": "continuum-professional-2d-capabilities/1",
+  "version": "3.5.1",
+  "target": "Photoshop-class professional raster, vector, painting, compositing, retouching, typography, color, automation, and AI-assisted image workflow breadth without copying Adobe branding, proprietary assets, or implementation",
+  "research_basis": {
+    "product": "Adobe Photoshop on desktop",
+    "as_of": "2026-08-11",
+    "reference_release": "27.9.1 / July 2026 documentation current through August 2026",
+    "source_scope": "Official Adobe Photoshop product and Help documentation"
+  },
+  "status_meaning": {
+    "implemented": "Working tool or data path included in Continuum v3.5.0",
+    "foundation": "Core model and limited working subset exists; professional depth still required",
+    "planned": "Explicitly mapped target capability; not yet implemented",
+    "external_model_required": "Requires an approved model/provider or dedicated local inference capability"
+  },
+  "families": [
+    {
+      "id": "workspace-history",
+      "name": "Workspace, panels, shortcuts, history, snapshots, presets",
+      "status": "foundation",
+      "implemented_now": [
+        "dedicated 2D Studio",
+        "keyboard shortcuts",
+        "100-state undo/redo",
+        "autosave",
+        "document presets",
+        "zoom/fit",
+        "hand/pan tool",
+        "zoom tool",
+        "copy/cut/paste clipboard",
+        "free-transform entry point"
+      ],
+      "next_depth": [
+        "dockable workspaces",
+        "history snapshots",
+        "custom tool presets",
+        "workspace presets",
+        "history brush"
+      ]
+    },
+    {
+      "id": "create-open-import",
+      "name": "Create, open, place, and import image content",
+      "status": "foundation",
+      "implemented_now": [
+        "new documents",
+        "PNG/JPEG/WebP/GIF/SVG image import",
+        "placed images preserved as smart-source data"
+      ],
+      "next_depth": [
+        "multi-document tabs",
+        "drag-drop place",
+        "PDF page import",
+        "RAW ingest",
+        "linked external assets"
+      ]
+    },
+    {
+      "id": "layers-groups",
+      "name": "Raster/vector/text layers, groups, visibility, locking, ordering",
+      "status": "foundation",
+      "implemented_now": [
+        "content layers",
+        "visibility",
+        "locking",
+        "reordering",
+        "duplicate selected content",
+        "per-layer object counts"
+      ],
+      "next_depth": [
+        "nested layer groups",
+        "linked layers",
+        "clipping groups",
+        "video layers",
+        "layer comps",
+        "multi-layer selection"
+      ]
+    },
+    {
+      "id": "blend-opacity",
+      "name": "Layer opacity and blend modes",
+      "status": "implemented",
+      "implemented_now": [
+        "normal",
+        "multiply",
+        "screen",
+        "overlay",
+        "darken",
+        "lighten",
+        "color dodge",
+        "color burn",
+        "hard light",
+        "soft light",
+        "difference",
+        "exclusion",
+        "hue",
+        "saturation",
+        "color",
+        "luminosity",
+        "layer opacity"
+      ]
+    },
+    {
+      "id": "adjustment-fill-layers",
+      "name": "Adjustment layers, fill layers, presets, targeted adjustments",
+      "status": "foundation",
+      "implemented_now": [
+        "non-destructive per-layer brightness",
+        "contrast",
+        "saturation",
+        "hue",
+        "blur",
+        "grayscale",
+        "sepia",
+        "invert"
+      ],
+      "next_depth": [
+        "true adjustment layers affecting layers beneath",
+        "curves",
+        "levels",
+        "exposure",
+        "vibrance",
+        "color balance",
+        "black and white",
+        "photo filter",
+        "channel mixer",
+        "selective color",
+        "gradient map",
+        "clarity/dehaze",
+        "grain",
+        "fill layers"
+      ]
+    },
+    {
+      "id": "layer-styles",
+      "name": "Layer styles and effects",
+      "status": "foundation",
+      "implemented_now": [
+        "non-destructive drop shadow"
+      ],
+      "next_depth": [
+        "inner shadow",
+        "outer glow",
+        "inner glow",
+        "bevel/emboss",
+        "satin",
+        "color overlay",
+        "gradient overlay",
+        "pattern overlay",
+        "stroke",
+        "style presets",
+        "global light"
+      ]
+    },
+    {
+      "id": "smart-objects",
+      "name": "Embedded/linked smart objects and smart filters",
+      "status": "foundation",
+      "implemented_now": [
+        "imported image source preserved",
+        "non-destructive transform metadata",
+        "non-destructive layer filter metadata",
+        "restore original imported pixels after raster working-copy edits"
+      ],
+      "next_depth": [
+        "linked smart objects",
+        "replace/update source",
+        "nested smart content editor",
+        "smart filter masks",
+        "package linked assets"
+      ]
+    },
+    {
+      "id": "artboards-frames",
+      "name": "Artboards, frames, layouts, alignment, distribution",
+      "status": "planned",
+      "implemented_now": [
+        "single artboard",
+        "common media presets"
+      ],
+      "next_depth": [
+        "multiple artboards",
+        "frames",
+        "auto align",
+        "distribute",
+        "smart guides",
+        "layout constraints"
+      ]
+    },
+    {
+      "id": "crop-resize-transform",
+      "name": "Crop, resize, resolution, resampling, transform, warp",
+      "status": "foundation",
+      "implemented_now": [
+        "canvas resize",
+        "object move",
+        "object resize",
+        "rotation",
+        "horizontal/vertical flip",
+        "interactive crop tool",
+        "numeric transform fields",
+        "viewport move"
+      ],
+      "next_depth": [
+        "crop tool",
+        "perspective crop",
+        "content-aware crop",
+        "free transform handles",
+        "perspective/skew/distort",
+        "transform warp",
+        "puppet warp",
+        "content-aware scale",
+        "resampling algorithms"
+      ]
+    },
+    {
+      "id": "selections",
+      "name": "Pixel/object selections and refinement",
+      "status": "foundation",
+      "implemented_now": [
+        "whole-object selection",
+        "rectangular marquee",
+        "elliptical marquee",
+        "freehand lasso region",
+        "select all visible elements",
+        "deselect",
+        "region-based element hit selection"
+      ],
+      "next_depth": [
+        "rectangle/ellipse marquee",
+        "lasso",
+        "polygon lasso",
+        "magnetic lasso",
+        "color range",
+        "magic wand",
+        "quick selection",
+        "selection brush",
+        "object selection",
+        "select subject",
+        "select people",
+        "feather",
+        "expand/contract",
+        "select-and-mask refinement"
+      ]
+    },
+    {
+      "id": "masks",
+      "name": "Layer masks, vector masks, clipping masks, mask refinement",
+      "status": "foundation",
+      "implemented_now": [
+        "layer masks",
+        "mask enable/disable",
+        "invert",
+        "clear",
+        "hide/reveal mask brush strokes",
+        "regular eraser falls back to reversible hide-mask strokes for vector/non-raster content"
+      ],
+      "next_depth": [
+        "mask density/feather",
+        "vector masks",
+        "clipping masks",
+        "mask from selection",
+        "object masks",
+        "mask edge refinement"
+      ]
+    },
+    {
+      "id": "retouch-remove",
+      "name": "Retouch, remove, heal, clone, content-aware workflows",
+      "status": "foundation",
+      "implemented_now": [
+        "clone stamp with sampled source",
+        "healing-style sampled patch",
+        "restore preserved smart-image source"
+      ],
+      "next_depth": [
+        "clone stamp",
+        "healing brush",
+        "spot healing",
+        "patch",
+        "remove tool",
+        "content-aware fill",
+        "content-aware move",
+        "dodge",
+        "burn",
+        "sponge",
+        "red-eye",
+        "background removal",
+        "distraction removal"
+      ]
+    },
+    {
+      "id": "color-tone",
+      "name": "Color, tone, exposure, matching, gradients, swatches",
+      "status": "foundation",
+      "implemented_now": [
+        "foreground/background color",
+        "linear gradients",
+        "brightness/contrast/saturation/hue adjustments",
+        "eyedropper from vector or raster pixels",
+        "auto contrast raster processing",
+        "threshold conversion",
+        "white-background removal"
+      ],
+      "next_depth": [
+        "levels",
+        "curves",
+        "histogram",
+        "exposure",
+        "shadows/highlights",
+        "match color",
+        "replace color",
+        "channel operations",
+        "swatches",
+        "color libraries",
+        "gradient editor"
+      ]
+    },
+    {
+      "id": "color-management",
+      "name": "Color modes, profiles, HDR, OCIO/ACES, print color",
+      "status": "foundation",
+      "implemented_now": [
+        "document color-profile metadata",
+        "8/16/32-bit intent metadata"
+      ],
+      "next_depth": [
+        "native ICC conversion",
+        "CMYK/Lab/Grayscale/Bitmap/Indexed modes",
+        "soft proof",
+        "spot colors",
+        "OCIO",
+        "ACES 2",
+        "HDR display pipeline",
+        "print gamut warnings"
+      ],
+      "truth_boundary": "Browser preview remains an 8-bit display approximation in v3.1.0."
+    },
+    {
+      "id": "painting-brushes",
+      "name": "Brush, pencil, mixer, erasers, brush settings, presets, patterns",
+      "status": "foundation",
+      "implemented_now": [
+        "brush",
+        "pencil",
+        "brush size",
+        "hardness metadata",
+        "stroke smoothing",
+        "opacity",
+        "gradient tool",
+        "paint bucket/fill tool",
+        "localized blur brush",
+        "localized sharpen brush",
+        "dodge brush",
+        "burn brush",
+        "sponge/desaturation brush",
+        "regular raster eraser with size, hardness, and opacity",
+        "background eraser with continuous/once/background-swatch sampling",
+        "background eraser contiguous/discontiguous/find-edges limits",
+        "background eraser tolerance and foreground-color protection",
+        "magic eraser with tolerance, contiguous mode, anti-aliasing, and opacity",
+        "vector/non-raster eraser fallback through reversible layer-mask strokes"
+      ],
+      "next_depth": [
+        "true raster brush engine",
+        "pressure/tilt dynamics",
+        "spacing",
+        "shape dynamics",
+        "texture",
+        "dual brush",
+        "wet edges",
+        "airbrush",
+        "mixer brush",
+        "custom brush tips",
+        "brush libraries",
+        "pattern fill"
+      ]
+    },
+    {
+      "id": "vector-shapes-paths",
+      "name": "Shapes, Pen paths, curves, custom shapes, path operations",
+      "status": "foundation",
+      "implemented_now": [
+        "rectangle",
+        "ellipse",
+        "line",
+        "free path",
+        "fill/stroke",
+        "linear gradient fill",
+        "SVG export"
+      ],
+      "next_depth": [
+        "Bezier handles",
+        "path selection",
+        "anchor editing",
+        "custom shapes",
+        "stars",
+        "arrows",
+        "combine/subtract/intersect/exclude paths",
+        "content-aware tracing"
+      ]
+    },
+    {
+      "id": "text-typography",
+      "name": "Type layers, paragraph/character typography, fonts, text on paths",
+      "status": "foundation",
+      "implemented_now": [
+        "editable text objects",
+        "font family",
+        "size",
+        "weight",
+        "color",
+        "rotation"
+      ],
+      "next_depth": [
+        "paragraph text",
+        "alignment",
+        "leading",
+        "tracking",
+        "kerning",
+        "OpenType features",
+        "variable fonts",
+        "text on path",
+        "text warp",
+        "glyph browser",
+        "international text",
+        "dynamic text"
+      ]
+    },
+    {
+      "id": "filters-distortion",
+      "name": "Filters, smart filters, blur/sharpen, artistic effects, liquify, warp",
+      "status": "foundation",
+      "implemented_now": [
+        "non-destructive browser filter stack for brightness/contrast/saturation/hue/blur/grayscale/sepia/invert",
+        "raster sharpen",
+        "Sobel edge detect",
+        "clean outline extraction"
+      ],
+      "next_depth": [
+        "Gaussian/lens/motion/surface blur",
+        "smart sharpen",
+        "unsharp mask",
+        "noise",
+        "filter gallery",
+        "liquify",
+        "warp",
+        "puppet warp",
+        "lens corrections",
+        "filter masks"
+      ]
+    },
+    {
+      "id": "generative-ai",
+      "name": "Generative image creation and editing",
+      "status": "external_model_required",
+      "implemented_now": [],
+      "next_depth": [
+        "generate image",
+        "generative fill",
+        "generative expand",
+        "reference-guided generation",
+        "model choice",
+        "variation history",
+        "Harmonize-like compositing",
+        "generative upscale",
+        "AI-assisted object/background removal"
+      ],
+      "authority": "All model-generated edits must be visibly previewed, attributable, reversible, and subject to Continuum project authority."
+    },
+    {
+      "id": "guides-measurement",
+      "name": "Guides, grids, rulers, measurements, scale",
+      "status": "foundation",
+      "implemented_now": [
+        "grid",
+        "grid snap",
+        "drawing-to-3D pixel/mm scale"
+      ],
+      "next_depth": [
+        "rulers",
+        "manual guides",
+        "smart guides",
+        "measurement tool",
+        "angle measurement",
+        "count tool",
+        "measurement log",
+        "scale markers"
+      ]
+    },
+    {
+      "id": "animation-video",
+      "name": "Frame animation, timeline, keyframes, video layers",
+      "status": "planned",
+      "implemented_now": [],
+      "next_depth": [
+        "frame animation",
+        "onion skin",
+        "timeline",
+        "keyframe layer properties",
+        "video layers",
+        "image-sequence/video export"
+      ]
+    },
+    {
+      "id": "automation",
+      "name": "Actions, batch processing, image processor, droplets",
+      "status": "planned",
+      "implemented_now": [],
+      "next_depth": [
+        "record actions",
+        "action steps",
+        "playback controls",
+        "batch processing",
+        "folder processing",
+        "export presets",
+        "Sentra-authored reversible macros"
+      ]
+    },
+    {
+      "id": "save-export-formats",
+      "name": "Project save, large documents, raster/vector export, metadata",
+      "status": "foundation",
+      "implemented_now": [
+        "local autosave",
+        "Continuum 2D JSON project",
+        "PNG",
+        "JPEG",
+        "WebP",
+        "SVG",
+        "flatten visible copy to a new smart-image layer"
+      ],
+      "next_depth": [
+        "PSD/PSB import/export",
+        "TIFF",
+        "PDF",
+        "EXR",
+        "DNG",
+        "batch export",
+        "layer export",
+        "artboard export",
+        "metadata editor",
+        "content credentials"
+      ]
+    },
+    {
+      "id": "camera-raw",
+      "name": "RAW development and photographic preprocessing",
+      "status": "planned",
+      "implemented_now": [],
+      "next_depth": [
+        "camera RAW decode",
+        "lens profiles",
+        "white balance",
+        "exposure/highlight/shadow recovery",
+        "denoise",
+        "raw details",
+        "super resolution",
+        "presets",
+        "XMP sidecars",
+        "non-destructive RAW workflow"
+      ]
+    },
+    {
+      "id": "extensibility",
+      "name": "Plugins, scripting, presets, integrations",
+      "status": "planned",
+      "implemented_now": [
+        "Continuum module boundary",
+        "local API asset routing"
+      ],
+      "next_depth": [
+        "signed plugin SDK",
+        "script console",
+        "custom filters",
+        "brush/style preset packages",
+        "external creative software adapters"
+      ]
+    }
+  ]
+}

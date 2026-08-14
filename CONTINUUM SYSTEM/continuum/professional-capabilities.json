@@ -1,0 +1,495 @@
+{
+  "schema": "continuum.professional-3d-capabilities.v1",
+  "version": "3.4.0",
+  "target": "professional DCC-class 3D creation breadth with Continuum-native intent, evidence, revision, and Sentra workflows",
+  "benchmark_basis": "Autodesk Maya 2027 official Autodesk documentation reviewed 2026-08-11",
+  "principle": "Capability parity is a target, not a claim. A family is marked implemented only when deterministic local Continuum tools exist and are exposed in the workspace.",
+  "families": [
+    {
+      "id": "polygon-modeling",
+      "target": [
+        "component editing",
+        "extrude",
+        "bevel",
+        "bridge",
+        "multi-cut",
+        "booleans",
+        "subdivision",
+        "symmetry",
+        "mesh cleanup"
+      ],
+      "status": "active",
+      "implemented": [
+        "object transforms",
+        "CSG booleans",
+        "editable mesh conversion",
+        "vertex/edge/face picking",
+        "component move/rotate/scale",
+        "component extrude",
+        "component inset",
+        "component bevel",
+        "multi-cut",
+        "target weld",
+        "duplicate/detach faces",
+        "fill holes",
+        "bridge boundary loops",
+        "insert section loop",
+        "weld",
+        "normals",
+        "subdivision",
+        "smoothing",
+        "symmetry",
+        "shell",
+        "connected-shell separation",
+        "topology diagnostics"
+      ],
+      "next": [
+        "quad-dominant edge-flow tools",
+        "interactive knife path",
+        "production multi-segment bevel profiles"
+      ]
+    },
+    {
+      "id": "retopology",
+      "target": [
+        "remesh",
+        "retopologize",
+        "quad draw",
+        "edge-flow control"
+      ],
+      "status": "active",
+      "implemented": [
+        "conservative auto-remesh",
+        "retopologize target-vertex operation",
+        "topology-safe reduction",
+        "topology diagnostics",
+        "shrinkwrap foundation"
+      ],
+      "next": [
+        "interactive Quad Draw",
+        "surface-constrained quad flow",
+        "manual edge-flow guides"
+      ]
+    },
+    {
+      "id": "nurbs-surfaces",
+      "target": [
+        "curves",
+        "NURBS primitives",
+        "loft",
+        "revolve",
+        "sweep",
+        "trim",
+        "surface sculpt"
+      ],
+      "status": "active",
+      "implemented": [
+        "NURBS curve creation",
+        "curve from selected vertices",
+        "curve rebuild",
+        "curve attach",
+        "curve projection",
+        "planar surface",
+        "NURBS surface patch",
+        "loft",
+        "revolve",
+        "sweep",
+        "four-boundary Coons surface",
+        "surface trim",
+        "G0 positional matching",
+        "G1 tangent matching",
+        "G2 curvature matching"
+      ],
+      "next": [
+        "interactive CV hull editing",
+        "isoparm editing",
+        "surface fillet/blend network",
+        "production trim-loop editor"
+      ]
+    },
+    {
+      "id": "sculpting",
+      "target": [
+        "brush sculpting",
+        "smooth",
+        "grab",
+        "inflate",
+        "flatten",
+        "symmetry",
+        "detail subdivision"
+      ],
+      "status": "foundation-active",
+      "implemented": [
+        "global smooth",
+        "inflate/deflate",
+        "taper",
+        "twist",
+        "bend",
+        "symmetry",
+        "selected-region smoothing",
+        "lattice deformation"
+      ],
+      "next": [
+        "screen-space brush picking",
+        "vertex falloff",
+        "grab/flatten/pinch/crease brushes",
+        "masking"
+      ]
+    },
+    {
+      "id": "uv-texturing",
+      "target": [
+        "UV creation",
+        "projection",
+        "unwrap",
+        "layout",
+        "UV editor",
+        "texture assignment"
+      ],
+      "status": "foundation-active",
+      "implemented": [
+        "automatic UV projection",
+        "UV normalization/layout metadata"
+      ],
+      "next": [
+        "interactive UV editor",
+        "seam marking",
+        "unwrap/relax",
+        "UDIM layout"
+      ]
+    },
+    {
+      "id": "materials-lookdev",
+      "target": [
+        "material networks",
+        "textures",
+        "utilities",
+        "material preview",
+        "PBR",
+        "MaterialX/OpenPBR-class interchange"
+      ],
+      "status": "foundation-active",
+      "implemented": [
+        "per-object material metadata",
+        "metalness/roughness preview shader"
+      ],
+      "next": [
+        "node material graph",
+        "texture sampling",
+        "normal maps",
+        "MaterialX/OpenPBR exchange"
+      ]
+    },
+    {
+      "id": "lighting-cameras",
+      "target": [
+        "scene cameras",
+        "camera animation",
+        "directional/point/spot/area/environment lights",
+        "depth of field"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [
+        "interactive orbit inspection camera"
+      ],
+      "next": [
+        "persistent scene cameras",
+        "light objects",
+        "camera/lens properties"
+      ]
+    },
+    {
+      "id": "rendering",
+      "target": [
+        "production render engine integration",
+        "interactive render",
+        "AOVs/render passes",
+        "batch rendering",
+        "color management"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [
+        "local WebGL viewport preview",
+        "PNG viewport snapshot"
+      ],
+      "next": [
+        "renderer adapter interface",
+        "path-traced preview",
+        "AOV schema",
+        "OCIO-compatible color pipeline"
+      ]
+    },
+    {
+      "id": "rigging",
+      "target": [
+        "skeletons",
+        "joints",
+        "IK/FK",
+        "constraints",
+        "deformers",
+        "procedural rig modules"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [
+        "humanoid reconstruction scaffold for spatial anchoring"
+      ],
+      "next": [
+        "joint objects",
+        "hierarchical transforms",
+        "IK solver",
+        "constraints",
+        "deformer stack"
+      ]
+    },
+    {
+      "id": "skinning",
+      "target": [
+        "skin binding",
+        "weight painting",
+        "layered weights",
+        "masks",
+        "mirror weights"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [],
+      "next": [
+        "vertex weights",
+        "bind matrices",
+        "skin deformer",
+        "weight brush/layers"
+      ]
+    },
+    {
+      "id": "character-animation",
+      "target": [
+        "keyframes",
+        "timeline",
+        "Graph Editor",
+        "Dope Sheet",
+        "animation layers",
+        "clips",
+        "sequencing",
+        "retargeting"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [],
+      "next": [
+        "time model",
+        "keyframe curves",
+        "timeline",
+        "Graph Editor",
+        "Dope Sheet",
+        "animation layers"
+      ]
+    },
+    {
+      "id": "motion-capture-ai-animation",
+      "target": [
+        "mocap import",
+        "retargeting",
+        "generated motion",
+        "footage-to-editable-CG workflow"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [],
+      "next": [
+        "skeleton characterization",
+        "mocap adapters",
+        "retargeting",
+        "Sentra-assisted motion workflows"
+      ]
+    },
+    {
+      "id": "motion-graphics",
+      "target": [
+        "procedural instancing",
+        "scattering",
+        "cloners",
+        "text/SVG geometry",
+        "node-driven effects"
+      ],
+      "status": "partial",
+      "implemented": [
+        "linear/circular patterns",
+        "drawing/SVG-related creation workflows"
+      ],
+      "next": [
+        "instancer system",
+        "scatter fields",
+        "procedural motion graph"
+      ]
+    },
+    {
+      "id": "procedural-graphs",
+      "target": [
+        "visual node graph for modeling",
+        "rigging",
+        "simulation",
+        "scattering",
+        "reusable compounds"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [
+        "internal graph/project architecture only"
+      ],
+      "next": [
+        "typed node graph runtime",
+        "graph editor",
+        "reusable compounds"
+      ]
+    },
+    {
+      "id": "particles-fields",
+      "target": [
+        "particles",
+        "emitters",
+        "forces/fields",
+        "collisions",
+        "caching"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [],
+      "next": [
+        "particle data model",
+        "solver",
+        "emitters",
+        "forces",
+        "cache"
+      ]
+    },
+    {
+      "id": "cloth-hair-softbody",
+      "target": [
+        "cloth",
+        "soft body",
+        "hair/fur grooming",
+        "strands",
+        "dynamic curves"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [],
+      "next": [
+        "XPBD/position-based solver foundation",
+        "strand representation",
+        "groom tools"
+      ]
+    },
+    {
+      "id": "rigid-fluid-aero-fx",
+      "target": [
+        "rigid bodies",
+        "liquids",
+        "foam",
+        "aero",
+        "smoke",
+        "fire",
+        "explosions",
+        "ocean systems"
+      ],
+      "status": "target-not-yet-implemented",
+      "implemented": [],
+      "next": [
+        "physics adapter layer",
+        "rigid body solver",
+        "fluid/volume graph adapters"
+      ]
+    },
+    {
+      "id": "scene-management",
+      "target": [
+        "hierarchy",
+        "outliner",
+        "display layers",
+        "references",
+        "instances",
+        "variants",
+        "shot/sequence organization"
+      ],
+      "status": "partial",
+      "implemented": [
+        "object list",
+        "groups",
+        "visibility",
+        "locking",
+        "project branches/revisions"
+      ],
+      "next": [
+        "parent-child hierarchy",
+        "instances",
+        "display layers",
+        "scene references",
+        "variants"
+      ]
+    },
+    {
+      "id": "interchange-pipeline",
+      "target": [
+        "USD",
+        "FBX",
+        "Alembic",
+        "OBJ",
+        "STL",
+        "glTF",
+        "references",
+        "variants",
+        "asset build workflows"
+      ],
+      "status": "partial",
+      "implemented": [
+        "STL import/export",
+        "OBJ import/export",
+        "SVG/DXF drawing export"
+      ],
+      "next": [
+        "glTF",
+        "USD",
+        "Alembic",
+        "FBX adapter",
+        "asset variants"
+      ]
+    },
+    {
+      "id": "scripting-plugins",
+      "target": [
+        "script console",
+        "public command API",
+        "plug-ins",
+        "custom nodes",
+        "batch/headless operation"
+      ],
+      "status": "foundation-target",
+      "implemented": [
+        "modular JavaScript runtime architecture",
+        "local deterministic command parser"
+      ],
+      "next": [
+        "signed plug-in SDK",
+        "command registry",
+        "script console",
+        "headless tool API"
+      ]
+    },
+    {
+      "id": "sentra-operator",
+      "target": [
+        "natural-language object/component operations",
+        "scene understanding",
+        "reversible multi-step edits",
+        "review/repair loops",
+        "capability-aware planning"
+      ],
+      "status": "partial",
+      "implemented": [
+        "project counsel",
+        "selection context",
+        "deterministic natural-language transforms and Studio mesh operations",
+        "capability-aware geometry tool inventory"
+      ],
+      "next": [
+        "typed mutation command protocol",
+        "scoped Sentra creation authority",
+        "automatic review/repair transactions"
+      ]
+    }
+  ]
+}

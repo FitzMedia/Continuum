@@ -1,0 +1,57 @@
+{
+  "ok": true,
+  "service": "continuum-one-adaptive-mount",
+  "version": "3.7.0",
+  "flagship": "Continuum One · Adaptive Mount",
+  "interaction_model": ["Seed", "Ripple", "Proof", "Make", "Reality", "Time"],
+  "artifact_formats": [
+    {
+      "format": "3MF",
+      "role": "preferred additive derivative",
+      "truth": "deterministically generated mesh package"
+    },
+    {
+      "format": "STL",
+      "role": "compatibility mesh derivative",
+      "truth": "binary triangle mesh"
+    },
+    {
+      "format": "STEP",
+      "role": "faceted CAD interchange derivative",
+      "truth": "faceted representation; not exact B-Rep"
+    },
+    {
+      "format": "Continuum Build Package",
+      "role": "content-addressed exact artifact",
+      "truth": "ZIP with design, Build Contract, Proof, manifest, and derivatives"
+    }
+  ],
+  "proof": {
+    "deterministic_rebuild": true,
+    "fit_envelope": true,
+    "wall_rule": true,
+    "preliminary_load_model": true,
+    "build_envelope": true,
+    "mesh_metrics": true,
+    "watertight_mesh_audit": true,
+    "deterministic_t_junction_repair": true,
+    "support_proxy": true,
+    "time_and_cost_estimates": true,
+    "physical_certification": false,
+    "professional_review": false
+  },
+  "authority": {
+    "local_package_export": true,
+    "exact_artifact_approval_required": true,
+    "approval_max_uses": 1,
+    "hardware_commands_available": false,
+    "external_upload_available": false,
+    "purchasing_available": false
+  },
+  "reality": {
+    "artifact_bound_observations": true,
+    "modeled_truth_overwrite": false,
+    "reversible_reconciliation": true,
+    "silent_global_learning": false
+  }
+}
