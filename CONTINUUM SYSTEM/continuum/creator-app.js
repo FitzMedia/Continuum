@@ -701,7 +701,9 @@
         const source=mechanicalEngine().objFromGeometry(geometry,state?.project?.name||"Continuum Model");
         downloadLocal(new Blob([source],{type:"model/obj"}),projectFileStem("obj"));
       }
-      notify(`${format.toUpperCase()} geometry exported locally from ${objects.length} ${scope==="selected"?"selected":"visible"} component${objects.length===1?"":"s"}. No printer or machine was contacted.`);
+      const integrity=typeof mechanicalEngine().exportIntegrity==="function"?mechanicalEngine().exportIntegrity(geometry):null;
+      const integrityNote=!integrity?"":integrity.watertight?" Watertight: every edge is shared by exactly two faces.":` Not fully watertight: ${integrity.open_edges} micro-gap edge${integrity.open_edges===1?"":"s"} (largest ${integrity.largest_open_edge_mm} mm)${integrity.non_manifold_edges?` and ${integrity.non_manifold_edges} non-manifold edge${integrity.non_manifold_edges===1?"":"s"}`:""}; slicers usually repair gaps this small automatically.`;
+      notify(`${format.toUpperCase()} geometry exported locally from ${objects.length} ${scope==="selected"?"selected":"visible"} component${objects.length===1?"":"s"}.${integrityNote} No printer or machine was contacted.`);
     } catch(error){notify(error.message||String(error),true);}
   }
 
