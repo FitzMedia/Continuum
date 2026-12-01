@@ -1,6 +1,6 @@
 # Sentra ↔ Continuum: the operator link
 
-Status: design, not built. Replaces nothing until Phase 1 lands; the sealed counsel bridge keeps working alongside it.
+Status: Phase 1 (the Continuum side) is built and tested; it ships switched off. The sealed counsel bridge keeps working alongside it.
 
 ## The idea in one line
 
@@ -54,17 +54,17 @@ Sentra's model doesn't write geometry. It writes a short JSON plan in a fixed vo
   "plan": "router wall mount",
   "units": "mm",
   "ops": [
-    { "op": "add",      "id": "base",  "primitive": "plate",    "size": [120, 80, 4] },
-    { "op": "add",      "id": "lip",   "primitive": "plate",    "size": [120, 4, 20], "at": [0, -38, 12] },
-    { "op": "subtract", "id": "hole1", "primitive": "cylinder", "diameter": 4.5, "depth": "through", "at": [-45, 20, 0] },
-    { "op": "subtract", "id": "hole2", "primitive": "cylinder", "diameter": 4.5, "depth": "through", "at": [45, 20, 0] },
+    { "op": "add",      "id": "base",  "primitive": "plate",    "size": [120, 4, 80], "at": [0, 2, 0] },
+    { "op": "add",      "id": "lip",   "primitive": "plate",    "size": [120, 20, 4], "at": [0, 12, -38] },
+    { "op": "hole",     "id": "hole1", "diameter": 4.5, "at": [-45, 0, 20] },
+    { "op": "hole",     "id": "hole2", "diameter": 4.5, "at": [45, 0, 20] },
     { "op": "printer",  "profile": "owner-default" },
     { "op": "check" }
   ]
 }
 ```
 
-First vocabulary: `add`, `subtract`, `move`, `resize`, `pattern` (linear and circular), `mirror`, `set_parameter`, `printer`, `check`, `render`. Fillets, shells and text come later, each only once the engine supports it natively.
+Phase 1 vocabulary: `add`, `cut`, `hole`, `move`, `resize`, `rotate`, `remove`, `pattern` (linear and circular), `mirror`, `printer`, `check`. Y is up, so a plate lying flat is `[width, thickness, depth]`. Rendering is not in Phase 1: Continuum renders in the browser, so Sentra gets measured facts instead (size, volume, sealed or not, printer fit). Server-side snapshots come with Phase 2. Fillets, shells and text come later, each only once the engine supports it natively.
 
 Budgets, because the BSP core is slow on heavy parts (64 holes took 49 s): at most 40 ops per plan, a triangle ceiling, and a per-job time limit. Heavy jobs run in a queue and report progress instead of blocking the server.
 
@@ -93,7 +93,21 @@ Continuum's event store is append-only, and every Sentra action is an event on a
 3. **Your approval surface.** First in Continuum's own UI. A notification on Sentra's side later, placed so the command page and core stay as they are.
 4. **Beyond solids.** The same pattern for the drawing studio (2D/vector ops), then hand-off to the image engine for concept renders.
 
-## Before building, check
+## What Phase 1 shipped
+
+- `sentra-operator.js`: the operator link (signing, replay protection, allow-list, draft registry, audit at `operator/audit.jsonl`, plan applier).
+- `sentra-operator-geometry-worker.js`: builds the part in a worker thread with a 90 s limit, so a heavy part can't freeze Continuum.
+- `sentra-operator-client.js`: the signed client Sentra's ability will use.
+- `index.js`: `POST /api/sentra/continuum/operator` (loopback, its own signature, never the owner's token) and `GET /api/sentra/continuum/operator/status`.
+- `kernel.js`: `issueApproval` and `executeApproved` now refuse any actor that isn't the owner.
+- Turn it on with `SENTRA_CONTINUUM_OPERATOR_MODE=live_operator`. The key appears at `<data>/authority/sentra-operator-hmac.key`. Default printer: `SENTRA_CONTINUUM_OPERATOR_PRINTER` (default `printer-one`).
+- Tests: `tests/sentra-operator.test.js`. Sentra builds the router mount (120 × 22 × 80 mm, sealed, fits Printer One); can't write to the owner's branch; can't approve, execute or export; unsigned, forged and replayed requests fail.
+
+## Known gap: the owner boundary trusts any local program
+
+Continuum's normal owner routes accept any loopback caller, and the CSRF token they check is embedded in the `/continuum` page, which any loopback caller can load. So a local program that ignores the operator link could still reach the owner's approve route. The kernel guard stops anything that identifies itself as `sentra`, but that is not the same as proving it's you. The real fix is an owner sign-in or PIN on approve and execute. It's a separate change because it touches how you open Continuum.
+
+## Before building Phase 2, check
 
 - Whether Continuum runs under Windows Node or inside WSL on your desktop, so that loopback reaches it from Sentra's WSL services (WSL mirrored networking or a fixed host address).
 - Which printer profile should be "owner-default".

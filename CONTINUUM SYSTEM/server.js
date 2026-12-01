@@ -53,7 +53,9 @@ function createContinuumServer(options = {}) {
     coreBridgeHost: options.coreBridgeHost || process.env.SENTRA_CONTINUUM_CORE_BRIDGE_HOST || "127.0.0.1",
     coreBridgePort: options.coreBridgePort || process.env.SENTRA_CONTINUUM_CORE_BRIDGE_PORT || 4190,
     coreBridgeTransportLabel: options.coreBridgeTransportLabel || process.env.SENTRA_CONTINUUM_CORE_TRANSPORT_LABEL || "local-protected-endpoint",
-    coreBridgeRemoteLabel: options.coreBridgeRemoteLabel || process.env.SENTRA_CONTINUUM_CORE_REMOTE_LABEL || "Sentra protected endpoint"
+    coreBridgeRemoteLabel: options.coreBridgeRemoteLabel || process.env.SENTRA_CONTINUUM_CORE_REMOTE_LABEL || "Sentra protected endpoint",
+    operatorMode: options.operatorMode || process.env.SENTRA_CONTINUUM_OPERATOR_MODE || "off",
+    operatorPrinter: options.operatorPrinter || process.env.SENTRA_CONTINUUM_OPERATOR_PRINTER || "printer-one"
   });
 
   const server = http.createServer(async (req, res) => {

@@ -923,6 +923,8 @@ class ContinuumKernel {
   }
 
   issueApproval(projectId, input = {}, actor = this.ownerActor) {
+    // CONTINUUM_SENTRA_OPERATOR_R1: approval and execution are owner-only, whoever calls.
+    assert(String(actor) === String(this.ownerActor), "Only the owner can approve or execute a Continuum design.", "CONTINUUM_APPROVAL_OWNER_ONLY");
     const state = this.loadProject(projectId);
     const artifact = state.artifacts[input.artifact_hash];
     assert(artifact, "Artifact is not recorded in this project.", "CONTINUUM_ARTIFACT_NOT_FOUND");
@@ -959,6 +961,8 @@ class ContinuumKernel {
   }
 
   executeApproved(projectId, input = {}, actor = this.ownerActor) {
+    // CONTINUUM_SENTRA_OPERATOR_R1: approval and execution are owner-only, whoever calls.
+    assert(String(actor) === String(this.ownerActor), "Only the owner can approve or execute a Continuum design.", "CONTINUUM_APPROVAL_OWNER_ONLY");
     let state = this.loadProject(projectId);
     const request = {
       actor,

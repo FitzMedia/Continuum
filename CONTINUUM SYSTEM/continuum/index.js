@@ -8,6 +8,8 @@ const { URL } = require("url");
 const { ContinuumKernel } = require("./kernel");
 const { AdaptiveMountService, PROJECT_ID: CONTINUUM_ONE_PROJECT_ID } = require("./adaptive-mount-service");
 const { SentraCoreBridge } = require("./sentra-core-bridge");
+const { SentraOperatorLink, OPERATOR_PATH, MAX_BODY_BYTES: OPERATOR_MAX_BODY_BYTES } = require("./sentra-operator"); // CONTINUUM_SENTRA_OPERATOR_R1
+const { MACHINE_PROFILES } = require("./adaptive-mount-engine");
 const { ImageForgeLearningStore } = require("./image-forge-learning-store");
 const {
   bootstrapProductionProject,
@@ -212,8 +214,10 @@ function isLoopback(req) {
 function statusForError(error) {
   const code = String(error?.code || "");
   if (code.includes("NOT_FOUND")) return 404;
+  if (code.includes("OPERATOR_AUTHORITY")) return 401;
   if (code.includes("APPROVAL") || code.includes("PROTECTED") || code.includes("AUTHORITY") || code.includes("OPERATION_NOT_AVAILABLE")) return 403;
   if (code.includes("REQUEST_TOO_LARGE")) return 413;
+  if (code.includes("GEOMETRY_TIMEOUT")) return 422;
   if (code.includes("BUSY")) return 409;
   if (code.includes("INVALID") || code.includes("REQUIRED") || code.includes("EMPTY") || code.includes("STATE")) return 400;
   return 500;
@@ -266,6 +270,12 @@ function createContinuumSubsystem(options = {}) {
   const primaryProjectId = primaryProject.project.id;
   const continuumOne = options.continuumOne || new AdaptiveMountService(kernel);
   const imageForgeLearning = options.imageForgeLearning || new ImageForgeLearningStore(kernel.dataDir);
+  const operatorLink = options.operatorLink || new SentraOperatorLink({
+    dataDir: kernel.dataDir,
+    mode: options.operatorMode || process.env.SENTRA_CONTINUUM_OPERATOR_MODE || "off",
+    defaultPrinter: options.operatorPrinter || process.env.SENTRA_CONTINUUM_OPERATOR_PRINTER || "printer-one",
+    machineProfiles: MACHINE_PROFILES
+  });
 
   function ownerAllowed(req) {
     if (typeof options.ownerGuard === "function") return Boolean(options.ownerGuard(req));
@@ -292,6 +302,20 @@ function createContinuumSubsystem(options = {}) {
     if (!isContinuum) return false;
 
     try {
+      // Sentra's operator door: its own signature, loopback only, never the owner's CSRF or token.
+      if (routePath === OPERATOR_PATH) {
+        assert(isLoopback(req), "The Sentra operator link only accepts local connections.", "CONTINUUM_OPERATOR_AUTHORITY_REMOTE");
+        assert(req.method === "POST", "The Sentra operator link only accepts POST.", "CONTINUUM_OPERATOR_METHOD_INVALID");
+        assert(String(req.headers["content-type"] || "").includes("application/json"), "Operator requests require application/json.", "CONTINUUM_CONTENT_TYPE_INVALID");
+        const raw = await readBody(req, OPERATOR_MAX_BODY_BYTES);
+        operatorLink.verify(req, OPERATOR_PATH, raw);
+        let body;
+        try { body = raw.trim() ? JSON.parse(raw) : {}; }
+        catch (_) { const e = new Error("Operator request body must be valid JSON."); e.code = "CONTINUUM_JSON_INVALID"; throw e; }
+        sendJson(res, 200, await operatorLink.handle(kernel, body));
+        return true;
+      }
+
       if (!ownerAllowed(req)) {
         sendJson(res, 403, { ok: false, error: "Continuum is restricted to the existing Sentra owner boundary." });
         return true;
@@ -454,6 +478,11 @@ function createContinuumSubsystem(options = {}) {
 
       if (req.method === "GET" && ["/api/sentra/continuum", "/api/sentra/continuum/health"].includes(pathname)) {
         sendJson(res, 200, { ...kernel.health(), sentra_core_bridge: coreBridge.status(), image_forge_learning: imageForgeLearning.summary() });
+        return true;
+      }
+
+      if (req.method === "GET" && pathname === "/api/sentra/continuum/operator/status") {
+        sendJson(res, 200, { ok: true, ...operatorLink.status() });
         return true;
       }
 
@@ -865,7 +894,7 @@ function createContinuumSubsystem(options = {}) {
     }
   }
 
-  return { handle, kernel, coreBridge, continuumOne, imageForgeLearning, csrfToken, projectId: primaryProjectId };
+  return { handle, kernel, coreBridge, operatorLink, continuumOne, imageForgeLearning, csrfToken, projectId: primaryProjectId };
 }
 
 module.exports = { createContinuumSubsystem, sentraVisionAnswer };
