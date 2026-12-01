@@ -4,7 +4,7 @@ const http = require("http");
 const path = require("path");
 const { createContinuumSubsystem } = require("./continuum");
 
-const RUNTIME_VERSION = "3.9.5";
+const RUNTIME_VERSION = "3.9.6";
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT = 4319;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -105,11 +105,12 @@ function createContinuumServer(options = {}) {
           image_forge_cross_view_multisection_available: true,
           image_forge_closed_component_volume_fusion_available: true,
           image_forge_component_volume_section_count: 56,
-          image_forge_surface_ring_samples: 8,
+          image_forge_surface_ring_samples: 20,
+          image_forge_lateral_samples_per_station: 10,
           image_forge_front_back_contour_points_per_component: 56,
           image_forge_registered_contour_surface_fusion: true,
           image_forge_depth_center_uses_registered_depth_axis: true,
-          image_forge_reference_fidelity_mask_contour_pipeline: "3.9.5-height-registered-contour-rings",
+          image_forge_reference_fidelity_mask_contour_pipeline: "3.9.6-component-local-four-view-visual-hull",
           image_forge_accepted_reference_evidence_pipelines: ["3.9.0-reference-faithful-mask-envelope", "3.9.5-blueprint-four-view-vector-envelope"],
           image_forge_reference_contour_input_point_ceiling: false,
           image_forge_high_fill_mask_boxes_preserved: true,
@@ -122,6 +123,16 @@ function createContinuumServer(options = {}) {
           image_forge_nonmanifold_component_edges_allowed: false,
           image_forge_positive_enclosed_volume_required: true,
           image_forge_top_global_envelope_reused_for_hidden_lower_body: false,
+          image_forge_whole_object_envelopes_can_inflate_components: false,
+          image_forge_component_local_four_view_visual_hull: true,
+          image_forge_component_local_side_top_intersection: true,
+          image_forge_centerline_only_top_sampling: false,
+          image_forge_robust_contour_regularization: true,
+          image_forge_component_reprojection_validation: true,
+          image_forge_reprojection_is_advisory_for_editable_drafts: false,
+          image_forge_reprojection_build_gate_enforced: true,
+          image_forge_selected_component_review_round_trip: true,
+          image_forge_structured_component_inspector: true,
           image_forge_assembly_continuity_fitting_available: false,
           image_forge_assembly_continuity_diagnostics_available: true,
           image_forge_reference_placement_silent_translation_allowed: false,

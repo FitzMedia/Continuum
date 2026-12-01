@@ -586,29 +586,50 @@ class ContinuumKernel {
 
   addSourceMaterial(projectId, input = {}, actor = this.ownerActor) {
     const state = this.loadProject(projectId);
-    const fingerprint = String(input.fingerprint || "").trim().slice(0, 500);
+    const bytes = Buffer.isBuffer(input.bytes) ? input.bytes : null;
+    const suppliedFingerprint = String(input.fingerprint || "").trim().slice(0, 500);
+    const fingerprint = suppliedFingerprint || (bytes ? sha256(bytes) : "");
+    let existing = null;
     if (fingerprint) {
-      const existing = Object.values(state.source_materials || {}).find(item => item.fingerprint === fingerprint);
-      if (existing) return { ...deepClone(existing), deduplicated: true };
+      existing = Object.values(state.source_materials || {}).find(item => item.fingerprint === fingerprint) || null;
+      if (existing && (!bytes || (existing.artifact_hash && this.artifacts.exists(existing.artifact_hash)))) {
+        return { ...deepClone(existing), deduplicated: true };
+      }
+    }
+    let artifact = null;
+    if (bytes) {
+      assert(bytes.length > 0, "Source material bytes are required.", "CONTINUUM_SOURCE_BYTES_REQUIRED");
+      assert(bytes.length <= 64 * 1024 * 1024, "Keep each local source material under 64 MiB.", "CONTINUUM_SOURCE_TOO_LARGE");
+      artifact = this.artifacts.put(bytes, {
+        contentType: String(input.mime || "application/octet-stream").trim().slice(0, 200),
+        name: String(input.name || "Unnamed source").trim().slice(0, 500),
+        kind: "source_material",
+        provenance: { project_id: projectId, actor, source_fingerprint: fingerprint }
+      });
+      if (!state.artifacts?.[artifact.hash]) this.append(projectId, "artifact.recorded", { artifact }, actor);
     }
     const source = {
-      id: input.id || createId("source"),
+      id: existing?.id || input.id || createId("source"),
       name: String(input.name || "Unnamed source").trim().slice(0, 500),
       kind: String(input.kind || "unrecognized format").trim().slice(0, 120),
       route: String(input.route || "Universal Project Center").trim().slice(0, 300),
       extension: String(input.extension || "none").trim().slice(0, 40),
       mime: String(input.mime || "application/octet-stream").trim().slice(0, 200),
-      size_bytes: Math.max(0, Number(input.size_bytes || input.size || 0) || 0),
+      size_bytes: artifact?.size_bytes || Math.max(0, Number(input.size_bytes || input.size || 0) || 0),
       confidence: String(input.confidence || "adapter required").trim().slice(0, 200),
       mismatch: Boolean(input.mismatch),
       view_role: String(input.view_role || "reference").trim().slice(0, 80),
       fingerprint,
-      original_preserved: true,
+      artifact_hash: artifact?.hash || existing?.artifact_hash || null,
+      artifact_url: artifact ? `/api/sentra/continuum/artifacts/${artifact.hash}` : (existing?.artifact_url || null),
+      original_preserved: Boolean(artifact || existing?.artifact_hash),
+      integrity_verified: Boolean(artifact),
       local_only: true,
       raw_file_released_to_sentra: false,
       project_reference: true,
-      status: "attached",
-      attached_at: nowIso(),
+      status: artifact ? "preserved" : "metadata-only",
+      attached_at: existing?.attached_at || nowIso(),
+      preserved_at: artifact ? nowIso() : (existing?.preserved_at || null),
       actor
     };
     assert(source.name, "Source material name is required.", "CONTINUUM_SOURCE_NAME_REQUIRED");
@@ -616,6 +637,10 @@ class ContinuumKernel {
     this.addGraphEdge(projectId, source.id, "references", projectId, {
       actor,
       description: "Local source material is attached as untrusted reference evidence. Raw file bytes remain local."
+    });
+    if (artifact) this.addGraphEdge(projectId, source.id, "backed_by", artifact.hash, {
+      actor,
+      description: "The local source is preserved as an immutable content-addressed artifact for project rehydration."
     });
     return source;
   }

@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "3.9.5-contour-safe-bidirectional-blueprints";
+  const VERSION = "3.9.6-component-local-four-view-fusion";
 
   function clamp(value, min, max) { return Math.max(min, Math.min(max, Number(value) || 0)); }
   function slug(value, fallback) {

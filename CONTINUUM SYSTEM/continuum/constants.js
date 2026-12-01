@@ -1,6 +1,6 @@
 "use strict";
 
-const CONTINUUM_VERSION = "3.9.5-contour-safe-bidirectional-blueprints";
+const CONTINUUM_VERSION = "3.9.6-component-local-four-view-fusion";
 const CIR_VERSION = "0.1.0";
 const EVENT_SCHEMA_VERSION = "continuum.event.v1";
 

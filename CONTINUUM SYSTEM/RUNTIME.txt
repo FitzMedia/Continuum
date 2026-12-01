@@ -1,4 +1,4 @@
-PROFESSIONAL CREATION STUDIO v3.9.5
+PROFESSIONAL CREATION STUDIO v3.9.6
 - Maya-class capability breadth is now the explicit 3D Studio target: modeling, rigging, animation, look development, procedural FX, and production pipeline.
 - This release implements the professional mesh/deformer foundation without falsely claiming unfinished capability families as complete.
 - Editable mesh conversion for primitives and CSG-derived solids.
@@ -10,7 +10,7 @@ PROFESSIONAL CREATION STUDIO v3.9.5
 - Deterministic natural-language commands can invoke the professional mesh operations on selected objects.
 - Existing CSG/sketch/scan/blueprint/Sentra features are preserved.
 
-SENTRA Continuum Professional Creation Runtime v3.9.5
+SENTRA Continuum Professional Creation Runtime v3.9.6
 
 Local creator runtime: 127.0.0.1:4319
 Sentra Core bridge: active presence discovery; authenticated counsel remains SEALED by default
@@ -18,7 +18,21 @@ Current Sentra production build: NOT MODIFIED
 Hardware authority: UNAVAILABLE
 External upload/purchasing: UNAVAILABLE
 
-IMAGE FORGE CONTOUR-SAFE + BIDIRECTIONAL BLUEPRINTS v3.9.5
+IMAGE FORGE COMPONENT-LOCAL FOUR-VIEW FUSION v3.9.6
+- Replaces the centerline-only Top sampling path that turned an entire component into one constant depth slab.
+- Each of 56 registered height stations now samples 10 lateral positions. Front/Back define local width; Side constrains depth by height; Top constrains depth by lateral position.
+- Side and Top evidence meet as a conservative component-local visual-hull intersection. A whole-object envelope may constrain missing evidence but can never inflate an independently identified component.
+- Isolated scanline spikes are rejected and only locally consistent neighboring sections are smoothed, reducing terraces without erasing deliberate armor edges.
+- Every separately selectable component records Front, Back, Side, and Top reprojection error in registered reference space. Missing local secondary-view evidence is reported as NOT OBSERVED, never silently replaced with a fabricated match.
+- Reprojection warnings remain review guidance for an editable draft; they do not restore the former permanent BUILD 3D deadlock. Unsafe open, non-manifold, inverted, or zero-volume geometry still stops construction.
+- The selected-component inspector now uses readable structured fields and can reopen Image Forge with that component highlighted across the views that actually identify it.
+- Panel detail rails follow the reconstructed two-dimensional surface profile instead of borrowing one depth value for an entire height row.
+- Component meshes use watertight 56 × 20 station rings (10 anterior plus 10 posterior lateral samples) with outward winding and closed-volume validation.
+- Blueprint export/import remains bidirectional with stable component IDs and 56 measured Side and Top sections per component. It does not embed or claim recovery of the exact original mesh.
+- Scene size, camera distance, reference scale, reconstructed dimensions, and depth ratio have no fixed product maximum. Finite browser, GPU, memory, and numeric capacity still apply.
+- Continuum permanently stores owner correction evidence locally. This does not claim remote Sentra model-weight training or silently modify Sentra Online.
+
+IMAGE FORGE CONTOUR-SAFE + BIDIRECTIONAL BLUEPRINTS v3.9.5 (PRESERVED BASELINE)
 - Corrects the v3.9.4 failure that paired independently ordered Front and Back perimeter samples and could produce crossed, folded, or blade-like surfaces that still passed a basic watertight-volume check.
 - Front and Back now meet through 56 height-registered eight-point cross-section rings. No Front-to-Back perimeter edge is ever created.
 - Every component must pass open-edge, non-manifold, collapsed-face, winding, enclosed-volume, crossed-connector, and geometric-fold validation before preview.
