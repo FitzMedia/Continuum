@@ -1927,7 +1927,7 @@
               "shortcut": "Ctrl+J",
               "action": {
                 "type": "click",
-                "selector": "#drawingDuplicate"
+                "selector": "#drawingDuplicateLayer"
               }
             },
             {
@@ -2147,7 +2147,7 @@
               "shortcut": "Ctrl+J",
               "action": {
                 "type": "click",
-                "selector": "#drawingDuplicate"
+                "selector": "#drawingDuplicateLayer"
               }
             },
             {
@@ -3251,24 +3251,12 @@
               }
             },
             {
-              "label": "Export 3D-Ready Blueprint Package",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#blueprintExportPackage"
-              }
-            },
-            {
               "label": "New Drawing",
               "status": "planned"
             },
             {
-          "label": "Open 3D-Ready Blueprint Package…",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#blueprintOpenPackage"
-              }
+              "label": "Open Drawing…",
+              "status": "planned"
             },
             {
               "label": "Save Drawing…",
@@ -3277,6 +3265,22 @@
             {
               "label": "Plot / Print…",
               "status": "planned"
+            },
+            {
+              "label": "Open 3D-Ready Blueprint Package…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#blueprintOpenPackage"
+              }
+            },
+            {
+              "label": "Export 3D-Ready Blueprint Package",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#blueprintExportPackage"
+              }
             }
           ]
         },
@@ -3351,27 +3355,6 @@
             {
               "label": "Layer Properties",
               "status": "planned"
-            }
-          ]
-        },
-        {
-          "label": "Reconstruct",
-          "items": [
-            {
-          "label": "Blueprint → 3D in Image Forge",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#blueprintBuild3D"
-              }
-            },
-            {
-              "label": "Front / Back / Side / Top Correspondence",
-              "status": "implemented",
-              "action": {
-                "type": "focus",
-                "selector": "#blueprintStats"
-              }
             }
           ]
         },
@@ -3634,14 +3617,6 @@
               }
             },
             {
-              "label": "Export 3D-Ready Blueprint Package",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#blueprintExportPackage"
-              }
-            },
-            {
               "label": "PDF",
               "status": "planned"
             },
@@ -3652,6 +3627,14 @@
             {
               "label": "Plot / Publish",
               "status": "planned"
+            },
+            {
+              "label": "Export 3D-Ready Blueprint Package",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#blueprintExportPackage"
+              }
             }
           ]
         },
@@ -3727,6 +3710,19 @@
             {
               "label": "Blueprint Studio Documentation",
               "status": "planned"
+            }
+          ]
+        },
+        {
+          "label": "Reconstruct",
+          "items": [
+            {
+              "label": "Blueprint → 3D in Image Forge",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#blueprintBuild3D"
+              }
             }
           ]
         }

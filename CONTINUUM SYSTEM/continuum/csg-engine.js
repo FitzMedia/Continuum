@@ -560,6 +560,8 @@
 
   function combineSolids(solids, mode) {
     if (!solids.length) throw new Error("No solid geometry was selected.");
+    // Reject unknown operations instead of silently falling back to a union.
+    if (!["union", "subtract", "intersect"].includes(mode)) throw new Error(`Unknown solid operation "${mode}". Use union, subtract, or intersect.`);
     let result = solids[0];
     if (mode === "subtract") {
       for (let i=1;i<solids.length;i+=1) result = result.subtract(solids[i]);
@@ -582,16 +584,67 @@
     return (hash>>>0).toString(16).padStart(8,"0")+"-"+(mesh.positions?.length||0)+"-"+(mesh.indices?.length||0);
   }
 
+  // BSP boolean results contain T-junctions: a vertex of one polygon lies in the
+  // middle of a neighbouring polygon's edge. The mesh then has open edges even
+  // though the solid is closed, and STL exports are flagged non-manifold. Insert
+  // every such vertex into the edge it touches so neighbouring faces share
+  // vertices exactly. Returns one vertex loop (arrays of [x,y,z]) per polygon.
+  function resolveTJunctions(polygons) {
+    const loops=polygons.filter(poly=>poly.vertices.length>=3).map(poly=>poly.vertices.map(vertex=>[vertex.pos.x,vertex.pos.y,vertex.pos.z]));
+    const unique=new Map();
+    for(const loop of loops)for(const p of loop){const key=p.map(v=>v.toFixed(7)).join(",");if(!unique.has(key))unique.set(key,p);}
+    const points=Array.from(unique.values());
+    if(points.length<3)return loops;
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(const p of points)for(let a=0;a<3;a+=1){min[a]=Math.min(min[a],p[a]);max[a]=Math.max(max[a],p[a]);}
+    const diagonal=Math.hypot(max[0]-min[0],max[1]-min[1],max[2]-min[2])||1;
+    const tolerance=Math.max(EPSILON*10,diagonal*1e-7);
+    const cell=Math.max(diagonal/Math.max(1,Math.cbrt(points.length)),tolerance*4);
+    const cellKey=(x,y,z)=>`${x},${y},${z}`,grid=new Map();
+    for(const p of points){const key=cellKey(Math.floor((p[0]-min[0])/cell),Math.floor((p[1]-min[1])/cell),Math.floor((p[2]-min[2])/cell));if(!grid.has(key))grid.set(key,[]);grid.get(key).push(p);}
+    const pointsOnEdge=(a,b)=>{
+      const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],lengthSq=ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2];
+      if(lengthSq<tolerance*tolerance)return[];
+      const lo=[0,1,2].map(i=>Math.floor((Math.min(a[i],b[i])-tolerance-min[i])/cell)),hi=[0,1,2].map(i=>Math.floor((Math.max(a[i],b[i])+tolerance-min[i])/cell));
+      const found=[];
+      for(let x=lo[0];x<=hi[0];x+=1)for(let y=lo[1];y<=hi[1];y+=1)for(let z=lo[2];z<=hi[2];z+=1){
+        for(const p of grid.get(cellKey(x,y,z))||[]){
+          const ap=[p[0]-a[0],p[1]-a[1],p[2]-a[2]],t=(ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/lengthSq;
+          if(t<=1e-9||t>=1-1e-9)continue;
+          const off=[ap[0]-ab[0]*t,ap[1]-ab[1]*t,ap[2]-ab[2]*t];
+          if(Math.hypot(off[0],off[1],off[2])<=tolerance)found.push({p,t});
+        }
+      }
+      found.sort((l,r)=>l.t-r.t);
+      return found.map(entry=>entry.p);
+    };
+    return loops.map(loop=>{
+      const out=[];
+      for(let i=0;i<loop.length;i+=1){out.push(loop[i]);out.push(...pointsOnEdge(loop[i],loop[(i+1)%loop.length]));}
+      return out;
+    });
+  }
+
   function solidToCreatorGeometry(solid) {
     const positions=[],normals=[],indices=[];
     let vertexCount=0;
-    for(const poly of solid.polygons){
-      if(poly.vertices.length<3)continue;
-      for(let i=1;i<poly.vertices.length-1;i+=1){
-        const tri=[poly.vertices[0],poly.vertices[i],poly.vertices[i+1]];
-        for(const vertex of tri){positions.push(vertex.pos.x,vertex.pos.y,vertex.pos.z);normals.push(poly.plane.normal.x,poly.plane.normal.y,poly.plane.normal.z);indices.push(vertexCount++);}
+    const pushTriangle=(tri,normal)=>{for(const p of tri){positions.push(p[0],p[1],p[2]);normals.push(normal.x,normal.y,normal.z);indices.push(vertexCount++);}};
+    const sourcePolygons=solid.polygons.filter(poly=>poly.vertices.length>=3);
+    const loops=resolveTJunctions(sourcePolygons);
+    sourcePolygons.forEach((poly,index)=>{
+      const loop=loops[index],normal=poly.plane.normal;
+      if(loop.length===poly.vertices.length){
+        // Untouched convex polygon: a simple fan from its first vertex.
+        for(let i=1;i<loop.length-1;i+=1)pushTriangle([loop[0],loop[i],loop[i+1]],normal);
+        return;
       }
-    }
+      // Edges gained collinear vertices, so a corner fan would create
+      // zero-area slivers. Fan from the centroid instead; it is interior to the
+      // convex polygon, so every triangle keeps positive area and the original
+      // winding.
+      const center=[0,1,2].map(axis=>loop.reduce((sum,p)=>sum+p[axis],0)/loop.length);
+      for(let i=0;i<loop.length;i+=1)pushTriangle([center,loop[i],loop[(i+1)%loop.length]],normal);
+    });
     if(!positions.length)throw new Error("The modeling result contains no renderable surface.");
     const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
     for(let i=0;i<positions.length;i+=3){for(let a=0;a<3;a+=1){min[a]=Math.min(min[a],positions[i+a]);max[a]=Math.max(max[a],positions[i+a]);}}

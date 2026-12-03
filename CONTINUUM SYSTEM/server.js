@@ -4,7 +4,9 @@ const http = require("http");
 const path = require("path");
 const { createContinuumSubsystem } = require("./continuum");
 
-const RUNTIME_VERSION = "3.9.6";
+const { PRODUCT_VERSION } = require("./continuum/release");
+
+const RUNTIME_VERSION = PRODUCT_VERSION;
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT = 4319;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "localhost"]);

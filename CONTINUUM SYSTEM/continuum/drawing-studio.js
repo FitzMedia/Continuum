@@ -97,7 +97,7 @@
       panel.tabIndex = -1;
       panel.innerHTML = `
 <header class="drawingTop">
-  <div class="drawingBrand"><div class="drawingMonogram">C</div><div><strong>Continuum · 2D Studio v3.6.1</strong><span>PROFESSIONAL IMAGE + DRAWING WORKSPACE</span></div></div>
+  <div class="drawingBrand"><div class="drawingMonogram">C</div><div><strong>Continuum · 2D Studio</strong><span>PROFESSIONAL IMAGE + DRAWING WORKSPACE</span></div></div>
   <div class="drawingDocName"><input id="drawingName" value="Untitled Visual" aria-label="Document name"></div>
   <div class="drawingTopActions"><button id="drawingNew" type="button">NEW</button><button id="drawingImportImage" type="button">IMPORT IMAGE</button><button id="drawingExportProject" type="button">PROJECT</button><button id="drawingExportSvg" type="button">SVG</button><button id="drawingExportPng" type="button">PNG</button><button id="drawingExportJpg" type="button">JPG</button><button id="drawingExportWebp" type="button">WEBP</button><button id="drawingWorkspace" type="button">WORKSPACE</button><button id="drawingPopOut" type="button">POP OUT</button><button class="primary" id="drawingCreate3DTop" type="button">CREATE 3D</button><button class="close" id="drawingClose" type="button" aria-label="Close">×</button></div>
   <input id="drawingImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
