@@ -16,7 +16,21 @@ connected workspaces:
 Everything runs on this computer at `http://127.0.0.1:4319/continuum`. The
 optional Sentra link is read-only counsel and is sealed by default.
 
-## Run it
+## Desktop app (recommended)
+
+Continuum is also a standalone desktop program with its own window — no web
+browser and no Node.js install needed. The `desktop/` folder packages it with
+Electron; GitHub Actions builds it on every push (workflow **Desktop app**):
+
+- **Windows:** `Continuum-Setup-4.0.0.exe` (installer with desktop and Start-menu
+  shortcuts) or `Continuum-Portable-4.0.0.exe` (runs without installing)
+- **macOS:** `.dmg` · **Linux:** `.AppImage` / `.deb`
+
+Projects are kept in `Documents/Continuum/data`. On first start the app offers
+to copy projects from an existing `E:\CONTINUUM` (or C:/D:) install. To build
+locally: `cd desktop && npm install && npm run dist`.
+
+## Run it (script version)
 
 Continuum is a standalone program for anyone; it needs nothing but
 [Node.js](https://nodejs.org/) 20 or newer.
