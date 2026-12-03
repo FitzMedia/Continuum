@@ -2164,7 +2164,16 @@
     studio:studioEngine,
     viewport:()=>viewport,
     clearFaceMarker:()=>viewport?.clearSelectedFace?.(),
-    closePanels:closeFloatingPanels
+    closePanels:closeFloatingPanels,
+    // Selection operations used by the studio menus (studio3d-commands.js).
+    duplicateSelected:()=>duplicateSelected(),
+    mirrorSelected:axis=>mirrorSelected(axis),
+    groupSelected:()=>groupSelected(),
+    dropSelectedToFloor:()=>patchSelectedCreator(item=>{const position=item.position.slice();position[1]=item.dimensions[1]/2;return {position};},{message:"Dropped the selection to the Y=0 work plane."}),
+    centerSelected:()=>patchSelectedCreator(item=>{const position=item.position.slice();position[0]=0;position[2]=0;return {position};},{message:"Centered the selection on X and Z."}),
+    resetSelectedRotation:()=>patchSelectedCreator(()=>({rotation:[0,0,0]}),{message:"Reset the selection's rotation."}),
+    projectName:()=>String(state?.project?.name||"Continuum Model"),
+    exportScope:()=>String(byId("modelExportScope")?.value||"visible")
   });
 
   start().catch(error=>{

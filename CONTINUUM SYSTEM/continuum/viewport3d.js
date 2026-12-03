@@ -387,6 +387,40 @@
     } };
   }
 
+  // Feature edges for wireframe display: boundary edges plus edges whose two
+  // faces meet at more than `angleDegrees`. Coplanar triangles inside a flat
+  // polygon are hidden, so CSG solids read as clean polygons while curved
+  // surfaces still show their full tessellation.
+  function featureEdgePositions(source, angleDegrees = 0.75) {
+    const positions = source?.positions || [], indices = source?.indices || [];
+    const keyOf = i => `${positions[i * 3].toFixed(4)},${positions[i * 3 + 1].toFixed(4)},${positions[i * 3 + 2].toFixed(4)}`;
+    const weld = new Map(), welded = [];
+    for (let i = 0; i < positions.length / 3; i += 1) { const key = keyOf(i); if (!weld.has(key)) weld.set(key, i); welded.push(weld.get(key)); }
+    const edges = new Map(), cosLimit = Math.cos(angleDegrees * Math.PI / 180);
+    for (let t = 0; t < indices.length; t += 3) {
+      const tri = [welded[indices[t]], welded[indices[t + 1]], welded[indices[t + 2]]];
+      if (tri[0] === tri[1] || tri[1] === tri[2] || tri[0] === tri[2]) continue;
+      const p = tri.map(i => [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]]);
+      const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-12) continue;
+      const normal = n.map(value => value / len);
+      for (const [a, b] of [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]]) {
+        const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+        if (!edges.has(key)) edges.set(key, { a, b, normals: [] });
+        edges.get(key).normals.push(normal);
+      }
+    }
+    const out = [];
+    for (const edge of edges.values()) {
+      const [n0, n1] = edge.normals;
+      const crease = edge.normals.length !== 2 || (n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2]) < cosLimit;
+      if (!crease) continue;
+      out.push(positions[edge.a * 3], positions[edge.a * 3 + 1], positions[edge.a * 3 + 2], positions[edge.b * 3], positions[edge.b * 3 + 1], positions[edge.b * 3 + 2]);
+    }
+    return out;
+  }
+
   function createLineMesh(gl, positions) {
     const position = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, position);
@@ -504,6 +538,8 @@
       this.showGrid = true;
       this.showConstraints = true;
       this.xray = false;
+      this.displayMode = "shaded";
+      this.edgeMeshes = new WeakMap();
       this.camera = { yaw: 0.82, pitch: 0.48, distance: 155, target: [18, 24, 0] };
       this.pointer = null;
       this.viewProj = mat4Identity();
@@ -1311,6 +1347,26 @@
     setGrid(value) { this.showGrid=Boolean(value); this.requestRender(); }
     setConstraints(value) { this.showConstraints=Boolean(value); this.requestRender(); }
     setXray(value) { this.xray=Boolean(value); this.requestRender(); }
+    // Maya-style display modes: "shaded", "wireframe", or "shaded-wireframe".
+    setDisplayMode(mode) {
+      this.displayMode=["shaded","wireframe","shaded-wireframe"].includes(mode)?mode:"shaded";
+      this.wrapper?.setAttribute?.("data-display-mode",this.displayMode);
+      this.requestRender();
+      return this.displayMode;
+    }
+    edgeMeshFor(mesh) {
+      if(!mesh?.source)return null;
+      let edges=this.edgeMeshes.get(mesh);
+      if(!edges){edges=createLineMesh(this.gl,featureEdgePositions(mesh.source));this.edgeMeshes.set(mesh,edges);}
+      return edges.count?edges:null;
+    }
+    drawObjectEdges(object,shaded) {
+      const edges=this.edgeMeshFor(object.mesh);if(!edges)return;
+      const selected=(object.semanticId===this.selectedSemanticId)||(object.creatorObject&&this.selectedCreatorIds.has(object.creatorObject.id));
+      const base=object.color||[0.6,0.8,0.8];
+      const color=selected?[0.98,0.78,0.35,1]:shaded?[0.02,0.06,0.07,0.78]:[Math.min(1,base[0]*0.6+0.4),Math.min(1,base[1]*0.6+0.4),Math.min(1,base[2]*0.6+0.4),0.95];
+      this.drawLineMesh(edges,object.model,color,1);
+    }
 
     setView(name) {
       const target = this.modelCenter || [15,20,0];
@@ -1363,8 +1419,19 @@
       if(this.showGrid)this.drawGrid();
       const opaque=this.objects.filter(o=>o.alpha>=0.99);
       const translucent=this.objects.filter(o=>o.alpha<0.99);
-      opaque.forEach(o=>this.drawObject(o));
-      translucent.forEach(o=>this.drawObject(o));
+      const mode=this.displayMode||"shaded";
+      if(mode==="wireframe"){
+        // Pure wireframe shows hidden edges too, like Maya's default wireframe.
+        gl.disable(gl.DEPTH_TEST);
+        this.objects.forEach(o=>this.drawObjectEdges(o,false));
+        gl.enable(gl.DEPTH_TEST);
+      } else {
+        // Push filled triangles back slightly so overlaid edges never z-fight.
+        if(mode==="shaded-wireframe"){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);}
+        opaque.forEach(o=>this.drawObject(o));
+        translucent.forEach(o=>this.drawObject(o));
+        if(mode==="shaded-wireframe"){gl.disable(gl.POLYGON_OFFSET_FILL);this.objects.forEach(o=>this.drawObjectEdges(o,true));}
+      }
       if(this.showConstraints && this.clearance)this.drawClearance();
       this.drawAxes();
       this.updateGizmo();

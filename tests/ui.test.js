@@ -171,6 +171,50 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("3D: display modes, world mirror, booleans, and glTF export from the menus", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    const ids = await page.evaluate(() => {
+      const api = window.ContinuumCreatorAPI;
+      const a = api.addPrimitive("box", { position: [10, 10, 0], dimensions: [20, 20, 20] });
+      const b = api.addPrimitive("box", { position: [20, 10, 0], dimensions: [20, 20, 20] });
+      return [a.id, b.id];
+    });
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+
+    for (const [key, mode] of [["4", "wireframe"], ["6", "shaded-wireframe"], ["5", "shaded"]]) {
+      await page.keyboard.press(key);
+      assert.equal(await page.evaluate(() => window.ContinuumCreatorAPI.viewport().displayMode), mode, `key ${key}`);
+    }
+    await runMenu("Wireframe");
+    assert.equal(await page.evaluate(() => window.ContinuumCreatorAPI.viewport().displayMode), "wireframe");
+
+    await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), ids[0]);
+    await runMenu("Mirror Across World X");
+    assert.equal(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).position[0], ids[0]), -10);
+
+    await page.evaluate(([a, b]) => { const api = window.ContinuumCreatorAPI; api.replaceObject(a, { ...api.objectById(a), position: [10, 10, 0] }); api.selectIds([a, b]); }, ids);
+    const before = await page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
+    await runMenu("Boolean Union");
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => window.ContinuumCreatorAPI.scene().filter(o => o.visible !== false).length);
+    assert.ok(after < before, `union combined the selection (${before} → ${after} visible)`);
+
+    const download = page.waitForEvent("download");
+    await runMenu("Export glTF (GLB)");
+    const file = await download;
+    assert.match(file.suggestedFilename(), /\.glb$/);
+    const bytes = await require("fs").promises.readFile(await file.path());
+    const parsed = require("../CONTINUUM SYSTEM/continuum/gltf-export.js").parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    assert.ok(parsed.json.meshes.length >= 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

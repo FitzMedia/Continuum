@@ -61,6 +61,14 @@
               }
             },
             {
+              "label": "Export glTF (GLB)",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"export-glb\"]"
+              }
+            },
+            {
               "label": "Save Project As…",
               "status": "planned",
               "detail": "Project-level Save As packaging is a target; revisions are already preserved through Continuum history."
@@ -267,11 +275,19 @@
             },
             {
               "label": "Grow Selection",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#geometryGrow"
+              }
             },
             {
               "label": "Shrink Selection",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#geometryShrink"
+              }
             },
             {
               "label": "Selection Sets",
@@ -372,6 +388,54 @@
               }
             },
             {
+              "label": "Mirror Across World X",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"mirror-x\"]"
+              }
+            },
+            {
+              "label": "Mirror Across World Y",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"mirror-y\"]"
+              }
+            },
+            {
+              "label": "Mirror Across World Z",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"mirror-z\"]"
+              }
+            },
+            {
+              "label": "Drop to Floor",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"drop-to-floor\"]"
+              }
+            },
+            {
+              "label": "Center on X/Z",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"center-xz\"]"
+              }
+            },
+            {
+              "label": "Reset Rotation",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"reset-rotation\"]"
+              }
+            },
+            {
               "label": "Shell / Thickness",
               "status": "implemented",
               "action": {
@@ -460,12 +524,31 @@
               }
             },
             {
+              "label": "Shaded",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"display-shaded\"]"
+              },
+              "shortcut": "5"
+            },
+            {
               "label": "Wireframe",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"display-wireframe\"]"
+              },
+              "shortcut": "4"
             },
             {
               "label": "Shaded Wireframe",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"display-shaded-wireframe\"]"
+              },
+              "shortcut": "6"
             },
             {
               "label": "Viewport Lighting Modes",
@@ -606,15 +689,27 @@
               },
               {
                 "label": "Boolean Union",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidUnion"
+                }
               },
               {
                 "label": "Boolean Difference",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidSubtract"
+                }
               },
               {
                 "label": "Boolean Intersection",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidIntersect"
+                }
               },
               {
                 "label": "Subdivision Surface",
@@ -983,7 +1078,11 @@
               },
               {
                 "label": "Lattice",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryLattice"
+                }
               },
               {
                 "label": "Wrap",
@@ -1004,11 +1103,35 @@
               },
               {
                 "label": "Automatic UV",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryAutoUv"
+                }
               },
               {
-                "label": "Planar / Cylindrical / Spherical UV",
-                "status": "planned"
+                "label": "Planar UV",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryPlanarUv"
+                }
+              },
+              {
+                "label": "Cylindrical UV",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryCylindricalUv"
+                }
+              },
+              {
+                "label": "Spherical UV",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometrySphericalUv"
+                }
               },
               {
                 "label": "Unfold",
@@ -1229,7 +1352,11 @@
               },
               {
                 "label": "Lattice",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryLattice"
+                }
               },
               {
                 "label": "Blend Shape",
