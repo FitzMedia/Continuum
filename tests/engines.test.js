@@ -109,3 +109,60 @@ test("Adaptive Mount: every default branch produces watertight, approvable geome
     assert.ok(metrics.volume_mm3 > 0, `${branch.branch_id} volume`);
   }
 });
+
+const Gltf = load("gltf-export.js");
+
+test("glTF: GLB export is spec-conformant and keeps one node per part", () => {
+  const objects = [
+    { id: "a", name: "Base", primitive: "box", position: [0, 10, 0], rotation: [0, 0, 0], dimensions: [40, 20, 30], color: [0.4, 0.6, 0.9, 1], material: { metalness: 0.2, roughness: 0.5 }, visible: true },
+    { id: "b", name: "Post", primitive: "cylinder", position: [0, 30, 0], rotation: [0, 0.5, 0], dimensions: [10, 20, 10], color: [0.9, 0.5, 0.2, 0.5], visible: true },
+    { id: "c", name: "Hidden", primitive: "box", position: [0, 0, 0], rotation: [0, 0, 0], dimensions: [1, 1, 1], visible: false }
+  ];
+  const glb = Gltf.glbFromObjects(objects, { CSG, name: "Test" });
+  const { json, binary, totalLength } = Gltf.parseGlb(glb);
+
+  assert.equal(totalLength, glb.byteLength, "header length matches file length");
+  assert.equal(glb.byteLength % 4, 0, "GLB is 4-byte aligned");
+  assert.equal(json.asset.version, "2.0");
+  assert.deepEqual(json.nodes.map(node => node.name), ["Base", "Post"], "hidden parts are skipped, names kept");
+  assert.equal(json.buffers[0].byteLength, binary.byteLength);
+
+  const sizes = { SCALAR: 1, VEC3: 3 };
+  for (const view of json.bufferViews) {
+    assert.equal(view.byteOffset % 4, 0, "buffer views are aligned");
+    assert.ok(view.byteOffset + view.byteLength <= binary.byteLength, "buffer view inside buffer");
+  }
+  const read = accessor => {
+    const view = json.bufferViews[accessor.bufferView];
+    const Type = accessor.componentType === 5126 ? Float32Array : Uint32Array;
+    assert.equal(view.byteLength, accessor.count * sizes[accessor.type] * 4, "accessor fills its view exactly");
+    return new Type(binary.buffer.slice(binary.byteOffset + view.byteOffset, binary.byteOffset + view.byteOffset + view.byteLength));
+  };
+  for (const mesh of json.meshes) {
+    const primitive = mesh.primitives[0];
+    assert.equal(primitive.mode, 4, "triangles");
+    assert.ok(primitive.material < json.materials.length);
+    const position = json.accessors[primitive.attributes.POSITION];
+    const values = read(position);
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < values.length; i += 3) for (let a = 0; a < 3; a += 1) { min[a] = Math.min(min[a], values[i + a]); max[a] = Math.max(max[a], values[i + a]); }
+    for (let a = 0; a < 3; a += 1) {
+      assert.ok(Math.abs(position.min[a] - min[a]) < 1e-6 && Math.abs(position.max[a] - max[a]) < 1e-6, "POSITION min/max match the data");
+    }
+    const normals = read(json.accessors[primitive.attributes.NORMAL]);
+    for (let i = 0; i < normals.length; i += 3) assert.ok(Math.abs(Math.hypot(normals[i], normals[i + 1], normals[i + 2]) - 1) < 1e-4, "normals are unit length");
+    const indices = read(json.accessors[primitive.indices]);
+    assert.equal(indices.length % 3, 0);
+    for (const index of indices) assert.ok(index < position.count, "indices are in range");
+  }
+  // 40 x 20 x 30 mm box centered at y=10 mm → meters.
+  const base = json.accessors[json.meshes[0].primitives[0].attributes.POSITION];
+  assert.deepEqual(base.min.map(v => +v.toFixed(6)), [-0.02, 0, -0.015]);
+  assert.deepEqual(base.max.map(v => +v.toFixed(6)), [0.02, 0.02, 0.015]);
+  assert.equal(json.materials[1].alphaMode, "BLEND", "translucent parts blend");
+  assert.equal(json.materials[0].pbrMetallicRoughness.metallicFactor, 0.2);
+});
+
+test("glTF: exporting nothing visible is a clear error", () => {
+  assert.throws(() => Gltf.glbFromObjects([{ primitive: "box", visible: false }], { CSG }), /no visible geometry/);
+});

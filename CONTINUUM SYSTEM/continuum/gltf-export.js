@@ -1,0 +1,151 @@
+"use strict";
+// glTF 2.0 binary (.glb) export for the 3D studio.
+//
+// Each visible creator object becomes its own named node and mesh, so the
+// file opens in Blender, Maya, 3ds Max, Unity, Unreal, and web viewers with
+// the part structure intact. Geometry is evaluated through the CSG engine,
+// exactly as STL/OBJ export does, so booleans, holes, and editable meshes
+// export as modeled. Continuum works in millimeters; glTF is defined in
+// meters, so positions are scaled by 0.001 and the source unit is recorded
+// in asset.extras.
+(function continuumGltfExport(global) {
+  const MM_TO_M = 0.001;
+  const FLOAT = 5126, UNSIGNED_INT = 5125, ARRAY_BUFFER = 34962, ELEMENT_ARRAY_BUFFER = 34963;
+
+  const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
+  const pad4 = length => (4 - (length % 4)) % 4;
+
+  // World-space triangles for one object, with flat per-face normals.
+  function objectTriangles(CSG, object) {
+    const solid = CSG.solidFromObject(object);
+    const positions = [], normals = [];
+    for (const polygon of solid.polygons || []) {
+      if (!polygon || polygon.vertices.length < 3) continue;
+      const n = polygon.plane.normal;
+      for (let i = 1; i < polygon.vertices.length - 1; i += 1) {
+        for (const vertex of [polygon.vertices[0], polygon.vertices[i], polygon.vertices[i + 1]]) {
+          positions.push(vertex.pos.x * MM_TO_M, vertex.pos.y * MM_TO_M, vertex.pos.z * MM_TO_M);
+          normals.push(n.x, n.y, n.z);
+        }
+      }
+    }
+    return { positions, normals };
+  }
+
+  function bounds(positions) {
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < positions.length; i += 3) for (let a = 0; a < 3; a += 1) { min[a] = Math.min(min[a], positions[i + a]); max[a] = Math.max(max[a], positions[i + a]); }
+    return { min, max };
+  }
+
+  function material(object) {
+    const color = Array.isArray(object.color) ? object.color : [0.42, 0.63, 0.92, 1];
+    const source = object.material || {};
+    const alpha = color[3] == null ? 1 : clamp01(color[3]);
+    const out = {
+      name: `${object.name || "Part"} material`,
+      pbrMetallicRoughness: {
+        baseColorFactor: [clamp01(color[0]), clamp01(color[1]), clamp01(color[2]), alpha],
+        metallicFactor: clamp01(source.metalness ?? 0),
+        roughnessFactor: clamp01(source.roughness ?? 0.45)
+      },
+      doubleSided: false
+    };
+    const emission = clamp01((Number(source.emission) || 0) / 2);
+    if (emission > 0) out.emissiveFactor = [clamp01(color[0]) * emission, clamp01(color[1]) * emission, clamp01(color[2]) * emission];
+    if (alpha < 1) out.alphaMode = "BLEND";
+    return out;
+  }
+
+  function buildGltf(objects, options = {}) {
+    const CSG = options.CSG || global.ContinuumCSG;
+    if (!CSG?.solidFromObject) throw new Error("The CSG engine is required for glTF export.");
+    const visible = (objects || []).filter(object => object && object.visible !== false);
+    if (!visible.length) throw new Error("There is no visible geometry to export.");
+
+    const json = {
+      asset: { version: "2.0", generator: `Continuum ${options.version || ""}`.trim(), extras: { source_units: "millimeters", exported_units: "meters" } },
+      scene: 0,
+      scenes: [{ name: options.name || "Continuum Model", nodes: [] }],
+      nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: []
+    };
+    const chunks = [];
+    let byteLength = 0;
+    const addView = (typed, target) => {
+      const bytes = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
+      json.bufferViews.push({ buffer: 0, byteOffset: byteLength, byteLength: bytes.byteLength, target });
+      chunks.push(bytes);
+      byteLength += bytes.byteLength;
+      const padding = pad4(byteLength);
+      if (padding) { chunks.push(new Uint8Array(padding)); byteLength += padding; }
+      return json.bufferViews.length - 1;
+    };
+
+    for (const object of visible) {
+      const { positions, normals } = objectTriangles(CSG, object);
+      if (!positions.length) continue;
+      const count = positions.length / 3;
+      const box = bounds(positions);
+      const positionAccessor = json.accessors.push({ bufferView: addView(new Float32Array(positions), ARRAY_BUFFER), componentType: FLOAT, count, type: "VEC3", min: box.min, max: box.max }) - 1;
+      const normalAccessor = json.accessors.push({ bufferView: addView(new Float32Array(normals), ARRAY_BUFFER), componentType: FLOAT, count, type: "VEC3" }) - 1;
+      const indexAccessor = json.accessors.push({ bufferView: addView(Uint32Array.from({ length: count }, (_, i) => i), ELEMENT_ARRAY_BUFFER), componentType: UNSIGNED_INT, count, type: "SCALAR" }) - 1;
+      const materialIndex = json.materials.push(material(object)) - 1;
+      const meshIndex = json.meshes.push({ name: object.name || "Part", primitives: [{ attributes: { POSITION: positionAccessor, NORMAL: normalAccessor }, indices: indexAccessor, material: materialIndex, mode: 4 }] }) - 1;
+      const nodeIndex = json.nodes.push({ name: object.name || "Part", mesh: meshIndex, extras: { continuum_id: object.id || null, primitive: object.primitive || null } }) - 1;
+      json.scenes[0].nodes.push(nodeIndex);
+    }
+    if (!json.meshes.length) throw new Error("The visible objects produced no triangles to export.");
+    json.buffers.push({ byteLength });
+
+    const binary = new Uint8Array(byteLength);
+    let offset = 0;
+    for (const chunk of chunks) { binary.set(chunk, offset); offset += chunk.byteLength; }
+    return { json, binary };
+  }
+
+  // Pack glTF JSON and binary into a single GLB container (glTF 2.0 §4.4).
+  function packGlb(json, binary) {
+    const encoder = new TextEncoder();
+    let jsonBytes = encoder.encode(JSON.stringify(json));
+    const jsonPadding = pad4(jsonBytes.byteLength);
+    if (jsonPadding) { const padded = new Uint8Array(jsonBytes.byteLength + jsonPadding).fill(0x20); padded.set(jsonBytes); jsonBytes = padded; }
+    const binPadding = pad4(binary.byteLength);
+    const binLength = binary.byteLength + binPadding;
+    const total = 12 + 8 + jsonBytes.byteLength + 8 + binLength;
+    const out = new ArrayBuffer(total), view = new DataView(out), bytes = new Uint8Array(out);
+    view.setUint32(0, 0x46546c67, true); // "glTF"
+    view.setUint32(4, 2, true);
+    view.setUint32(8, total, true);
+    view.setUint32(12, jsonBytes.byteLength, true);
+    view.setUint32(16, 0x4e4f534a, true); // "JSON"
+    bytes.set(jsonBytes, 20);
+    const binStart = 20 + jsonBytes.byteLength;
+    view.setUint32(binStart, binLength, true);
+    view.setUint32(binStart + 4, 0x004e4942, true); // "BIN\0"
+    bytes.set(binary, binStart + 8);
+    return out;
+  }
+
+  // Parse a GLB back into { json, binary }; used by tests and round-trips.
+  function parseGlb(arrayBuffer) {
+    const view = new DataView(arrayBuffer);
+    if (view.getUint32(0, true) !== 0x46546c67) throw new Error("Not a GLB file.");
+    if (view.getUint32(4, true) !== 2) throw new Error("Unsupported glTF version.");
+    const jsonLength = view.getUint32(12, true);
+    if (view.getUint32(16, true) !== 0x4e4f534a) throw new Error("GLB JSON chunk missing.");
+    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(arrayBuffer, 20, jsonLength)));
+    const binStart = 20 + jsonLength;
+    const binLength = view.getUint32(binStart, true);
+    if (view.getUint32(binStart + 4, true) !== 0x004e4942) throw new Error("GLB BIN chunk missing.");
+    return { json, binary: new Uint8Array(arrayBuffer, binStart + 8, binLength), totalLength: view.getUint32(8, true) };
+  }
+
+  function glbFromObjects(objects, options = {}) {
+    const { json, binary } = buildGltf(objects, options);
+    return packGlb(json, binary);
+  }
+
+  const API = { MM_TO_M, buildGltf, packGlb, parseGlb, glbFromObjects };
+  global.ContinuumGltfExport = API;
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+})(typeof window !== "undefined" ? window : globalThis);
