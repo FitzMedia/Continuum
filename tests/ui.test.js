@@ -494,9 +494,9 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     // Playback advances frames; Alt+V stops.
     await page.evaluate(() => window.ContinuumAnimation.setTime(1));
     await page.keyboard.press("Alt+v");
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => window.ContinuumAnimation.time() > 3, null, { timeout: 10000 });
     await page.keyboard.press("Alt+v");
-    assert.ok(await page.evaluate(() => window.ContinuumAnimation.time()) > 3, "playback advanced");
+    assert.equal(await page.evaluate(() => window.ContinuumAnimation.isPlaying()), false, "Alt+V stops playback");
 
     // Animated glTF from File › Export glTF, and a playblast video.
     const [file] = await Promise.all([page.waitForEvent("download"), runMenu("Export Animated glTF")]);
