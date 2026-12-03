@@ -28,13 +28,13 @@
 .drawingAdjBlock.flash{animation:drawingAdjFlash .9s ease}
 @keyframes drawingAdjFlash{0%{box-shadow:0 0 0 2px rgba(98,217,187,.75)}100%{box-shadow:none}}
 .drawingAdjHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.drawingAdjHead label{display:flex;align-items:center;gap:5px;color:#c9d3cf;font-size:7px;font-weight:800;letter-spacing:.08em;margin:0}
+.drawingAdjHead label{display:flex;align-items:center;gap:5px;color:#c9d3cf;font-size:11px;font-weight:800;letter-spacing:.08em;margin:0}
 .drawingAdjHead input{accent-color:#62d9bb}
-.drawingAdjHead select{width:auto;border:1px solid #364247;background:#070b0d;color:#edf3f0;border-radius:5px;padding:3px 4px;font-size:7px}
+.drawingAdjHead select{width:auto;border:1px solid #364247;background:#070b0d;color:#edf3f0;border-radius:5px;padding:3px 4px;font-size:11px}
 .drawingAdjBody{margin-top:6px}
 .drawingAdjGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.drawingAdjGrid label{display:block;color:#7f8c93;font-size:6px;margin-bottom:2px;white-space:nowrap}
-.drawingAdjGrid input{width:100%;box-sizing:border-box;border:1px solid #364247;background:#070b0d;color:#edf3f0;border-radius:4px;padding:4px 3px;font-size:7px}
+.drawingAdjGrid label{display:block;color:#7f8c93;font-size:10.5px;margin-bottom:2px;white-space:nowrap}
+.drawingAdjGrid input{width:100%;box-sizing:border-box;border:1px solid #364247;background:#070b0d;color:#edf3f0;border-radius:4px;padding:4px 3px;font-size:11px}
 .drawingCurveEditor{display:block;width:100%;aspect-ratio:1;background:#070b0d;border:1px solid #2c393f;border-radius:5px;touch-action:none;cursor:crosshair}
 .drawingCurveEditor .grid{stroke:#1c272c;stroke-width:1}
 .drawingCurveEditor .hist{fill:rgba(140,160,168,.22)}
@@ -42,10 +42,10 @@
 .drawingCurveEditor .curve{fill:none;stroke:#62d9bb;stroke-width:1.6}
 .drawingCurveEditor .pt{fill:#070b0d;stroke:#62d9bb;stroke-width:1.5;cursor:grab}
 .drawingCurveEditor .pt.active{fill:#62d9bb}
-.drawingAdjSlider{display:grid;grid-template-columns:58px minmax(0,1fr) 28px;align-items:center;gap:5px;color:#7f8c93;font-size:6px;margin-top:3px}
+.drawingAdjSlider{display:grid;grid-template-columns:58px minmax(0,1fr) 28px;align-items:center;gap:5px;color:#7f8c93;font-size:10.5px;margin-top:3px}
 .drawingAdjSlider input{accent-color:#62d9bb;width:100%}
-.drawingAdjSlider output{color:#c9d3cf;text-align:right;font-size:7px}
-.drawingAdjNote{color:#69777e;font-size:6px;line-height:1.45;margin-top:4px}
+.drawingAdjSlider output{color:#c9d3cf;text-align:right;font-size:11px}
+.drawingAdjNote{color:#69777e;font-size:10.5px;line-height:1.45;margin-top:4px}
 `;
 
   function sliderRow(id, label, min, max, value) {

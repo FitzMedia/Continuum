@@ -275,19 +275,19 @@
 #rigPanel{width:340px;max-height:min(680px,calc(100vh - 120px))}
 #rigPanel .floatingToolBody{display:flex;flex-direction:column;gap:8px;overflow:auto}
 .rgTabs{display:flex;gap:3px;flex-wrap:wrap}
-.rgTabs button,.rgButtons button{font-family:inherit;font-size:9px;font-weight:600;letter-spacing:.07em;padding:6px 6px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer;flex:1 1 auto}
+.rgTabs button,.rgButtons button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.07em;padding:6px 6px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer;flex:1 1 auto}
 .rgTabs button.active,.rgButtons button.active{background:rgba(70,190,170,.32);border-color:#5bd}
 .rgSection{border-top:1px solid rgba(255,255,255,.07);padding-top:7px;display:flex;flex-direction:column;gap:5px}
-.rgSection h4{margin:0;font-family:inherit;font-size:9px;font-weight:600;letter-spacing:.12em;color:#7fd8c8}
+.rgSection h4{margin:0;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.12em;color:#7fd8c8}
 .rgButtons{display:flex;flex-wrap:wrap;gap:4px}
-.rgField{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;font-size:10px;color:#9fb7b2}
-.rgField input,.rgField select{min-width:0;width:100%;box-sizing:border-box;background:#0b1416;border:1px solid #2a3b3d;color:#e4f0ee;border-radius:3px;padding:3px 5px;font-size:11px}
-.rgNote{font-size:10px;color:#8ea6a1;line-height:1.4;margin:0}
-.rgList{display:flex;flex-direction:column;gap:1px;max-height:180px;overflow:auto;font-size:11px}
+.rgField{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;font-size:12px;color:#9fb7b2}
+.rgField input,.rgField select{min-width:0;width:100%;box-sizing:border-box;background:#0b1416;border:1px solid #2a3b3d;color:#e4f0ee;border-radius:3px;padding:3px 5px;font-size:12.5px}
+.rgNote{font-size:12px;color:#8ea6a1;line-height:1.4;margin:0}
+.rgList{display:flex;flex-direction:column;gap:1px;max-height:180px;overflow:auto;font-size:12.5px}
 .rgList div{flex-shrink:0;padding:2px 4px;border-radius:3px;cursor:pointer;color:#c9dad6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rgList div.on{background:rgba(70,190,170,.22);color:#fff}
-.rgBS{display:grid;grid-template-columns:80px 1fr 40px 34px;gap:5px;align-items:center;font-size:10px}
-.rgBS button{font-size:9px;padding:3px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer}
+.rgBS{display:grid;grid-template-columns:80px 1fr 40px 34px;gap:5px;align-items:center;font-size:12px}
+.rgBS button{font-size:12px;padding:3px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer}
 `;
   function injectStyles() { if (doc.getElementById("rigStudioStyles")) return; const st = doc.createElement("style"); st.id = "rigStudioStyles"; st.textContent = css; doc.head.appendChild(st); }
   function panel() {

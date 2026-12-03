@@ -112,31 +112,31 @@
   const css = `
 #animTimeline{position:absolute;left:8px;right:236px;bottom:34px;z-index:30;display:none;grid-template-columns:auto 52px minmax(0,1fr) 52px auto;gap:6px;align-items:center;padding:6px 8px;background:rgba(8,15,17,.92);border:1px solid rgba(90,220,200,.28);border-radius:6px;font-family:inherit;color:#cfe3df}
 #animTimeline.open{display:grid}
-#animTimeline button{font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.06em;min-width:24px;height:24px;padding:0 6px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer}
+#animTimeline button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;min-width:24px;height:24px;padding:0 6px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer}
 #animTimeline button.active{background:rgba(220,70,70,.45);border-color:#e66}
-#animTimeline input,#animTimeline select{width:100%;box-sizing:border-box;height:24px;background:#0b1416;border:1px solid #2a3b3d;color:#e4f0ee;border-radius:3px;font-size:11px;padding:0 4px;font-family:inherit}
+#animTimeline input,#animTimeline select{width:100%;box-sizing:border-box;height:24px;background:#0b1416;border:1px solid #2a3b3d;color:#e4f0ee;border-radius:3px;font-size:12.5px;padding:0 4px;font-family:inherit}
 .animGroup{display:flex;gap:3px;align-items:center}
 #animTrack{width:100%;height:30px;display:block;cursor:pointer}
 #animWindow{position:absolute;left:70px;bottom:100px;width:min(820px,calc(100% - 320px));height:360px;z-index:31;display:none;flex-direction:column;background:rgba(8,15,17,.96);border:1px solid rgba(90,220,200,.35);border-radius:6px;color:#cfe3df;font-family:inherit}
 #animWindow.open{display:flex}
 #animWindow header{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.07);cursor:move}
-#animWindow header strong{font-size:10px;letter-spacing:.14em;color:#7fd8c8;margin-right:6px}
-#animWindow header button,#animWindow .animTools button{font-family:inherit;font-size:9px;font-weight:600;letter-spacing:.08em;padding:5px 7px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer}
+#animWindow header strong{font-size:12px;letter-spacing:.14em;color:#7fd8c8;margin-right:6px}
+#animWindow header button,#animWindow .animTools button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.08em;padding:5px 7px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer}
 #animWindow header button.active{background:rgba(70,190,170,.3);border-color:#5bd}
 #animWindow .animClose{margin-left:auto;font-size:15px;background:none;border:0}
 #animWindow .animTools{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.05)}
 #animBody{flex:1;display:grid;grid-template-columns:170px minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;overflow:hidden}
 .animCanvasWrap{position:relative;min-width:0;min-height:0}
-#animChannels{overflow:auto;border-right:1px solid rgba(255,255,255,.06);font-size:11px;padding:4px}
+#animChannels{overflow:auto;border-right:1px solid rgba(255,255,255,.06);font-size:12.5px;padding:4px}
 #animChannels label{display:flex;gap:6px;align-items:center;padding:2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #animChannels .animObj{color:#e6c37a;font-weight:600;margin-top:4px}
 #animCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
-.animLayers{padding:10px;display:flex;flex-direction:column;gap:6px;font-size:11px;overflow:auto;grid-column:1/3}
+.animLayers{padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;overflow:auto;grid-column:1/3}
 .animLayerRow{display:grid;grid-template-columns:22px 1fr 90px 110px 60px 26px;gap:6px;align-items:center;padding:4px 6px;border:1px solid rgba(255,255,255,.06);border-radius:4px}
 .animLayerRow.active{border-color:rgba(90,220,200,.6);background:rgba(70,190,170,.12)}
-.animLayerRow input[type=text],.animLayerRow select{background:#0b1416;border:1px solid #2a3b3d;color:#e4f0ee;border-radius:3px;font-size:11px;padding:2px 4px;min-width:0}
+.animLayerRow input[type=text],.animLayerRow select{background:#0b1416;border:1px solid #2a3b3d;color:#e4f0ee;border-radius:3px;font-size:12.5px;padding:2px 4px;min-width:0}
 .animLayerRow button{background:none;border:0;color:#9ab;cursor:pointer}
-.animNote{font-size:10px;color:#8ea6a1;margin:0}
+.animNote{font-size:12px;color:#8ea6a1;margin:0}
 `;
   function injectStyles() { if (doc.getElementById("animationStudioStyles")) return; const st = doc.createElement("style"); st.id = "animationStudioStyles"; st.textContent = css; doc.head.appendChild(st); }
 
@@ -178,7 +178,7 @@
     const x = t => 8 + (t - s.start) / Math.max(1, s.end - s.start) * (r.width - 16);
     g.fillStyle = "rgba(255,255,255,.04)"; g.fillRect(8, 4, r.width - 16, r.height - 8);
     const span = s.end - s.start, step = span > 400 ? 50 : span > 200 ? 20 : span > 80 ? 10 : span > 30 ? 5 : 1;
-    g.font = "9px sans-serif"; g.fillStyle = "#6f8783"; g.strokeStyle = "rgba(255,255,255,.12)";
+    g.font = "12px sans-serif"; g.fillStyle = "#6f8783"; g.strokeStyle = "rgba(255,255,255,.12)";
     for (let t = Math.ceil(s.start / step) * step; t <= s.end; t += step) { g.beginPath(); g.moveTo(x(t), 18); g.lineTo(x(t), r.height - 4); g.stroke(); g.fillText(String(t), x(t) + 2, 13); }
     const rows = selected();
     for (const key of collectKeys(rows)) { if (key.t < s.start || key.t > s.end) continue; g.fillStyle = key.bd ? "#5fd48a" : "#e84d4d"; g.fillRect(x(key.t) - 1.5, 17, 3, r.height - 21); }
@@ -355,7 +355,7 @@
 
   function gridLines(g, r, a0, a1, horizontal, toPos) {
     const span = Math.abs(a1 - a0) || 1, raw = span / 8, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || mag * 10;
-    g.strokeStyle = "rgba(255,255,255,.06)"; g.fillStyle = "#62807a"; g.font = "9px sans-serif";
+    g.strokeStyle = "rgba(255,255,255,.06)"; g.fillStyle = "#62807a"; g.font = "12px sans-serif";
     for (let a = Math.ceil(Math.min(a0, a1) / step) * step; a <= Math.max(a0, a1); a += step) { const p = toPos(a); g.beginPath(); if (horizontal) { g.moveTo(0, p); g.lineTo(r.width, p); g.stroke(); g.fillText(String(+a.toFixed(4)), 3, p - 2); } else { g.moveTo(p, 0); g.lineTo(p, r.height); g.stroke(); g.fillText(String(+a.toFixed(4)), p + 2, r.height - 3); } }
   }
   function drawGraph(g, r, cs) {

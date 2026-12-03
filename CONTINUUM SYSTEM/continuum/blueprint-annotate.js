@@ -26,13 +26,13 @@
   };
   const CSS = `
 .blueprintAnnotateBar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 8px;padding:5px;border:1px solid #24485f;border-radius:8px;background:#071a28}
-.blueprintAnnotateBar button{border:1px solid #2e5a74;background:#0b2537;color:#cfe8f6;border-radius:5px;padding:5px 7px;font-size:7px;font-weight:800;letter-spacing:.05em}
+.blueprintAnnotateBar button{border:1px solid #2e5a74;background:#0b2537;color:#cfe8f6;border-radius:5px;padding:5px 7px;font-size:11px;font-weight:800;letter-spacing:.05em}
 .blueprintAnnotateBar button.active{border-color:#ffd27a;color:#ffd27a;background:#1b2a1f}
 .blueprintAnnotateBar button:disabled{opacity:.4}
 .blueprintAnnotateBar .sep{width:1px;align-self:stretch;background:#24485f;margin:0 3px}
-.blueprintAnnotateBar input[type=text]{width:130px;border:1px solid #2e5a74;background:#04121c;color:#e8f6ff;border-radius:5px;padding:5px;font-size:8px}
-.blueprintAnnotateBar label{display:flex;align-items:center;gap:4px;color:#9cc3d8;font-size:7px}
-.blueprintAnnotateHint{flex-basis:100%;color:#8fb5c9;font-size:7px;line-height:1.4;padding:2px 3px 0}
+.blueprintAnnotateBar input[type=text]{width:130px;border:1px solid #2e5a74;background:#04121c;color:#e8f6ff;border-radius:5px;padding:5px;font-size:11.5px}
+.blueprintAnnotateBar label{display:flex;align-items:center;gap:4px;color:#9cc3d8;font-size:11px}
+.blueprintAnnotateHint{flex-basis:100%;color:#8fb5c9;font-size:11px;line-height:1.4;padding:2px 3px 0}
 .blueprintPreview.annotating{overflow:hidden}
 .blueprintSheet.annotating svg{cursor:crosshair}
 .blueprintSheet{transform-origin:0 0}

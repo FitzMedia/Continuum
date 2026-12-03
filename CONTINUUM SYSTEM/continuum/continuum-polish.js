@@ -20,13 +20,13 @@
 
 /* Drawing: zoom-bar buttons were fixed at 28px wide, so "100%", "CENTER" and
    "FIT" spilled over each other at the default font size. */
-.drawingZoom button{width:auto!important;min-width:24px;padding:0 7px!important;font-size:7px;font-weight:800;letter-spacing:.05em;white-space:nowrap}
+.drawingZoom button{width:auto!important;min-width:24px;padding:0 7px!important;font-size:11px;font-weight:800;letter-spacing:.05em;white-space:nowrap}
 .drawingZoom #drawingZoomOut,.drawingZoom #drawingZoomIn{font-size:13px;font-weight:400}
 
 /* 3D tool rail: MEASURE and GEOMETRY labels were wider than the 36px rail cell. */
 .toolButton .toolText{display:block;max-width:100%;letter-spacing:0;white-space:nowrap}
-#toolMeasure .toolText,#toolGeometryCore .toolText{font-size:7px}
-#toolMeasure{font-size:7px;letter-spacing:0}
+#toolMeasure .toolText,#toolGeometryCore .toolText{font-size:11px}
+#toolMeasure{font-size:11px;letter-spacing:0}
 #toolMeasure .toolIcon{font-size:13px}
 
 /* Continuum One: stage titles overflowed their 125px tabs by a few pixels. */

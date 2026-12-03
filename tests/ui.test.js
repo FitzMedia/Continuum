@@ -574,6 +574,46 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Laptop screen (1143×705): readable type, nothing off-screen, menus and canvas fit", async () => {
+    const context = await browser.newContext({ viewport: { width: 1143, height: 705 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(`${server.baseUrl}/continuum`, { waitUntil: "networkidle" });
+    const smallText = () => page.evaluate(() => {
+      const out = [];
+      for (const n of document.querySelectorAll("body *")) {
+        if (![...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) continue;
+        const r = n.getBoundingClientRect();
+        if (!r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+        let p = n, hidden = false;
+        while (p && p !== document.body) { const st = getComputedStyle(p); if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) { hidden = true; break; } p = p.parentElement; }
+        if (!hidden && parseFloat(getComputedStyle(n).fontSize) < 10) out.push(`${n.tagName}.${n.className}: ${n.textContent.trim().slice(0, 30)}`);
+      }
+      return out;
+    });
+    assert.deepEqual(await smallText(), [], "home text under 10 px");
+    await page.locator('strong:text-is("Model")').first().click();
+    await page.waitForTimeout(700);
+    assert.deepEqual(await smallText(), [], "3D text under 10 px");
+    const layout = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inspector: document.querySelector(".workspace>.inspector").getBoundingClientRect().right, top: [...document.querySelectorAll(".topbar>.topStatus button")].filter(b => b.offsetParent).map(b => b.getBoundingClientRect().right) }));
+    assert.ok(layout.scroll <= 1143 && layout.inspector <= 1143, JSON.stringify(layout));
+    assert.ok(layout.top.every(x => x <= 1143), "top bar buttons on screen");
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Help")');
+    const panel = await page.$eval(".continuumStudioMenuBar.main .csm-menu.open > .csm-menuPanel", n => n.getBoundingClientRect().toJSON());
+    assert.ok(panel.left >= 0 && panel.right <= 1143 && panel.height > 40, `Help menu on screen: ${JSON.stringify(panel)}`);
+    await page.keyboard.press("Escape");
+    await page.click("#toolDrawing");
+    await page.waitForTimeout(800);
+    assert.deepEqual(await smallText(), [], "Drawing text under 10 px");
+    await page.click("#drawingFit");
+    const fit = await page.evaluate(() => { const a = document.querySelector(".drawingArtboard").getBoundingClientRect(), v = document.getElementById("drawingViewport").getBoundingClientRect(); return { dx: (a.left + a.right) / 2 - (v.left + v.right) / 2, dy: (a.top + a.bottom) / 2 - (v.top + v.bottom) / 2, inside: a.left >= v.left - 1 && a.right <= v.right + 1 }; });
+    assert.ok(Math.abs(fit.dx) < 2 && Math.abs(fit.dy) < 2 && fit.inside, `artboard centered after Fit: ${JSON.stringify(fit)}`);
+    assert.equal(await page.$$eval(".drawingQuickNav", n => n.filter(x => getComputedStyle(x).display !== "none").length), 0, "single zoom bar");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

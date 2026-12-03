@@ -59,6 +59,7 @@ const BROWSER_ASSETS = new Set([
   "animation-studio.js",
   "rig-kernel.js",
   "rig-studio.js",
+  "design-system.js",
   "continuum-polish.js",
 ]);
 

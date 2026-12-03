@@ -28,11 +28,11 @@
 .sketchModify{display:grid;gap:6px}
 .sketchModify .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sketchModify .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.sketchModify label{display:block;color:#7f96a3;font-size:7px;margin-bottom:2px}
-.sketchModify input,.sketchModify select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #29414f;background:#050a0e;color:#d9e7ee;border-radius:6px;padding:5px 4px;font-size:8px}
+.sketchModify label{display:block;color:#7f96a3;font-size:11px;margin-bottom:2px}
+.sketchModify input,.sketchModify select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #29414f;background:#050a0e;color:#d9e7ee;border-radius:6px;padding:5px 4px;font-size:11.5px}
 .sketchModify .row>*{min-width:0}
 .sketchModify .check input{width:auto;flex:none;accent-color:#75e7ca}
-.sketchModify .check{display:flex;align-items:center;gap:5px;color:#9fb4bf;font-size:7px}
+.sketchModify .check{display:flex;align-items:center;gap:5px;color:#9fb4bf;font-size:11px}
 .sketchUndoBar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
 `;
 

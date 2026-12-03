@@ -45,32 +45,32 @@
 .blueprintStudio.continuumMenusReady{grid-template-rows:48px 24px minmax(0,1fr) 44px!important}
 .imageForgePanel.continuumMenusReady{grid-template-rows:46px 24px minmax(0,1fr) 54px!important}
 .drawingStudio.continuumMenusReady .drawingRight{top:72px!important}
-.continuumStudioMenuBar{height:24px;min-height:24px;display:flex;align-items:center;gap:1px;padding:0 5px;background:#090d0f;border-bottom:1px solid #252d31;color:#c8d1cd;font-family:Inter,Segoe UI,Arial,sans-serif;font-size:7px;line-height:1;position:relative;z-index:240;user-select:none;overflow:visible}
+.continuumStudioMenuBar{height:24px;min-height:24px;display:flex;align-items:center;gap:1px;padding:0 5px;background:#090d0f;border-bottom:1px solid #252d31;color:#c8d1cd;font-family:Inter,Segoe UI,Arial,sans-serif;font-size:11px;line-height:1;position:relative;z-index:240;user-select:none;overflow:visible}
 .continuumStudioMenuBar.main{border-top:1px solid #20272b;border-bottom:1px solid #32393d;background:#080b0d}
 .csm-menus{display:flex;align-items:center;height:100%;min-width:0;overflow:visible}
 .csm-menu{height:100%;position:relative;display:flex;align-items:center}
-.csm-menuLabel{height:21px;border:0;background:transparent;color:#b9c4bf;border-radius:4px;padding:0 7px;font-size:7px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
+.csm-menuLabel{height:21px;border:0;background:transparent;color:#b9c4bf;border-radius:4px;padding:0 7px;font-size:11px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
 .csm-menuLabel:hover,.csm-menu.open>.csm-menuLabel,.csm-menuLabel:focus-visible{background:#1a2226;color:#f0f4f2;outline:1px solid rgba(98,217,187,.34);outline-offset:-1px}
 .csm-menuPanel,.csm-submenuPanel{position:absolute;top:23px;left:0;min-width:224px;max-width:320px;max-height:min(72vh,620px);overflow:auto;padding:4px;background:#101518;border:1px solid #394348;border-radius:5px;box-shadow:0 18px 55px rgba(0,0,0,.65);display:none;z-index:500}
 .csm-menu.open>.csm-menuPanel{display:block}
 .csm-submenu{position:relative}
 .csm-submenuPanel{top:-4px;left:calc(100% - 3px);overflow:visible;max-height:none}
 .csm-submenu:hover>.csm-submenuPanel,.csm-submenu:focus-within>.csm-submenuPanel{display:block}
-.csm-item{width:100%;min-height:25px;border:0;background:transparent;color:#d1d8d5;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:4px 7px;border-radius:3px;text-align:left;font-size:7px;line-height:1.25}
+.csm-item{width:100%;min-height:25px;border:0;background:transparent;color:#d1d8d5;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:4px 7px;border-radius:3px;text-align:left;font-size:11px;line-height:1.25}
 .csm-item:hover,.csm-item:focus-visible{background:#263137;color:#fff;outline:none}
 .csm-item.planned{color:#7f8a86}
 .csm-item.planned:hover{background:#171d20;color:#9fa9a5}
-.csm-shortcut{color:#718079;font-size:6px;white-space:nowrap}
-.csm-status{border:1px solid #465057;border-radius:999px;padding:2px 4px;color:#8f9a95;font-size:5px;font-weight:900;letter-spacing:.07em}
+.csm-shortcut{color:#718079;font-size:10.5px;white-space:nowrap}
+.csm-status{border:1px solid #465057;border-radius:999px;padding:2px 4px;color:#8f9a95;font-size:10px;font-weight:900;letter-spacing:.07em}
 .csm-item:not(.planned) .csm-status{display:none}
-.csm-arrow{color:#78867f;font-size:8px}
+.csm-arrow{color:#78867f;font-size:11.5px}
 .csm-separator{height:1px;background:#2d363a;margin:4px 3px}
-.csm-heading{padding:5px 7px 3px;color:#62d9bb;font-size:5px;font-weight:900;letter-spacing:.14em}
+.csm-heading{padding:5px 7px 3px;color:#62d9bb;font-size:10px;font-weight:900;letter-spacing:.14em}
 .csm-spacer{flex:1;min-width:8px}
 .csm-profile{display:flex;align-items:center;gap:5px;margin-left:auto;padding-left:7px;border-left:1px solid #2d3539;white-space:nowrap}
-.csm-profileLabel{color:#68766f;font-size:5px;font-weight:900;letter-spacing:.12em}
-.csm-menuSet{height:19px;border:1px solid #354047;border-radius:4px;background:#10171a;color:#d4ddda;padding:0 18px 0 6px;font-size:6px;font-weight:800;outline:none}
-.csm-capability{height:17px;display:flex;align-items:center;border:1px solid rgba(98,217,187,.24);border-radius:999px;padding:0 6px;color:#62d9bb;font-size:5px;font-weight:900;letter-spacing:.08em}
+.csm-profileLabel{color:#68766f;font-size:10px;font-weight:900;letter-spacing:.12em}
+.csm-menuSet{height:19px;border:1px solid #354047;border-radius:4px;background:#10171a;color:#d4ddda;padding:0 18px 0 6px;font-size:10.5px;font-weight:800;outline:none}
+.csm-capability{height:17px;display:flex;align-items:center;border:1px solid rgba(98,217,187,.24);border-radius:999px;padding:0 6px;color:#62d9bb;font-size:10px;font-weight:900;letter-spacing:.08em}
 @media(max-width:900px){.continuumStudioMenuBar{overflow-x:auto;overflow-y:visible;scrollbar-width:none}.continuumStudioMenuBar::-webkit-scrollbar{display:none}.csm-profileLabel,.csm-capability{display:none}.csm-menuLabel{padding:0 5px}}
 @media(max-width:620px){.app.continuumMenusReady{grid-template-rows:70px minmax(0,1fr)!important}.topbar.continuumMenusReady{height:70px!important;padding-bottom:22px!important}.app.continuumMenusReady .creatorHome{inset:70px 0 0!important}.app.continuumMenusReady .imageForgePanel{top:0!important}.sentraPanel{top:70px!important}.projectMenu{top:74px!important}.sketchStudio.continuumMenusReady{inset:70px 0 0!important}}
 `;
