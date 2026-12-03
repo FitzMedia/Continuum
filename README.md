@@ -18,10 +18,19 @@ optional Sentra link is read-only counsel and is sealed by default.
 
 ## Run it
 
-Requires [Node.js](https://nodejs.org/) 20 or newer.
+Continuum is a standalone program for anyone; it needs nothing but
+[Node.js](https://nodejs.org/) 20 or newer.
 
-- **Windows:** double-click `Start SENTRA Continuum.cmd`.
+- **Windows:** double-click `Start Continuum.cmd`. For a desktop and Start-menu
+  icon, double-click `Create Desktop Shortcut.cmd` once.
+- **macOS:** double-click `Start Continuum.command` (the first time, right-click
+  it and choose Open).
+- **Linux:** run `./Start Continuum.command`; `./Create Linux Menu Entry.sh` adds
+  it to the application menu and desktop.
 - **Any platform:** `npm start`, then open <http://127.0.0.1:4319/continuum>.
+
+`Start SENTRA Continuum.cmd` is the same program with the optional Sentra
+link switched on, for setups that run Sentra.
 
 Project data is stored in `CONTINUUM SYSTEM/data/` (ignored by git).
 

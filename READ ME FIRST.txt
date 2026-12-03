@@ -1,6 +1,8 @@
 CONTINUUM v4.0.0 — PROFESSIONAL TOOLSET
 
-DESKTOP SHORTCUT: double-click "Create Desktop Shortcut.cmd" once. It adds a "Continuum" icon to your desktop and Start menu that starts Continuum from this folder. Run it again if you move the folder.
+START: double-click "Start Continuum.cmd" (Windows) or "Start Continuum.command" (macOS/Linux). Continuum is a standalone program; it only needs Node.js 20 or newer.
+DESKTOP SHORTCUT: double-click "Create Desktop Shortcut.cmd" once (Linux: "Create Linux Menu Entry.sh"). It adds a "Continuum" icon to your desktop and Start menu. Run it again if you move the folder.
+SENTRA (optional): "Start SENTRA Continuum.cmd" starts the same program with the Sentra link switched on.
 
 Built on the v3.9.6 desktop baseline, the watertight-export fix, and the Sentra operator link. Every studio gained Adobe- and Autodesk-class tools, and a full automated test suite now guards the whole application. Menu capability coverage rose from 51% to 59% (410 of 693 commands); every remaining PLANNED item stays honestly labeled.
 
