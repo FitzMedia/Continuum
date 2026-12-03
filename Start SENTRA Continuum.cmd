@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0CONTINUUM SYSTEM"
-title Continuum v2.2.0 Humanoid Scaffold
+title Continuum v4.0.0
 
 echo.
 echo Starting Continuum...
