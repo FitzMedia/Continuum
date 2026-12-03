@@ -97,6 +97,80 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  // Paint a 16x16 test card into the active Drawing layer and return its pixels.
+  async function drawingWithTestCard(page) {
+    await openStudio(page, "drawing");
+    return page.evaluate(() => {
+      const studio = window.ContinuumDrawingStudio.instance;
+      const canvas = document.createElement("canvas"); canvas.width = 16; canvas.height = 16;
+      const context = canvas.getContext("2d");
+      for (let i = 0; i < 256; i += 1) { context.fillStyle = `rgb(${i},${(i * 7) % 256},${255 - i})`; context.fillRect(i % 16, Math.floor(i / 16), 1, 1); }
+      const href = canvas.toDataURL();
+      studio.record();
+      studio.document.width = 16; studio.document.height = 16;
+      const layer = studio.activeLayer();
+      studio.document.elements = [{ id: "card", layerId: layer.id, type: "image", x1: 0, y1: 0, x2: 16, y2: 16, href, sourceDataUrl: href, opacity: 1, rotation: 0, flipX: false, flipY: false }];
+      studio.renderAll();
+      return true;
+    });
+  }
+
+  await t.test("Drawing adjustments render live exactly as the kernel computes", async () => {
+    const { page, context, errors } = await openPage();
+    await drawingWithTestCard(page);
+    const worst = await page.evaluate(async () => {
+      const studio = window.ContinuumDrawingStudio.instance, A = window.ContinuumStudio2D.Adjustments, layer = studio.activeLayer();
+      const render = async () => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">${studio.documentSvg(false)}</svg>`;
+        const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+        const image = await studio.loadImageElement(url);
+        const canvas = document.createElement("canvas"); canvas.width = 16; canvas.height = 16;
+        const ctx = canvas.getContext("2d"); ctx.drawImage(image, 0, 0); URL.revokeObjectURL(url);
+        return ctx.getImageData(0, 0, 16, 16).data;
+      };
+      const source = await render();
+      const cases = [
+        { levels: { enabled: true, master: { inBlack: 30, inWhite: 220, gamma: 1.4, outBlack: 10, outWhite: 240 } } },
+        { curves: { enabled: true, points: [[0, 0], [64, 40], [192, 220], [255, 255]] } },
+        { colorBalance: { enabled: true, cyanRed: 60, magentaGreen: -40, yellowBlue: 20 } },
+        { blackWhite: { enabled: true } }, { invert: { enabled: true } },
+        { posterize: { enabled: true, levels: 4 } }, { threshold: { enabled: true, level: 100 } },
+        { levels: { enabled: true, master: { inBlack: 20, inWhite: 235, gamma: 0.8 } }, curves: { enabled: true, points: [[0, 0], [128, 150], [255, 255]] }, invert: { enabled: true } }
+      ];
+      let worst = 0;
+      for (const adjustments of cases) {
+        layer.adjustments = A.normalizeAdjustments(adjustments);
+        const got = await render(), want = A.applyAdjustmentsToPixels(source, adjustments);
+        for (let i = 0; i < got.length; i += 4) for (let c = 0; c < 3; c += 1) worst = Math.max(worst, Math.abs(got[i + c] - want[i + c]));
+      }
+      return worst;
+    });
+    assert.ok(worst <= 2, `SVG render differs from the kernel by up to ${worst}/255`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Drawing shortcuts open adjustments; Flatten Image bakes and undo restores", async () => {
+    const { page, context, errors } = await openPage();
+    await drawingWithTestCard(page);
+    await page.evaluate(() => { const s = window.ContinuumDrawingStudio.instance; s.addLayer("Top"); s.renderAll(); });
+    await page.keyboard.press("Control+i");
+    await page.keyboard.press("Control+m");
+    const enabled = await page.evaluate(() => { const a = window.ContinuumDrawingStudio.instance.activeLayer().adjustments; return [a.invert.enabled, a.curves.enabled]; });
+    assert.deepEqual(enabled, [true, true], "Ctrl+I and Ctrl+M enable Invert and Curves");
+    const layersBefore = await page.evaluate(() => window.ContinuumDrawingStudio.instance.document.layers.length);
+    assert.ok(layersBefore >= 2);
+    await page.click("#drawingFlattenImage");
+    await page.waitForFunction(() => window.ContinuumDrawingStudio.instance.document.layers.length === 1);
+    const flat = await page.evaluate(() => { const d = window.ContinuumDrawingStudio.instance.document; return { layers: d.layers.length, elements: d.elements.length, type: d.elements[0]?.type }; });
+    assert.deepEqual(flat, { layers: 1, elements: 1, type: "image" });
+    await page.keyboard.press("Control+z");
+    const restored = await page.evaluate(() => window.ContinuumDrawingStudio.instance.document.layers.length);
+    assert.equal(restored, layersBefore, "undo restores every layer");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

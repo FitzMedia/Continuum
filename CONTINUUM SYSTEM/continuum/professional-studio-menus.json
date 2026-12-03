@@ -2073,7 +2073,12 @@
             },
             {
               "label": "Auto Tone",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingAutoTone"
+              },
+              "shortcut": "Shift+Ctrl+L"
             },
             {
               "label": "Auto Contrast",
@@ -2085,19 +2090,39 @@
             },
             {
               "label": "Auto Color",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingAutoColor"
+              },
+              "shortcut": "Shift+Ctrl+B"
             },
             {
-              "label": "Levels",
-              "status": "planned"
+              "label": "Levels…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"levels\"]"
+              },
+              "shortcut": "Ctrl+L"
             },
             {
-              "label": "Curves",
-              "status": "planned"
+              "label": "Curves…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"curves\"]"
+              },
+              "shortcut": "Ctrl+M"
             },
             {
-              "label": "Color Balance",
-              "status": "planned"
+              "label": "Color Balance…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"colorBalance\"]"
+              },
+              "shortcut": "Ctrl+B"
             },
             {
               "label": "Vibrance",
@@ -2105,14 +2130,52 @@
             },
             {
               "label": "Black & White",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"blackWhite\"]"
+              },
+              "shortcut": "Alt+Shift+Ctrl+B"
+            },
+            {
+              "label": "Invert",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"invert\"]"
+              },
+              "shortcut": "Ctrl+I"
+            },
+            {
+              "label": "Posterize…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"posterize\"]"
+              }
+            },
+            {
+              "label": "Threshold…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"threshold\"]"
+              }
+            },
+            {
+              "label": "Reset Adjustments",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingAdjReset"
+              }
             },
             {
               "label": "HDR Tone",
               "status": "planned"
             },
             {
-              "label": "Threshold",
+              "label": "Threshold · Bake Selected Image",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2280,12 +2343,30 @@
               "status": "planned"
             },
             {
-              "label": "Merge Layers",
-              "status": "planned"
+              "label": "Merge Down",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingMergeDown"
+              },
+              "shortcut": "Ctrl+E"
+            },
+            {
+              "label": "Merge Visible",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingMergeVisible"
+              },
+              "shortcut": "Shift+Ctrl+E"
             },
             {
               "label": "Flatten Image",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingFlattenImage"
+              }
             },
             {
               "label": "Flatten Visible Copy",
@@ -2647,7 +2728,11 @@
             },
             {
               "label": "Adjustments Panel",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "focus",
+                "selector": "#drawingAutoTone"
+              }
             },
             {
               "label": "Channels Panel",

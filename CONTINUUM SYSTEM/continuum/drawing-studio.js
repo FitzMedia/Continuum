@@ -35,6 +35,11 @@
       this.inject();
       this.bind();
       this.renderAll();
+      // Extension point: modules loaded after this file (e.g. image
+      // adjustments) register with ContinuumDrawingStudio.extend(fn) and are
+      // applied to the live instance whether they load before or after it.
+      ContinuumDrawingStudio.instance = this;
+      for (const extension of ContinuumDrawingStudio.extensions) extension(this);
     }
 
     freshDocument() {
@@ -511,11 +516,11 @@
     }
 
     documentSvg(includeSelection=false) {
-      const defs=[]; for(const element of this.document.elements){if(element.gradient)defs.push(this.gradientDefinition(element));if(element.type==="effectPatch")defs.push(this.patchFilterDefinition(element));} for(const layer of this.document.layers)if(layer.mask?.enabled)defs.push(this.layerMaskDefinition(layer));
+      const defs=[]; for(const element of this.document.elements){if(element.gradient)defs.push(this.gradientDefinition(element));if(element.type==="effectPatch")defs.push(this.patchFilterDefinition(element));} for(const layer of this.document.layers){if(layer.mask?.enabled)defs.push(this.layerMaskDefinition(layer));if(layer.visible&&Studio.Adjustments?.hasAdjustments(layer.adjustments))defs.push(Studio.Adjustments.adjustmentFilterSvg(`adj-${layer.id}`,layer.adjustments));}
       const parts=[`<defs>${defs.join("")}</defs>`];
       for(const layer of this.document.layers){
         if(!layer.visible)continue;
-        const filter=Studio.filterCss(layer.filters,layer.effects),mask=layer.mask?.enabled?` mask="url(#mask-${layer.id})"`:"";
+        const cssFilter=Studio.filterCss(layer.filters,layer.effects),adjusted=Studio.Adjustments?.hasAdjustments(layer.adjustments),filter=adjusted?`url(#adj-${layer.id})${cssFilter!=="none"?` ${cssFilter}`:""}`:cssFilter,mask=layer.mask?.enabled?` mask="url(#mask-${layer.id})"`:"";
         const style=`mix-blend-mode:${safeAttr(layer.blendMode)};opacity:${clamp(layer.opacity,0,1)};${filter!=="none"?`filter:${safeAttr(filter)};`:""}`;
         const elements=this.document.elements.filter(item=>item.layerId===layer.id).map(item=>this.elementMarkup(item)).join("");
         parts.push(`<g data-layer-id="${safeAttr(layer.id)}" style="${style}"${mask}>${elements}</g>`);
@@ -637,5 +642,12 @@
     async create3D() { try { const depth=Number(this.value("drawing3dDepth")),scale=Number(this.value("drawing3dScale"));if(!Number.isFinite(depth)||depth<=0)throw new Error("Enter an extrusion depth greater than zero.");if(!Number.isFinite(scale)||scale<=0)throw new Error("Enter how many drawing pixels equal one millimeter.");const selected=this.selectedElement(),sourceMode=this.value("drawing3dSource");let elements=sourceMode==="selected"&&selected?[selected]:this.document.elements.filter(element=>this.layerFor(element)?.visible!==false);const profiles=[];for(const element of elements){let points=[];if(element.type==="image")points=await this.traceImageProfile(element);else points=this.profilePoints(element);if(points.length<3)continue;profiles.push({id:element.id,name:`${this.document.name} · ${element.type} ${profiles.length+1}`,type:element.type==="image"?"traced-raster":element.type,color:element.fill||"#62d9bb",closure_assumption:["pen","brush","pencil","image"].includes(element.type),points:points.map(point=>[Number(((point[0]-this.document.width/2)/scale).toFixed(5)),Number(((point[1]-this.document.height/2)/scale).toFixed(5))])});}if(!profiles.length)throw new Error("Select a rectangle, ellipse, pen/brush/pencil path, or imported image with a traceable silhouette.");const accepted=await this.onCreate3D({name:this.document.name,depth_mm:depth,pixels_per_mm:scale,scale_evidence:this.panel.querySelector("#drawing3dMeasured").checked?"measured_reference":"declared_scale",source_document:{width_px:this.document.width,height_px:this.document.height,updated_at:this.document.updatedAt,color_profile:this.document.colorProfile,bit_depth:this.document.bitDepth},profiles});if(accepted!==false){this.notify(`Created ${profiles.length} 3D extrusion profile${profiles.length===1?"":"s"} from the 2D Studio.`);this.close();}} catch(error){this.notify(error.message||String(error),true);} }
   }
 
+  ContinuumDrawingStudio.extensions = [];
+  ContinuumDrawingStudio.instance = null;
+  ContinuumDrawingStudio.extend = function extend(extension) {
+    if (typeof extension !== "function") return;
+    ContinuumDrawingStudio.extensions.push(extension);
+    if (ContinuumDrawingStudio.instance) extension(ContinuumDrawingStudio.instance);
+  };
   global.ContinuumDrawingStudio = ContinuumDrawingStudio;
 })(window);

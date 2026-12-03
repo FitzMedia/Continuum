@@ -45,6 +45,7 @@ const BROWSER_ASSETS = new Set([
   "studio-menu-system.js",
   "creator-app.js",
   "geometry-studio-extension.js",
+  "drawing-adjustments.js",
   "continuum-polish.js",
 ]);
 
