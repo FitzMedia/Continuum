@@ -3550,7 +3550,12 @@
             },
             {
               "label": "Plot / Print…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"plot\"]"
+              },
+              "shortcut": "Ctrl+P"
             },
             {
               "label": "Open 3D-Ready Blueprint Package…",
@@ -3583,11 +3588,21 @@
             },
             {
               "label": "Undo",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"undo\"]"
+              },
+              "shortcut": "Ctrl+Z"
             },
             {
               "label": "Redo",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"redo\"]"
+              },
+              "shortcut": "Ctrl+Y"
             },
             {
               "label": "Cut",
@@ -3628,11 +3643,19 @@
             },
             {
               "label": "Zoom Extents",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"zoom-extents\"]"
+              }
             },
             {
               "label": "Pan",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"pan\"]"
+              }
             },
             {
               "label": "Named Views",
@@ -3760,11 +3783,19 @@
           "items": [
             {
               "label": "Text",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-text\"]"
+              }
             },
             {
               "label": "Leader",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-leader\"]"
+              }
             },
             {
               "label": "Center Mark",
@@ -3789,23 +3820,43 @@
           "items": [
             {
               "label": "Linear",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-linear\"]"
+              }
             },
             {
               "label": "Aligned",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-aligned\"]"
+              }
             },
             {
               "label": "Angular",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-angular\"]"
+              }
             },
             {
               "label": "Radius",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-radius\"]"
+              }
             },
             {
               "label": "Diameter",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-diameter\"]"
+              }
             },
             {
               "label": "Ordinate",
@@ -3871,7 +3922,11 @@
             },
             {
               "label": "Measure Distance",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-measure\"]"
+              }
             },
             {
               "label": "Area",
@@ -3904,7 +3959,11 @@
             },
             {
               "label": "PDF",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"export-pdf\"]"
+              }
             },
             {
               "label": "DWG",
@@ -3912,7 +3971,11 @@
             },
             {
               "label": "Plot / Publish",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"plot\"]"
+              }
             },
             {
               "label": "Export 3D-Ready Blueprint Package",

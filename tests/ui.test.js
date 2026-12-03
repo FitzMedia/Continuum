@@ -269,6 +269,41 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Blueprint: snapped dimensions measure model units; undo; vector PDF export", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const a = api.addPrimitive("box", { position: [0, 10, 0], dimensions: [60, 20, 40] }); api.selectIds([a.id]); });
+    await page.click("#toolBlueprint");
+    await page.selectOption("#blueprintScope", { index: 1 });
+    await page.waitForTimeout(300);
+    const box = await page.evaluate(() => {
+      const lines = [...document.querySelectorAll("#blueprintSheet svg g[stroke='#d9f1ff'] > line")].map(l => ["x1", "y1", "x2", "y2"].map(k => +l.getAttribute(k)));
+      const front = lines.filter(l => l[0] > 45 && l[0] < 655 && l[1] > 45 && l[1] < 360);
+      const xs = front.flatMap(l => [l[0], l[2]]), ys = front.flatMap(l => [l[1], l[3]]);
+      return { minX: Math.min(...xs), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+    });
+    const click = async (x, y) => {
+      const [sx, sy] = await page.evaluate(([px, py]) => { const svg = document.querySelector("#blueprintSheet svg"), p = svg.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(svg.getScreenCTM()); return [q.x, q.y]; }, [x, y]);
+      await page.mouse.click(sx, sy);
+    };
+    await page.click('[data-blueprint-tool="linear"]');
+    // Click slightly off the corners: snapping must land exactly on them.
+    await click(box.minX + 1.5, box.maxY - 1.5); await click(box.maxX - 1.5, box.maxY + 1.5); await click((box.minX + box.maxX) / 2, box.maxY + 40);
+    const labels = await page.$$eval("#blueprintAnnotations text", nodes => nodes.map(n => n.textContent));
+    assert.deepEqual(labels, ["60 model units"], "a 60 mm part measures 60 (scale not yet confirmed)");
+    await page.click("#blueprintUndo");
+    assert.equal(await page.$$eval("#blueprintAnnotations text", n => n.length), 0);
+    await page.click("#blueprintRedo");
+    assert.equal(await page.$$eval("#blueprintAnnotations text", n => n.length), 1);
+    const download = page.waitForEvent("download");
+    await page.click("#blueprintExportPdf");
+    const pdf = await require("fs").promises.readFile(await (await download).path(), "latin1");
+    assert.ok(pdf.startsWith("%PDF-1.4"));
+    assert.match(pdf, /\(60 model units\) Tj/, "the dimension is in the plotted PDF");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

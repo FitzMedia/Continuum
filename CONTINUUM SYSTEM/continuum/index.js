@@ -50,6 +50,8 @@ const BROWSER_ASSETS = new Set([
   "studio3d-commands.js",
   "sketch-ops.js",
   "sketch-tools.js",
+  "svg-pdf.js",
+  "blueprint-annotate.js",
   "continuum-polish.js",
 ]);
 
