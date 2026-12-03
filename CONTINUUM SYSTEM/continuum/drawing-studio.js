@@ -480,7 +480,41 @@
 
     elementTransform(element) { const b=this.bounds(element),cx=b.x+b.width/2,cy=b.y+b.height/2,sx=element.flipX?-1:1,sy=element.flipY?-1:1,rotation=Number(element.rotation)||0; return `translate(${cx} ${cy}) rotate(${rotation}) scale(${sx} ${sy}) translate(${-cx} ${-cy})`; }
     gradientDefinition(element) { if (!element.gradient) return ""; const id=`gradient-${element.id}`,angle=(Number(element.gradient.angle)||0)*Math.PI/180,x=Math.cos(angle),y=Math.sin(angle),x1=(.5-x*.5)*100,y1=(.5-y*.5)*100,x2=(.5+x*.5)*100,y2=(.5+y*.5)*100; return `<linearGradient id="${id}" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%"><stop offset="0%" stop-color="${safeAttr(element.gradient.start)}"/><stop offset="100%" stop-color="${safeAttr(element.gradient.end)}"/></linearGradient>`; }
-    layerMaskDefinition(layer) { if (!layer.mask?.enabled) return ""; const base=layer.mask.invert?"black":"white"; const strokes=layer.mask.strokes.map(stroke=>{const color=stroke.mode==="reveal"?"white":"black";return `<polyline points="${stroke.points.map(p=>`${Number(p.x).toFixed(2)},${Number(p.y).toFixed(2)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="${Math.max(1,Number(stroke.size)||30)}" stroke-linecap="round" stroke-linejoin="round"/>`;}).join(""); return `<mask id="mask-${layer.id}"><rect width="100%" height="100%" fill="${base}"/>${strokes}</mask>`; }
+    // Composite the layers whose parent is `parentId`, bottom to top.
+    // Groups recurse; adjustment layers wrap everything composited so far in
+    // their group with their filter (blended by their opacity and limited by
+    // their mask); clipped layers are masked by the alpha of the nearest
+    // unclipped layer below them (the clipping base), as in Photoshop.
+    compositeLayers(parentId,defs){
+      const layers=this.document.layers.filter(layer=>(layer.parentId||null)===parentId);
+      let acc="",clipBase=null;
+      for(const layer of layers){
+        if(layer.kind==="adjustment"){
+          if(!layer.visible||!Studio.Adjustments?.hasAdjustments(layer.adjustments))continue;
+          const id=`adjl-${layer.id}`,o=clamp(layer.opacity,0,1);
+          defs.push(Studio.Adjustments.adjustmentFilterSvg(id,layer.adjustments).replace(/<\/filter>$/,`<feComposite in2="SourceGraphic" operator="arithmetic" k1="0" k2="${o}" k3="${1-o}" k4="0"/></filter>`).replace(/filterUnits="objectBoundingBox"/,'filterUnits="userSpaceOnUse"').replace(/ x="0" y="0" width="100%" height="100%"/,` x="0" y="0" width="${this.document.width}" height="${this.document.height}"`));
+          acc=layer.mask?.enabled?`${acc}<g mask="url(#mask-${safeAttr(layer.id)})"><g filter="url(#${id})">${acc}</g></g>`:`<g filter="url(#${id})">${acc}</g>`;
+          continue;
+        }
+        if(!layer.clipped)clipBase=layer;
+        if(!layer.visible)continue;
+        const cssFilter=Studio.filterCss(layer.filters,layer.effects),adjusted=Studio.Adjustments?.hasAdjustments(layer.adjustments),filter=adjusted?`url(#adj-${layer.id})${cssFilter!=="none"?` ${cssFilter}`:""}`:cssFilter,mask=layer.mask?.enabled?` mask="url(#mask-${safeAttr(layer.id)})"`:"";
+        const style=`mix-blend-mode:${safeAttr(layer.blendMode)};opacity:${clamp(layer.opacity,0,1)};${filter!=="none"?`filter:${safeAttr(filter)};`:""}`;
+        let inner="";
+        if(layer.kind==="group")inner=this.compositeLayers(layer.id,defs);
+        else if(layer.kind==="fill")inner=`<rect x="0" y="0" width="${this.document.width}" height="${this.document.height}" fill="${safeAttr(layer.fill?.color||"#7f8c8d")}"/>`;
+        else inner=this.document.elements.filter(item=>item.layerId===layer.id).map(item=>this.elementMarkup(item)).join("");
+        let content=`<g id="L-${safeAttr(layer.id)}" data-layer-id="${safeAttr(layer.id)}" style="${style}"${mask}>${inner}</g>`;
+        if(layer.clipped&&clipBase&&clipBase!==layer&&clipBase.visible){
+          defs.push(`<mask id="clip-${safeAttr(layer.id)}" maskUnits="userSpaceOnUse" x="0" y="0" width="${this.document.width}" height="${this.document.height}" style="mask-type:alpha"><use href="#L-${safeAttr(clipBase.id)}"/></mask>`);
+          content=`<g mask="url(#clip-${safeAttr(layer.id)})">${content}</g>`;
+        }
+        acc+=content;
+      }
+      return acc;
+    }
+
+    layerMaskDefinition(layer) { if (!layer.mask?.enabled) return ""; /* A raster mask covers the whole document, so its transparent (cleared) pixels must read as hidden: put it on black. */ const base=layer.mask.raster?"black":layer.mask.invert?"black":"white"; const strokes=layer.mask.strokes.map(stroke=>{const color=stroke.mode==="reveal"?"white":"black";return `<polyline points="${stroke.points.map(p=>`${Number(p.x).toFixed(2)},${Number(p.y).toFixed(2)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="${Math.max(1,Number(stroke.size)||30)}" stroke-linecap="round" stroke-linejoin="round"/>`;}).join(""); const raster=layer.mask.raster?`<image href="${safeAttr(layer.mask.raster)}" x="0" y="0" width="${this.document.width}" height="${this.document.height}" preserveAspectRatio="none"${layer.mask.invert?' style="filter:invert(1)"':""}/>`:""; return `<mask id="mask-${layer.id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${this.document.width}" height="${this.document.height}"><rect width="100%" height="100%" fill="${base}"/>${raster}${strokes}</mask>`; }
 
     patchFilterDefinition(element) {
       if(element.type!=="effectPatch") return "";
@@ -518,15 +552,11 @@
     documentSvg(includeSelection=false) {
       const defs=[]; for(const element of this.document.elements){if(element.gradient)defs.push(this.gradientDefinition(element));if(element.type==="effectPatch")defs.push(this.patchFilterDefinition(element));} for(const layer of this.document.layers){if(layer.mask?.enabled)defs.push(this.layerMaskDefinition(layer));if(layer.visible&&Studio.Adjustments?.hasAdjustments(layer.adjustments))defs.push(Studio.Adjustments.adjustmentFilterSvg(`adj-${layer.id}`,layer.adjustments));}
       const parts=[`<defs>${defs.join("")}</defs>`];
-      for(const layer of this.document.layers){
-        if(!layer.visible)continue;
-        const cssFilter=Studio.filterCss(layer.filters,layer.effects),adjusted=Studio.Adjustments?.hasAdjustments(layer.adjustments),filter=adjusted?`url(#adj-${layer.id})${cssFilter!=="none"?` ${cssFilter}`:""}`:cssFilter,mask=layer.mask?.enabled?` mask="url(#mask-${layer.id})"`:"";
-        const style=`mix-blend-mode:${safeAttr(layer.blendMode)};opacity:${clamp(layer.opacity,0,1)};${filter!=="none"?`filter:${safeAttr(filter)};`:""}`;
-        const elements=this.document.elements.filter(item=>item.layerId===layer.id).map(item=>this.elementMarkup(item)).join("");
-        parts.push(`<g data-layer-id="${safeAttr(layer.id)}" style="${style}"${mask}>${elements}</g>`);
-      }
-      for(const y of this.document.guides?.horizontal||[])parts.push(`<line class="drawingGuide" x1="0" y1="${y}" x2="${this.document.width}" y2="${y}"/>`);
-      for(const x of this.document.guides?.vertical||[])parts.push(`<line class="drawingGuide" x1="${x}" y1="0" x2="${x}" y2="${this.document.height}"/>`);
+      parts.push(this.compositeLayers(null,defs));
+      parts[0]=`<defs>${defs.join("")}</defs>`;
+      const showGuides=includeSelection&&this.document.showGuides!==false;
+      if(showGuides)for(const y of this.document.guides?.horizontal||[])parts.push(`<line class="drawingGuide" x1="0" y1="${y}" x2="${this.document.width}" y2="${y}"/>`);
+      if(showGuides)for(const x of this.document.guides?.vertical||[])parts.push(`<line class="drawingGuide" x1="${x}" y1="0" x2="${x}" y2="${this.document.height}"/>`);
       if(includeSelection&&this.selectedElement()){const b=this.bounds(this.selectedElement());parts.push(`<rect class="drawingSelection" x="${b.x-6}" y="${b.y-6}" width="${b.width+12}" height="${b.height+12}" transform="${this.elementTransform(this.selectedElement())}"/>`);}
       if(includeSelection&&this.selectionRegion){const r=this.selectionRegion;if(r.type==="lasso")parts.push(`<polyline class="drawingSelection" points="${(r.points||[]).map(p=>`${p.x},${p.y}`).join(" ")}"/>`);else{const x=Math.min(r.x1,r.x2),y=Math.min(r.y1,r.y2),w=Math.abs(r.x2-r.x1),h=Math.abs(r.y2-r.y1);if(r.type==="ellipse-marquee")parts.push(`<ellipse class="drawingSelection" cx="${x+w/2}" cy="${y+h/2}" rx="${w/2}" ry="${h/2}"/>`);else parts.push(`<rect class="drawingSelection" x="${x}" y="${y}" width="${w}" height="${h}"/>`);}} return parts.join("");
     }

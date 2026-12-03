@@ -304,6 +304,59 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Drawing: selections, adjustment/fill/clipped layers composite correctly", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "drawing");
+    // 100x60 document: mid-gray background image, a 40x40 white square on its own layer.
+    await page.evaluate(() => {
+      const s = window.ContinuumDrawingStudio.instance;
+      const paint = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c.toDataURL(); };
+      const gray = paint(100, 60, x => { x.fillStyle = "rgb(100,100,100)"; x.fillRect(0, 0, 100, 60); });
+      const square = paint(100, 60, x => { x.fillStyle = "#fff"; x.fillRect(10, 10, 40, 40); });
+      s.record(); s.document.width = 100; s.document.height = 60;
+      const base = s.activeLayer();
+      const top = window.ContinuumStudio2D.normalizeLayer({ id: "sq", name: "Square" }, 1);
+      s.document.layers = [base, top];
+      const img = (id, layerId, href) => ({ id, layerId, type: "image", x1: 0, y1: 0, x2: 100, y2: 60, href, sourceDataUrl: href, opacity: 1, rotation: 0, flipX: false, flipY: false });
+      s.document.elements = [img("bg", base.id, gray), img("sq-img", "sq", square)];
+      s.document.activeLayerId = "sq"; s.renderAll();
+    });
+    const sample = () => page.evaluate(async () => {
+      const s = window.ContinuumDrawingStudio.instance;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">${s.documentSvg(false)}</svg>`;
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), image = await s.loadImageElement(url);
+      const c = document.createElement("canvas"); c.width = 100; c.height = 60; const x = c.getContext("2d"); x.drawImage(image, 0, 0);
+      const at = (px, py) => [...x.getImageData(px, py, 1, 1).data].slice(0, 3);
+      return { inside: at(30, 30), outside: at(80, 30) };
+    });
+    // Fill layer (red, foreground) clipped to the square: red only inside the square.
+    await page.evaluate(() => { document.getElementById("drawingFill").value = "#ff0000"; const s = window.ContinuumDrawingStudio.instance; s.runDrawingCommand("fill-layer"); s.runDrawingCommand("clipping-mask"); });
+    let px = await sample();
+    assert.deepEqual(px.inside, [255, 0, 0], "clipped fill shows inside its base");
+    assert.deepEqual(px.outside, [100, 100, 100], "clipped fill is hidden outside its base");
+    // Invert adjustment layer on top inverts everything below.
+    await page.evaluate(() => { const s = window.ContinuumDrawingStudio.instance; s.runDrawingCommand("adjustment-layer"); const l = s.activeLayer(); l.adjustments.curves.enabled = false; l.adjustments.invert.enabled = true; s.renderAll(); });
+    px = await sample();
+    assert.deepEqual(px.inside, [0, 255, 255], "adjustment layer inverts the clipped red");
+    assert.deepEqual(px.outside, [155, 155, 155], "adjustment layer inverts the background");
+    // Pixel selection + Delete clears through the active layer's mask.
+    await page.evaluate(() => { const s = window.ContinuumDrawingStudio.instance; s.document.layers = s.document.layers.filter(l => l.kind === "content"); s.document.activeLayerId = "sq"; s.renderAll(); const S = window.ContinuumStudio2D.Selection; s.setPixelSelection(S.rectSelection(100, 60, 10, 10, 30, 50)); });
+    await page.locator("#drawingStudio").click({ position: { x: 5, y: 5 }, trial: true }).catch(() => {});
+    await page.evaluate(() => window.ContinuumDrawingStudio.instance.runDrawingCommand("clear-selection-pixels"));
+    await page.waitForFunction(() => window.ContinuumDrawingStudio.instance.document.layers.find(l => l.id === "sq").mask.raster);
+    const cleared = await page.evaluate(async () => {
+      const s = window.ContinuumDrawingStudio.instance;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">${s.documentSvg(false)}</svg>`;
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), image = await s.loadImageElement(url);
+      const c = document.createElement("canvas"); c.width = 100; c.height = 60; const x = c.getContext("2d"); x.drawImage(image, 0, 0);
+      return [[...x.getImageData(20, 30, 1, 1).data].slice(0, 3), [...x.getImageData(40, 30, 1, 1).data].slice(0, 3)];
+    });
+    assert.deepEqual(cleared[0], [100, 100, 100], "selected part of the square is cleared");
+    assert.deepEqual(cleared[1], [255, 255, 255], "unselected part of the square remains");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

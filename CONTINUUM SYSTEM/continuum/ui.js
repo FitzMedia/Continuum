@@ -540,6 +540,7 @@ body{background:radial-gradient(circle at 20% -20%,rgba(98,217,187,.08),transpar
 <script src="/api/sentra/continuum/assets/studio2d-tools.js"></script>
 <script src="/api/sentra/continuum/assets/drawing-studio.js"></script>
 <script src="/api/sentra/continuum/assets/drawing-adjustments.js"></script>
+<script src="/api/sentra/continuum/assets/drawing-layers.js"></script>
 <script src="/api/sentra/continuum/assets/scan-studio.js"></script>
 <script src="/api/sentra/continuum/assets/blueprint-studio.js"></script>
 <script src="/api/sentra/continuum/assets/svg-pdf.js"></script>

@@ -94,3 +94,57 @@ test("enabled adjustments compile to an sRGB SVG filter", () => {
   assert.match(svg, /<feColorMatrix type="matrix"/);
   assert.equal(A.adjustmentFilterSvg('x"><script>', { invert: { enabled: true } }).includes("<script>"), false, "ids are sanitized");
 });
+
+const Sel = Studio.Selection;
+
+test("selections: shapes, combine, inverse, and bounds", () => {
+  assert.equal(Sel.selectionArea(Sel.rectSelection(40, 30, 10, 5, 30, 25)), 400);
+  assert.ok(Math.abs(Sel.selectionArea(Sel.ellipseSelection(200, 200, 0, 0, 200, 200)) - Math.PI * 10000) / (Math.PI * 10000) < 0.01);
+  assert.equal(Sel.selectionArea(Sel.polygonSelection(20, 20, [[0, 0], [20, 0], [0, 20]])), 210);
+  const a = Sel.rectSelection(20, 20, 0, 0, 10, 20), b = Sel.rectSelection(20, 20, 5, 0, 15, 20);
+  assert.equal(Sel.selectionArea(Sel.combineSelections(a, b, "add")), 300);
+  assert.equal(Sel.selectionArea(Sel.combineSelections(a, b, "subtract")), 100);
+  assert.equal(Sel.selectionArea(Sel.combineSelections(a, b, "intersect")), 100);
+  assert.equal(Sel.selectionArea(Sel.invertSelection(a)), 200);
+  assert.deepEqual(Sel.selectionBounds(b), { x: 5, y: 0, width: 10, height: 20 });
+  assert.equal(Sel.selectionBounds(Sel.emptySelection(5, 5)), null);
+});
+
+test("selections: expand, contract, feather, border, smooth", () => {
+  const square = Sel.rectSelection(60, 60, 20, 20, 40, 40);
+  assert.equal(Sel.selectionArea(Sel.expandSelection(square, -3)), 14 * 14, "contract is exact for squares");
+  const grown = Sel.selectionArea(Sel.expandSelection(square, 3));
+  assert.ok(grown > 640 && grown < 676, `expand by 3 px with rounded corners (${grown}; ideal 668)`);
+  const feathered = Sel.featherSelection(square, 8);
+  assert.ok(Math.abs(Sel.selectionArea(feathered) - 400) < 4, "feather preserves coverage");
+  assert.ok(feathered.data.some(v => v > 0 && v < 255), "feather creates soft edges");
+  const ring = Sel.borderSelection(square, 4);
+  assert.equal(ring.data[30 * 60 + 30], 0, "border leaves the middle unselected");
+  assert.equal(ring.data[20 * 60 + 30], 255, "border includes the edge");
+  const speck = Sel.combineSelections(square, Sel.rectSelection(60, 60, 50, 50, 51, 51), "add");
+  assert.equal(Sel.smoothSelection(speck, 2).data[50 * 60 + 50], 0, "smooth removes stray pixels");
+});
+
+test("selections: Color Range and Select Subject", () => {
+  const w = 60, h = 40, px = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const p = (y * w + x) * 4, inside = (x - 30) ** 2 + (y - 20) ** 2 < 100;
+    const hole = (x - 30) ** 2 + (y - 20) ** 2 < 9;
+    const c = inside && !hole ? [200, 30, 30] : hole ? [230, 230, 228] : [235, 235, 232];
+    px[p] = c[0]; px[p + 1] = c[1]; px[p + 2] = c[2]; px[p + 3] = 255;
+  }
+  const red = Sel.colorRangeSelection(px, w, h, [200, 30, 30], 30);
+  assert.ok(red.data[20 * w + 22] === 255 && red.data[5 * w + 5] === 0);
+  const subject = Sel.subjectSelection(px, w, h);
+  assert.equal(subject.data[20 * w + 30], 255, "holes inside the subject are filled");
+  assert.equal(subject.data[2 * w + 2], 0, "background is excluded");
+  assert.ok(Math.abs(Sel.selectionArea(subject) - Math.PI * 100) < 25);
+});
+
+test("Noise and Distort compile to SVG turbulence filters", () => {
+  const svg = A.adjustmentFilterSvg("f", { noise: { enabled: true, amount: 30 }, distort: { enabled: true, kind: "wave", amount: 10 } });
+  assert.match(svg, /feDisplacementMap in="base" in2="warp" scale="10"/);
+  assert.match(svg, /feTurbulence type="fractalNoise" baseFrequency="0.85"/);
+  assert.match(svg, /operator="in"\/><\/filter>$/, "noise stays inside the layer's alpha");
+  assert.equal(A.normalizeAdjustments({ distort: { kind: "melt" } }).distort.kind, "ripple");
+});

@@ -2119,6 +2119,23 @@
               "shortcut": "Ctrl+T"
             },
             {
+              "label": "Fill Selection",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"fill-selection\"]"
+              },
+              "shortcut": "Shift+F5"
+            },
+            {
+              "label": "Clear Selected Pixels",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"clear-selection-pixels\"]"
+              }
+            },
+            {
               "label": "Content-Aware Scale",
               "status": "planned"
             },
@@ -2447,19 +2464,71 @@
             },
             {
               "label": "New Adjustment Layer",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"adjustment-layer\"]"
+              }
             },
             {
               "label": "New Fill Layer",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"fill-layer\"]"
+              }
             },
             {
-              "label": "Layer Group",
-              "status": "planned"
+              "label": "Group Layers",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"group-layer\"]"
+              },
+              "shortcut": "Ctrl+G"
             },
             {
-              "label": "Clipping Mask",
-              "status": "planned"
+              "label": "Ungroup Layers",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"ungroup-layer\"]"
+              },
+              "shortcut": "Shift+Ctrl+G"
+            },
+            {
+              "label": "Layer via Copy",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"layer-via-copy\"]"
+              }
+            },
+            {
+              "label": "Layer via Cut",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"layer-via-cut\"]"
+              },
+              "shortcut": "Shift+Ctrl+J"
+            },
+            {
+              "label": "Layer Mask › Reveal Selection",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"mask-from-selection\"]"
+              }
+            },
+            {
+              "label": "Create / Release Clipping Mask",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"clipping-mask\"]"
+              },
+              "shortcut": "Alt+Ctrl+G"
             },
             {
               "label": "Smart Object",
@@ -2589,27 +2658,54 @@
             },
             {
               "label": "Reselect",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"reselect\"]"
+              },
+              "shortcut": "Shift+Ctrl+D"
             },
             {
               "label": "Inverse",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"inverse\"]"
+              },
+              "shortcut": "Shift+Ctrl+I"
             },
             {
               "label": "Color Range…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"color-range\"]"
+              }
             },
             {
               "label": "Subject",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"subject\"]"
+              }
             },
             {
               "label": "Select and Mask…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"select-and-mask\"]"
+              },
+              "shortcut": "Alt+Ctrl+R"
             },
             {
-              "label": "Modify Selection",
-              "status": "planned"
+              "label": "Modify Selection (Expand / Contract / Feather / Border / Smooth)…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"modify-selection\"]"
+              }
             },
             {
               "label": "Rectangular Marquee",
@@ -2707,12 +2803,20 @@
               }
             },
             {
-              "label": "Noise",
-              "status": "planned"
+              "label": "Noise › Add Noise…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"noise\"]"
+              }
             },
             {
-              "label": "Distort",
-              "status": "planned"
+              "label": "Distort › Ripple / Wave / Glass…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"distort\"]"
+              }
             },
             {
               "label": "Smart Filters",
@@ -2792,11 +2896,29 @@
             },
             {
               "label": "Rulers",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"rulers\"]"
+              },
+              "shortcut": "Ctrl+R"
             },
             {
-              "label": "Guides",
-              "status": "planned"
+              "label": "Show / Hide Guides",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"guides\"]"
+              },
+              "shortcut": "Ctrl+;"
+            },
+            {
+              "label": "Clear Guides",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"clear-guides\"]"
+              }
             },
             {
               "label": "Proof Colors",
@@ -2871,7 +2993,11 @@
             },
             {
               "label": "History Panel",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"history\"]"
+              }
             },
             {
               "label": "Actions Panel",
@@ -2883,7 +3009,11 @@
             },
             {
               "label": "Navigator Panel",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"navigator\"]"
+              }
             },
             {
               "label": "Workspace Presets",

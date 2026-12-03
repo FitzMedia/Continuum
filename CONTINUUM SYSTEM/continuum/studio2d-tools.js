@@ -63,6 +63,13 @@
       adjustments: defaultAdjustments()
     }, clone(layer || {}));
     next.adjustments = normalizeAdjustments(next.adjustments);
+    // Layer kinds: content (objects), group (contains layers with parentId),
+    // adjustment (adjusts everything below it in its group), fill (solid color).
+    if (!["content", "group", "adjustment", "fill"].includes(next.kind)) next.kind = "content";
+    next.parentId = next.parentId ? String(next.parentId) : null;
+    next.clipped = next.clipped === true;
+    next.fill = Object.assign({ color: "#7f8c8d" }, next.fill || {});
+    if (next.mask.raster != null && typeof next.mask.raster !== "string") next.mask.raster = null;
     next.opacity = clamp(next.opacity == null ? 1 : next.opacity, 0, 1);
     if (!BLEND_MODES.includes(next.blendMode)) next.blendMode = "normal";
     next.filters = Object.assign(defaultFilters(), next.filters || {});
@@ -309,7 +316,9 @@
       blackWhite: { enabled: false },
       invert: { enabled: false },
       posterize: { enabled: false, levels: 4 },
-      threshold: { enabled: false, level: 128 }
+      threshold: { enabled: false, level: 128 },
+      noise: { enabled: false, amount: 12, monochrome: true, seed: 7 },
+      distort: { enabled: false, kind: "ripple", amount: 12, scale: 40, seed: 3 }
     };
   }
 
@@ -338,6 +347,13 @@
     for (const key of ["cyanRed", "magentaGreen", "yellowBlue"]) next.colorBalance[key] = clamp(Math.round(next.colorBalance[key]), -100, 100);
     next.posterize.levels = clamp(Math.round(next.posterize.levels), 2, 255);
     next.threshold.level = clamp(Math.round(next.threshold.level), 1, 255);
+    next.noise.amount = clamp(Number(next.noise.amount) || 0, 0, 100);
+    next.noise.monochrome = next.noise.monochrome !== false;
+    next.noise.seed = clamp(Math.round(Number(next.noise.seed) || 7), 0, 9999);
+    next.distort.kind = ["ripple", "wave", "glass"].includes(next.distort.kind) ? next.distort.kind : "ripple";
+    next.distort.amount = clamp(Number(next.distort.amount) || 0, 0, 200);
+    next.distort.scale = clamp(Number(next.distort.scale) || 40, 2, 1000);
+    next.distort.seed = clamp(Math.round(Number(next.distort.seed) || 3), 0, 9999);
     for (const key of Object.keys(next)) next[key].enabled = next[key].enabled === true;
     return next;
   }
@@ -423,6 +439,21 @@
       parts.push(lumaMatrix);
       parts.push(`<feComponentTransfer><feFuncR type="discrete" tableValues="${tableString(table)}"/><feFuncG type="discrete" tableValues="${tableString(table)}"/><feFuncB type="discrete" tableValues="${tableString(table)}"/></feComponentTransfer>`);
     }
+    // Filter › Noise and Filter › Distort run after the tonal stack. They need
+    // named intermediate results, so the stack so far is captured as "base".
+    if (a.noise.enabled || a.distort.enabled) {
+      parts.push(`<feComponentTransfer result="base"/>`);
+      let current = "base";
+      if (a.distort.enabled && a.distort.amount > 0) {
+        const f = 1 / a.distort.scale, freq = a.distort.kind === "wave" ? `${f.toFixed(5)} ${(f * 0.08).toFixed(5)}` : a.distort.kind === "glass" ? (f * 4).toFixed(5) : f.toFixed(5);
+        parts.push(`<feTurbulence type="${a.distort.kind === "glass" ? "turbulence" : "fractalNoise"}" baseFrequency="${freq}" numOctaves="2" seed="${a.distort.seed}" result="warp"/><feDisplacementMap in="${current}" in2="warp" scale="${a.distort.amount}" xChannelSelector="R" yChannelSelector="G" result="distorted"/>`);
+        current = "distorted";
+      }
+      if (a.noise.enabled && a.noise.amount > 0) {
+        const k = (a.noise.amount / 100) * 1.2, gray = a.noise.monochrome ? "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0" : "1 0 0 0 0 0 1 0 0 0 0 0 1 0 0";
+        parts.push(`<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="${a.noise.seed}" result="grain"/><feColorMatrix in="grain" type="matrix" values="${gray} 0 0 0 0 0.5" result="grain2"/><feComposite in="${current}" in2="grain2" operator="arithmetic" k1="0" k2="1" k3="${k.toFixed(4)}" k4="${(-k / 2).toFixed(4)}" result="noisy"/><feComposite in="noisy" in2="${current}" operator="in"/>`);
+      } else parts.push(`<feComposite in="${current}" in2="${current}" operator="over"/>`);
+    }
     return parts.join("");
   }
 
@@ -505,6 +536,231 @@
     return out;
   }
 
+  // ---------------------------------------------------------------------------
+  // Pixel selections (Photoshop Select menu parity).
+  //
+  // A selection is { width, height, data } where data is a Uint8ClampedArray of
+  // per-pixel coverage 0..255 (255 = fully selected). Feathering produces
+  // partial coverage. All operations are pure and return new selections.
+  // ---------------------------------------------------------------------------
+  function emptySelection(width, height) { return { width, height, data: new Uint8ClampedArray(width * height) }; }
+  function fullSelection(width, height) { const s = emptySelection(width, height); s.data.fill(255); return s; }
+  function selectionArea(sel) { let n = 0; for (const v of sel.data) n += v; return n / 255; }
+  function isEmptySelection(sel) { return !sel || !sel.data.some(v => v > 0); }
+
+  function rectSelection(width, height, x1, y1, x2, y2) {
+    const s = emptySelection(width, height);
+    const left = clamp(Math.round(Math.min(x1, x2)), 0, width), right = clamp(Math.round(Math.max(x1, x2)), 0, width);
+    const top = clamp(Math.round(Math.min(y1, y2)), 0, height), bottom = clamp(Math.round(Math.max(y1, y2)), 0, height);
+    for (let y = top; y < bottom; y += 1) s.data.fill(255, y * width + left, y * width + right);
+    return s;
+  }
+
+  function ellipseSelection(width, height, x1, y1, x2, y2) {
+    const s = emptySelection(width, height);
+    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2;
+    if (rx < 0.5 || ry < 0.5) return s;
+    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(height, Math.ceil(cy + ry)); y += 1) {
+      const dy = (y + 0.5 - cy) / ry;
+      if (Math.abs(dy) > 1) continue;
+      const half = rx * Math.sqrt(1 - dy * dy);
+      const left = clamp(Math.round(cx - half), 0, width), right = clamp(Math.round(cx + half), 0, width);
+      s.data.fill(255, y * width + left, y * width + right);
+    }
+    return s;
+  }
+
+  // Even-odd scanline fill of a polygon given as [{x, y}] or [[x, y]].
+  function polygonSelection(width, height, points) {
+    const s = emptySelection(width, height);
+    const pts = (points || []).map(p => (Array.isArray(p) ? p : [p.x, p.y]));
+    if (pts.length < 3) return s;
+    for (let y = 0; y < height; y += 1) {
+      const sy = y + 0.5, xs = [];
+      for (let i = 0; i < pts.length; i += 1) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        if ((a[1] <= sy && b[1] > sy) || (b[1] <= sy && a[1] > sy)) xs.push(a[0] + (sy - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+      }
+      xs.sort((p, q) => p - q);
+      for (let i = 0; i + 1 < xs.length; i += 2) {
+        const left = clamp(Math.round(xs[i]), 0, width), right = clamp(Math.round(xs[i + 1]), 0, width);
+        if (right > left) s.data.fill(255, y * width + left, y * width + right);
+      }
+    }
+    return s;
+  }
+
+  // Combine with an existing selection: replace | add | subtract | intersect.
+  function combineSelections(base, next, mode = "replace") {
+    if (mode === "replace" || !base) return next;
+    const out = emptySelection(next.width, next.height);
+    for (let i = 0; i < out.data.length; i += 1) {
+      const a = base.data[i], b = next.data[i];
+      out.data[i] = mode === "add" ? Math.max(a, b) : mode === "subtract" ? Math.min(a, 255 - b) : Math.min(a, b);
+    }
+    return out;
+  }
+
+  function invertSelection(sel) { const out = emptySelection(sel.width, sel.height); for (let i = 0; i < out.data.length; i += 1) out.data[i] = 255 - sel.data[i]; return out; }
+
+  // Color Range: select pixels within `fuzziness` (0..200, Photoshop scale) of
+  // a sampled color, with a soft falloff like Photoshop's fuzziness.
+  function colorRangeSelection(pixels, width, height, color, fuzziness = 40) {
+    const s = emptySelection(width, height), [r0, g0, b0] = color, radius = Math.max(1, fuzziness) * 1.2;
+    for (let i = 0, p = 0; i < s.data.length; i += 1, p += 4) {
+      if (pixels[p + 3] === 0) continue;
+      const d = Math.hypot(pixels[p] - r0, pixels[p + 1] - g0, pixels[p + 2] - b0);
+      s.data[i] = d <= radius * 0.5 ? 255 : d >= radius ? 0 : Math.round(255 * (1 - (d - radius * 0.5) / (radius * 0.5)));
+    }
+    return s;
+  }
+
+  // Select Subject (deterministic): model the background from the image
+  // border, mark pixels that differ from every border cluster, keep the
+  // largest connected region, and fill its holes. Works for product shots,
+  // logos, and subjects on plain or simple backgrounds; it is not a learned
+  // segmentation model, so cluttered scenes need Select and Mask refinement.
+  function subjectSelection(pixels, width, height, options = {}) {
+    const tolerance = Number(options.tolerance) || 38;
+    const border = [];
+    const sample = (x, y) => { const p = (y * width + x) * 4; if (pixels[p + 3] > 0) border.push([pixels[p], pixels[p + 1], pixels[p + 2]]); };
+    const step = Math.max(1, Math.floor((width + height) / 400));
+    for (let x = 0; x < width; x += step) { sample(x, 0); sample(x, height - 1); }
+    for (let y = 0; y < height; y += step) { sample(0, y); sample(width - 1, y); }
+    // A few k-means centers summarize the background colors.
+    const k = Math.min(6, Math.max(1, border.length));
+    let centers = Array.from({ length: k }, (_, i) => border[Math.floor(i * border.length / k)] || [255, 255, 255]);
+    for (let iter = 0; iter < 8; iter += 1) {
+      const sums = centers.map(() => [0, 0, 0, 0]);
+      for (const c of border) { let best = 0, bd = Infinity; centers.forEach((m, j) => { const d = (c[0] - m[0]) ** 2 + (c[1] - m[1]) ** 2 + (c[2] - m[2]) ** 2; if (d < bd) { bd = d; best = j; } }); const s = sums[best]; s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; s[3] += 1; }
+      centers = centers.map((m, j) => (sums[j][3] ? [sums[j][0] / sums[j][3], sums[j][1] / sums[j][3], sums[j][2] / sums[j][3]] : m));
+    }
+    const fg = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < fg.length; i += 1, p += 4) {
+      if (pixels[p + 3] < 16) continue;
+      let near = Infinity;
+      for (const m of centers) near = Math.min(near, Math.hypot(pixels[p] - m[0], pixels[p + 1] - m[1], pixels[p + 2] - m[2]));
+      fg[i] = near > tolerance ? 1 : 0;
+    }
+    // Largest 4-connected foreground component.
+    const label = new Int32Array(width * height).fill(-1);
+    let bestLabel = -1, bestSize = 0, next = 0;
+    const queue = new Int32Array(width * height);
+    for (let i = 0; i < fg.length; i += 1) {
+      if (!fg[i] || label[i] >= 0) continue;
+      let head = 0, tail = 0, size = 0; queue[tail++] = i; label[i] = next;
+      while (head < tail) {
+        const c = queue[head++], x = c % width, y = (c - x) / width; size += 1;
+        for (const n of [x > 0 ? c - 1 : -1, x < width - 1 ? c + 1 : -1, y > 0 ? c - width : -1, y < height - 1 ? c + width : -1]) {
+          if (n >= 0 && fg[n] && label[n] < 0) { label[n] = next; queue[tail++] = n; }
+        }
+      }
+      if (size > bestSize) { bestSize = size; bestLabel = next; }
+      next += 1;
+    }
+    const s = emptySelection(width, height);
+    if (bestLabel < 0) return s;
+    // Fill holes: flood the outside from the border; everything not reached is inside.
+    const outside = new Uint8Array(width * height);
+    let head = 0, tail = 0;
+    const push = c => { if (!outside[c] && label[c] !== bestLabel) { outside[c] = 1; queue[tail++] = c; } };
+    for (let x = 0; x < width; x += 1) { push(x); push((height - 1) * width + x); }
+    for (let y = 0; y < height; y += 1) { push(y * width); push(y * width + width - 1); }
+    while (head < tail) {
+      const c = queue[head++], x = c % width, y = (c - x) / width;
+      if (x > 0) push(c - 1); if (x < width - 1) push(c + 1); if (y > 0) push(c - width); if (y < height - 1) push(c + width);
+    }
+    for (let i = 0; i < s.data.length; i += 1) s.data[i] = outside[i] ? 0 : 255;
+    return s;
+  }
+
+  // Exact Euclidean distance transform (Felzenszwalb–Huttenlocher) to the
+  // nearest pixel where `inside(i)` is true.
+  function distanceTransform(width, height, inside) {
+    const INF = 1e20, f = new Float64Array(Math.max(width, height)), d = new Float64Array(Math.max(width, height));
+    const v = new Int32Array(Math.max(width, height)), z = new Float64Array(Math.max(width, height) + 1);
+    const grid = new Float64Array(width * height);
+    for (let i = 0; i < grid.length; i += 1) grid[i] = inside(i) ? 0 : INF;
+    const pass = n => {
+      let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+      for (let q = 1; q < n; q += 1) {
+        let s;
+        do { const p = v[k]; s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p); if (s <= z[k]) k -= 1; else break; } while (k >= 0);
+        k += 1; v[k] = q; z[k] = s; z[k + 1] = INF;
+      }
+      k = 0;
+      for (let q = 0; q < n; q += 1) { while (z[k + 1] < q) k += 1; d[q] = (q - v[k]) ** 2 + f[v[k]]; }
+    };
+    for (let x = 0; x < width; x += 1) { for (let y = 0; y < height; y += 1) f[y] = grid[y * width + x]; pass(height); for (let y = 0; y < height; y += 1) grid[y * width + x] = d[y]; }
+    for (let y = 0; y < height; y += 1) { for (let x = 0; x < width; x += 1) f[x] = grid[y * width + x]; pass(width); for (let x = 0; x < width; x += 1) grid[y * width + x] = Math.sqrt(d[x]); }
+    return grid;
+  }
+
+  // Modify › Expand / Contract (pixels; negative contracts).
+  function expandSelection(sel, amount) {
+    const r = Number(amount) || 0;
+    if (!r) return sel;
+    const out = emptySelection(sel.width, sel.height);
+    if (r > 0) { const dist = distanceTransform(sel.width, sel.height, i => sel.data[i] >= 128); for (let i = 0; i < out.data.length; i += 1) out.data[i] = dist[i] <= r ? 255 : 0; }
+    else { const dist = distanceTransform(sel.width, sel.height, i => sel.data[i] < 128); for (let i = 0; i < out.data.length; i += 1) out.data[i] = dist[i] > -r ? 255 : 0; }
+    return out;
+  }
+
+  // Modify › Feather: Gaussian falloff of the selection edge (radius px).
+  function featherSelection(sel, radius) {
+    const sigma = Math.max(0, Number(radius) || 0) / 2;
+    if (sigma < 0.3) return sel;
+    const size = Math.ceil(sigma * 3), kernel = [];
+    let sum = 0;
+    for (let i = -size; i <= size; i += 1) { const w = Math.exp(-(i * i) / (2 * sigma * sigma)); kernel.push(w); sum += w; }
+    const k = kernel.map(w => w / sum), { width, height } = sel, tmp = new Float32Array(width * height), out = emptySelection(width, height);
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { let acc = 0; for (let j = -size; j <= size; j += 1) acc += sel.data[y * width + clamp(x + j, 0, width - 1)] * k[j + size]; tmp[y * width + x] = acc; }
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { let acc = 0; for (let j = -size; j <= size; j += 1) acc += tmp[clamp(y + j, 0, height - 1) * width + x] * k[j + size]; out.data[y * width + x] = Math.round(acc); }
+    return out;
+  }
+
+  // Modify › Border: a band of `width` px centered on the selection edge.
+  function borderSelection(sel, width) {
+    const w = Math.max(1, Number(width) || 1);
+    const outer = expandSelection(sel, Math.ceil(w / 2)), inner = expandSelection(sel, -Math.floor(w / 2));
+    return combineSelections(outer, inner, "subtract");
+  }
+
+  // Modify › Smooth: majority filter that removes stray pixels and rounds corners.
+  function smoothSelection(sel, radius) {
+    const r = Math.max(1, Math.round(Number(radius) || 1)), { width, height } = sel, out = emptySelection(width, height);
+    // Summed-area table for fast box counts.
+    const sat = new Float64Array((width + 1) * (height + 1));
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) sat[(y + 1) * (width + 1) + x + 1] = (sel.data[y * width + x] >= 128 ? 1 : 0) + sat[y * (width + 1) + x + 1] + sat[(y + 1) * (width + 1) + x] - sat[y * (width + 1) + x];
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+      const x0 = Math.max(0, x - r), y0 = Math.max(0, y - r), x1 = Math.min(width, x + r + 1), y1 = Math.min(height, y + r + 1);
+      const count = sat[y1 * (width + 1) + x1] - sat[y0 * (width + 1) + x1] - sat[y1 * (width + 1) + x0] + sat[y0 * (width + 1) + x0];
+      out.data[y * width + x] = count * 2 > (x1 - x0) * (y1 - y0) ? 255 : 0;
+    }
+    return out;
+  }
+
+  // Boundary pixels (selected pixels with an unselected 4-neighbour) for
+  // drawing marching ants.
+  function selectionEdges(sel) {
+    const { width, height, data } = sel, edges = [];
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+      const i = y * width + x;
+      if (data[i] < 128) continue;
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1 || data[i - 1] < 128 || data[i + 1] < 128 || data[i - width] < 128 || data[i + width] < 128) edges.push(i);
+    }
+    return edges;
+  }
+
+  // Bounding box of the selected area, or null.
+  function selectionBounds(sel) {
+    let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    for (let y = 0; y < sel.height; y += 1) for (let x = 0; x < sel.width; x += 1) if (sel.data[y * sel.width + x] > 0) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    return x1 < 0 ? null : { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+  }
+
+  const Selection = { emptySelection, fullSelection, selectionArea, isEmptySelection, rectSelection, ellipseSelection, polygonSelection, combineSelections, invertSelection, colorRangeSelection, subjectSelection, distanceTransform, expandSelection, featherSelection, borderSelection, smoothSelection, selectionEdges, selectionBounds };
+
   const Adjustments = {
     defaultAdjustments,
     normalizeAdjustments,
@@ -522,8 +778,9 @@
   };
 
   return {
-    VERSION: "1.3.0",
+    VERSION: "1.4.0",
     Adjustments,
+    Selection,
     BLEND_MODES,
     COLOR_PROFILES,
     clamp,

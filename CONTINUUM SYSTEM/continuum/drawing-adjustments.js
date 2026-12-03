@@ -88,6 +88,16 @@
     <label class="drawingCheck"><input id="drawingThresholdEnable" data-adjust-enable="threshold" type="checkbox"> Threshold</label>
     ${sliderRow("drawingThresholdLevel", "Level", 1, 255, 128)}
   </div>
+  <div class="drawingAdjBlock" data-adjust-block="noise">
+    <div class="drawingAdjHead"><label><input id="drawingNoiseEnable" data-adjust-enable="noise" type="checkbox"> NOISE</label><label><input id="drawingNoiseMono" type="checkbox" checked> MONO</label></div>
+    ${sliderRow("drawingNoiseAmount", "Amount", 0, 100, 12)}
+  </div>
+  <div class="drawingAdjBlock" data-adjust-block="distort">
+    <div class="drawingAdjHead"><label><input id="drawingDistortEnable" data-adjust-enable="distort" type="checkbox"> DISTORT</label>
+      <select id="drawingDistortKind" aria-label="Distort kind"><option value="ripple">RIPPLE</option><option value="wave">WAVE</option><option value="glass">GLASS</option></select></div>
+    ${sliderRow("drawingDistortAmount", "Amount", 0, 200, 12)}
+    ${sliderRow("drawingDistortScale", "Size", 2, 400, 40)}
+  </div>
   <div class="drawingAdjNote">Non-destructive: adjustments live on the layer, render live, and are kept in SVG and raster exports. Source pixels are never rewritten.</div>
 </div>
 <h4>MERGE</h4>
@@ -132,6 +142,9 @@
       const source = clone(target);
       source.adjustments = A.defaultAdjustments();
       source.visible = true;
+      // Render the layer on its own: detach it from any group and clipping base.
+      source.parentId = null;
+      source.clipped = false;
       studio.document = Object.assign({}, saved, { layers: [source] });
       try {
         const { width, height } = saved;
@@ -197,6 +210,9 @@
       for (const [id, key] of balance) { q(id).value = a.colorBalance[key]; q(`${id}Value`).textContent = a.colorBalance[key]; }
       q("drawingPosterizeLevels").value = a.posterize.levels; q("drawingPosterizeLevelsValue").textContent = a.posterize.levels;
       q("drawingThresholdLevel").value = a.threshold.level; q("drawingThresholdLevelValue").textContent = a.threshold.level;
+      q("drawingNoiseAmount").value = a.noise.amount; q("drawingNoiseAmountValue").textContent = Math.round(a.noise.amount); q("drawingNoiseMono").checked = a.noise.monochrome;
+      q("drawingDistortKind").value = a.distort.kind; q("drawingDistortAmount").value = a.distort.amount; q("drawingDistortAmountValue").textContent = Math.round(a.distort.amount); q("drawingDistortScale").value = a.distort.scale; q("drawingDistortScaleValue").textContent = Math.round(a.distort.scale);
+      const active = layer(); if (active) q("drawingAdjustmentsHeading").title = active.kind === "adjustment" ? "Adjustment layer: these settings affect every layer below it." : "These settings affect only this layer.";
       q("drawingAdjustmentsHeading").textContent = `ADJUSTMENTS · ${String(layer()?.name || "ACTIVE LAYER").toUpperCase()}`;
       renderCurve();
       scheduleHistogram();
@@ -253,6 +269,11 @@
     slider("drawingBalanceYellowBlue", (a, v) => { a.colorBalance.yellowBlue = v; a.colorBalance.enabled = true; });
     slider("drawingPosterizeLevels", (a, v) => { a.posterize.levels = v; a.posterize.enabled = true; });
     slider("drawingThresholdLevel", (a, v) => { a.threshold.level = v; a.threshold.enabled = true; });
+    slider("drawingNoiseAmount", (a, v) => { a.noise.amount = v; a.noise.enabled = true; });
+    slider("drawingDistortAmount", (a, v) => { a.distort.amount = v; a.distort.enabled = true; });
+    slider("drawingDistortScale", (a, v) => { a.distort.scale = v; a.distort.enabled = true; });
+    q("drawingNoiseMono").addEventListener("change", () => update(a => { a.noise.monochrome = q("drawingNoiseMono").checked; a.noise.enabled = true; }));
+    q("drawingDistortKind").addEventListener("change", () => update(a => { a.distort.kind = q("drawingDistortKind").value; a.distort.enabled = true; }));
 
     // Curves editor.
     q("drawingCurvePreset").addEventListener("change", event => {
@@ -382,7 +403,7 @@
     // Hidden triggers so menu commands can open a specific adjustment.
     const triggers = global.document.createElement("div");
     triggers.hidden = true;
-    triggers.innerHTML = ["levels", "curves", "colorBalance", "blackWhite", "invert", "posterize", "threshold"].map(key => `<button type="button" data-adjust-open="${key}"></button>`).join("");
+    triggers.innerHTML = ["levels", "curves", "colorBalance", "blackWhite", "invert", "posterize", "threshold", "noise", "distort"].map(key => `<button type="button" data-adjust-open="${key}"></button>`).join("");
     panel.appendChild(triggers);
     triggers.addEventListener("click", event => { const key = event.target.closest("[data-adjust-open]")?.dataset.adjustOpen; if (key) studio.openAdjustment(key); });
 

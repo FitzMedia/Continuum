@@ -46,6 +46,7 @@ const BROWSER_ASSETS = new Set([
   "creator-app.js",
   "geometry-studio-extension.js",
   "drawing-adjustments.js",
+  "drawing-layers.js",
   "gltf-export.js",
   "studio3d-commands.js",
   "sketch-ops.js",
