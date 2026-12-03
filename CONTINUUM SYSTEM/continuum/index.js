@@ -55,6 +55,8 @@ const BROWSER_ASSETS = new Set([
   "blueprint-annotate.js",
   "text-geometry.js",
   "scene-tools.js",
+  "animation-kernel.js",
+  "animation-studio.js",
   "continuum-polish.js",
 ]);
 

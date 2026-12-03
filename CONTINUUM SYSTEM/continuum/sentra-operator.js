@@ -11,6 +11,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { Worker } = require("worker_threads");
 const { ensureDir, atomicWrite, nowIso, createId, assert, deepClone } = require("./utils");
+const AnimationKernel = require("./animation-kernel");
 
 const OPERATOR_SCOPE = "sentra.continuum.operator.v1";
 const OPERATOR_PATH = "/api/sentra/continuum/operator";
@@ -23,7 +24,7 @@ const MAX_OBJECTS = 80;
 const MAX_PATTERN = 24;
 const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETRY_TIMEOUT_MS || 90000);
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
-const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light"]);
+const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline"]);
 const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
 const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
 const DEFORMS = Object.freeze(["shell", "taper", "twist", "bend", "subdivide", "smooth", "inflate"]);
@@ -424,6 +425,38 @@ function applyPlan(baseScene, plan) {
           addObject(object);
           break;
         }
+        case "key": {
+          // Keyframe the target at a frame: given values are keyed, the rest
+          // of its channels keep their current value (Maya Set Key).
+          const target = byId(op.target);
+          const frame = num(op.frame, "frame");
+          if (!(frame >= -100000 && frame <= 100000)) throw operatorError("frame is out of range.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const tangent = op.tangent == null ? "auto" : String(op.tangent);
+          if (!AnimationKernel.TANGENTS.includes(tangent)) throw operatorError(`tangent must be one of ${AnimationKernel.TANGENTS.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const settings = AnimationKernel.settingsOf(scene);
+          const posed = AnimationKernel.evaluateObject(target, frame, settings);
+          const values = {};
+          for (const ch of AnimationKernel.channelsFor(target)) values[ch] = AnimationKernel.getValue(posed, ch);
+          if (op.at != null) vec3(op.at, "at").forEach((v, i) => { values[["tx", "ty", "tz"][i]] = v; });
+          if (op.rotate != null) vec3(op.rotate, "rotate").forEach((v, i) => { values[["rx", "ry", "rz"][i]] = v; });
+          if (op.size != null) positiveSize(op.size, "size").forEach((v, i) => { values[["sx", "sy", "sz"][i]] = v; });
+          if (op.fov != null) values.fov = num(op.fov, "fov");
+          if (op.intensity != null) values.intensity = num(op.intensity, "intensity");
+          AnimationKernel.setKeys(target, frame, { values, tangent });
+          break;
+        }
+        case "timeline": {
+          const settings = AnimationKernel.settingsOf(scene);
+          const start = op.start == null ? settings.start : Math.round(num(op.start, "start"));
+          const end = op.end == null ? settings.end : Math.round(num(op.end, "end"));
+          const fps = op.fps == null ? settings.fps : num(op.fps, "fps");
+          if (!(end > start)) throw operatorError("timeline end must come after start.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          if (![12, 24, 25, 30, 48, 50, 60].includes(fps)) throw operatorError("fps must be 12, 24, 25, 30, 48, 50 or 60.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          Object.assign(settings, { start, end, fps, min: Math.min(settings.min, start), max: Math.max(settings.max, end) });
+          const index = scene.findIndex(AnimationKernel.isSettings);
+          if (index >= 0) scene[index] = AnimationKernel.settingsObject(settings); else scene.push(AnimationKernel.settingsObject(settings));
+          break;
+        }
         case "printer":
           printer = String(op.profile || "");
           break;
@@ -505,6 +538,8 @@ const OP_REFERENCE = Object.freeze({
   printer: { op: "printer", profile: "printer-one" },
   check: { op: "check" },
   camera: { op: "camera", id: "hero", at: [160, 120, 160], target_point: [0, 10, 0], fov: 40 },
+  timeline: { op: "timeline", start: 1, end: 48, fps: 24 },
+  key: { op: "key", target: "base", frame: 24, at: [0, 30, 0], rotate: [0, 180, 0], tangent: "auto" },
   light: { op: "light", id: "key", type: "spot", at: [90, 160, 70], target_point: [0, 0, 0], color: "#fff2dd", intensity: 1.2, cone: 50 }
 });
 

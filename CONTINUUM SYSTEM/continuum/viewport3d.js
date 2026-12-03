@@ -760,6 +760,7 @@
 
     normalizeCreatorObject(input) {
       if (!input || typeof input !== "object") return null;
+      if (input.primitive === "rig" && input.rig?.kind === "scene-settings") return null; // timeline/layer settings: not drawable
       const id = String(input.id || ("object-" + Math.random().toString(36).slice(2,10))).replace(/[^a-zA-Z0-9_.-]/g,"-");
       const primitive = ["box","cylinder","sphere","cone","wedge","tube","plate","mesh","rig"].includes(String(input.primitive)) ? String(input.primitive) : "box";
       const numberArray = (value, fallback) => [0,1,2].map(index => Number.isFinite(Number(value?.[index])) ? Number(value[index]) : fallback[index]);

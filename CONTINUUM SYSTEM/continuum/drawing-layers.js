@@ -22,6 +22,7 @@
 .drawingStudio:not(.hideRulers) .drawingNavigator{left:28px;top:28px}
 .drawingRulerCorner{position:absolute;left:0;top:0;width:18px;height:18px;z-index:7;background:#0d1316;border-right:1px solid #2a353a;border-bottom:1px solid #2a353a}
 .drawingStudio.hideRulers .drawingRuler,.drawingStudio.hideRulers .drawingRulerCorner{display:none}
+#drawingStudio[aria-hidden="true"] .drawingRuler,#drawingStudio[aria-hidden="true"] .drawingRulerCorner{pointer-events:none!important;visibility:hidden}
 .drawingSelectPanel{position:absolute;right:14px;top:44px;z-index:9;width:236px;border:1px solid #3b4b52;border-radius:9px;background:rgba(9,13,16,.97);box-shadow:0 18px 50px rgba(0,0,0,.6);padding:9px;display:none}
 .drawingSelectPanel.open{display:block}
 .drawingSelectPanel h3{margin:0 0 7px;color:#62d9bb;font-size:7px;letter-spacing:.14em}

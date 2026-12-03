@@ -439,6 +439,80 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Animation: keys, scrub, graph-editor drag with one undo, layers, playblast, animated glTF", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Animation");
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+    const id = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", { position: [0, 10, 0], dimensions: [20, 20, 20] }); api.selectIds([o.id]); return o.id; });
+    const shownX = () => page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).position[0], id);
+
+    await runMenu("Time Slider");
+    await page.evaluate(() => window.ContinuumAnimation.setTime(1));
+    await page.mouse.click(700, 300); // focus the canvas area without selecting
+    await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), id);
+    await page.keyboard.press("s");
+    await page.evaluate(() => window.ContinuumAnimation.setTime(25));
+    await page.evaluate(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), position: [80, 10, 0] }); api.selectIds([id]); }, id);
+    await runMenu("Set Key");
+    await page.evaluate(() => window.ContinuumAnimation.setTime(13));
+    const mid = await shownX();
+    assert.ok(mid > 20 && mid < 60, `frame 13 is between the keys (x=${mid})`);
+    assert.deepEqual(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).position, id), [80, 10, 0], "rest pose is not overwritten");
+
+    // Graph Editor: drag the frame-25 Translate X key down by about 40 units; one Undo reverts it.
+    await runMenu("Graph Editor");
+    for (const other of ["ty", "tz", "rx", "ry", "rz", "sx", "sy", "sz"]) await page.evaluate(([id, ch]) => { const box = document.querySelector(`[data-curve="${id}|base|${ch}"]`); if (box?.checked) box.click(); }, [id, other]);
+    await page.click('#animWindow [data-anim-cmd="frame"]');
+    const pos = await page.evaluate(() => document.getElementById("animCanvas").getBoundingClientRect().toJSON());
+    const { x: kx, y: ky } = await page.evaluate(id => window.ContinuumAnimation.graphPoint(id, "base", "tx", 25), id);
+    await page.mouse.move(kx, ky);
+    await page.mouse.down();
+    await page.mouse.move(kx, ky + pos.height * 0.25, { steps: 5 });
+    await page.mouse.up();
+    const dragged = await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).anim.layers.base.tx.find(k => k.t === 25)?.v, id);
+    assert.ok(dragged < 70 && dragged > 20, `key value dragged down (now ${dragged})`);
+    await page.click("#undoCreator");
+    assert.equal(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).anim.layers.base.tx.find(k => k.t === 25)?.v, id), 80, "one Undo restores the key");
+
+    // Additive layer offsets Y; muting removes it.
+    await runMenu("Animation Layers");
+    await page.click('[data-layer-add="additive"]');
+    await page.evaluate(() => window.ContinuumAnimation.setTime(13));
+    await page.evaluate(id => window.ContinuumAnimation.keyObjects([id], { channels: ["ty"], silent: true }), id);
+    await page.evaluate(id => { const api = window.ContinuumCreatorAPI; const o = api.objectById(id); const layer = Object.keys(o.anim.layers).find(k => k !== "base"); o.anim.layers[layer].ty[0].v = 5; api.replaceObject(id, o); api.selectIds([id]); window.ContinuumAnimation.setTime(13); }, id);
+    const y = () => page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).position[1], id);
+    assert.ok(Math.abs((await y()) - 15) < 1e-6, "additive layer adds 5");
+    await page.click("[data-layer-mute]:not([disabled])");
+    await page.evaluate(() => window.ContinuumAnimation.setTime(13));
+    assert.ok(Math.abs((await y()) - 10) < 1e-6, "muted layer removed");
+
+    // Playback advances frames; Alt+V stops.
+    await page.evaluate(() => window.ContinuumAnimation.setTime(1));
+    await page.keyboard.press("Alt+v");
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Alt+v");
+    assert.ok(await page.evaluate(() => window.ContinuumAnimation.time()) > 3, "playback advanced");
+
+    // Animated glTF from File › Export glTF, and a playblast video.
+    const [file] = await Promise.all([page.waitForEvent("download"), runMenu("Export Animated glTF")]);
+    const bytes = await require("fs").promises.readFile(await file.path());
+    const parsed = require("../CONTINUUM SYSTEM/continuum/gltf-export.js").parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    assert.equal(parsed.json.animations?.[0]?.channels.length, 3);
+    await page.evaluate(() => { const a = window.ContinuumAnimation, s = a.settings(); s.start = 1; s.end = 6; });
+    await page.fill("#animEnd", "6");
+    await page.press("#animEnd", "Tab");
+    const [clip] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), runMenu("Playblast")]);
+    assert.match(clip.suggestedFilename(), /playblast-1-6\.webm$/);
+    assert.ok((await require("fs").promises.stat(await clip.path())).size > 1000);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

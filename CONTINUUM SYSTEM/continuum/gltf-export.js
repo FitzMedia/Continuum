@@ -16,7 +16,7 @@
   const pad4 = length => (4 - (length % 4)) % 4;
 
   // World-space triangles for one object, with flat per-face normals.
-  function objectTriangles(CSG, object) {
+  function objectTriangles(CSG, object, scale = MM_TO_M) {
     const solid = CSG.solidFromObject(object);
     const positions = [], normals = [];
     for (const polygon of solid.polygons || []) {
@@ -24,7 +24,7 @@
       const n = polygon.plane.normal;
       for (let i = 1; i < polygon.vertices.length - 1; i += 1) {
         for (const vertex of [polygon.vertices[0], polygon.vertices[i], polygon.vertices[i + 1]]) {
-          positions.push(vertex.pos.x * MM_TO_M, vertex.pos.y * MM_TO_M, vertex.pos.z * MM_TO_M);
+          positions.push(vertex.pos.x * scale, vertex.pos.y * scale, vertex.pos.z * scale);
           normals.push(n.x, n.y, n.z);
         }
       }
@@ -75,7 +75,9 @@
     let byteLength = 0;
     const addView = (typed, target) => {
       const bytes = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
-      json.bufferViews.push({ buffer: 0, byteOffset: byteLength, byteLength: bytes.byteLength, target });
+      const view = { buffer: 0, byteOffset: byteLength, byteLength: bytes.byteLength };
+      if (target) view.target = target;
+      json.bufferViews.push(view);
       chunks.push(bytes);
       byteLength += bytes.byteLength;
       const padding = pad4(byteLength);
@@ -83,8 +85,13 @@
       return json.bufferViews.length - 1;
     };
 
+    // Animated objects keep their mesh in unit local space and get node TRS
+    // plus sampled animation channels; static objects are baked in place.
+    const anim = options.animation;
+    const animated = new Map();
     for (const object of visible) {
-      const { positions, normals } = objectTriangles(CSG, object);
+      const moving = Boolean(anim?.isAnimated?.(object));
+      const { positions, normals } = moving ? objectTriangles(CSG, Object.assign({}, object, { position: [0, 0, 0], rotation: [0, 0, 0], dimensions: [1, 1, 1] }), 1) : objectTriangles(CSG, object);
       if (!positions.length) continue;
       const count = positions.length / 3;
       const box = bounds(positions);
@@ -93,10 +100,33 @@
       const indexAccessor = json.accessors.push({ bufferView: addView(Uint32Array.from({ length: count }, (_, i) => i), ELEMENT_ARRAY_BUFFER), componentType: UNSIGNED_INT, count, type: "SCALAR" }) - 1;
       const materialIndex = json.materials.push(material(object)) - 1;
       const meshIndex = json.meshes.push({ name: object.name || "Part", primitives: [{ attributes: { POSITION: positionAccessor, NORMAL: normalAccessor }, indices: indexAccessor, material: materialIndex, mode: 4 }] }) - 1;
-      const nodeIndex = json.nodes.push({ name: object.name || "Part", mesh: meshIndex, extras: { continuum_id: object.id || null, primitive: object.primitive || null } }) - 1;
+      const node = { name: object.name || "Part", mesh: meshIndex, extras: { continuum_id: object.id || null, primitive: object.primitive || null } };
+      if (moving) {
+        const rest = anim.evaluate(object, anim.start);
+        node.translation = rest.position.map(v => v * MM_TO_M); node.rotation = anim.quat(rest.rotation); node.scale = rest.dimensions.map(v => v * MM_TO_M);
+      }
+      const nodeIndex = json.nodes.push(node) - 1;
+      if (moving) animated.set(nodeIndex, object);
       json.scenes[0].nodes.push(nodeIndex);
     }
     if (!json.meshes.length) throw new Error("The visible objects produced no triangles to export.");
+    if (animated.size) {
+      const frames = []; for (let t = anim.start; t <= anim.end; t += 1) frames.push(t);
+      const times = Float32Array.from(frames, t => (t - anim.start) / anim.fps);
+      const input = json.accessors.push({ bufferView: addView(times, undefined), componentType: FLOAT, count: times.length, type: "SCALAR", min: [times[0]], max: [times[times.length - 1]] }) - 1;
+      const channels = [], samplers = [];
+      for (const [nodeIndex, object] of animated) {
+        const poses = frames.map(t => anim.evaluate(object, t));
+        for (const [path, type, get] of [["translation", "VEC3", p => p.position.map(v => v * MM_TO_M)], ["rotation", "VEC4", p => anim.quat(p.rotation)], ["scale", "VEC3", p => p.dimensions.map(v => v * MM_TO_M)]]) {
+          const values = poses.map(get);
+          // Keep quaternions on one hemisphere so interpolation takes the short path.
+          if (path === "rotation") for (let i = 1; i < values.length; i += 1) { const a = values[i - 1], b = values[i]; if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0) values[i] = b.map(v => -v); }
+          const output = json.accessors.push({ bufferView: addView(Float32Array.from(values.flat()), undefined), componentType: FLOAT, count: values.length, type }) - 1;
+          channels.push({ sampler: samplers.push({ input, output, interpolation: "LINEAR" }) - 1, target: { node: nodeIndex, path } });
+        }
+      }
+      json.animations = [{ name: options.animationName || "Continuum Animation", channels, samplers }];
+    }
     addRigs(json, rigs);
     json.buffers.push({ byteLength });
 

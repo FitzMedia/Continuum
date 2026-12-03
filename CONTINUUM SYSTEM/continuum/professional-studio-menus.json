@@ -748,8 +748,12 @@
               "shortcut": "Ctrl+Alt+A"
             },
             {
-              "label": "Timeline",
-              "status": "planned"
+              "label": "Time Slider",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-anim-command=\"timeline\"]"
+              }
             }
           ]
         }
@@ -1612,19 +1616,79 @@
             "items": [
               {
                 "label": "Set Key",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"set-key\"]"
+                },
+                "shortcut": "S"
               },
               {
                 "label": "Set Breakdown",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"set-breakdown\"]"
+                }
               },
               {
                 "label": "Key Selected",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"key-selected\"]"
+                }
+              },
+              {
+                "label": "Key Translate",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"key-translate\"]"
+                },
+                "shortcut": "Shift+W"
+              },
+              {
+                "label": "Key Rotate",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"key-rotate\"]"
+                },
+                "shortcut": "Shift+E"
+              },
+              {
+                "label": "Key Scale",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"key-scale\"]"
+                },
+                "shortcut": "Shift+R"
+              },
+              {
+                "label": "Auto Key",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"auto-key\"]"
+                }
+              },
+              {
+                "label": "Delete Selected Keys",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"delete-keys\"]"
+                }
               },
               {
                 "label": "Bake Simulation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"bake\"]"
+                }
               }
             ]
           },
@@ -1633,19 +1697,75 @@
             "items": [
               {
                 "label": "Graph Editor",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"graph-editor\"]"
+                }
               },
               {
                 "label": "Dope Sheet",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"dope-sheet\"]"
+                }
               },
               {
                 "label": "Tangent Types",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-panel\"]"
+                }
+              },
+              {
+                "label": "Tangents › Auto",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-auto\"]"
+                }
+              },
+              {
+                "label": "Tangents › Spline",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-spline\"]"
+                }
+              },
+              {
+                "label": "Tangents › Linear",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-linear\"]"
+                }
+              },
+              {
+                "label": "Tangents › Flat",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-flat\"]"
+                }
+              },
+              {
+                "label": "Tangents › Stepped",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-step\"]"
+                }
               },
               {
                 "label": "Euler Filter",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"euler-filter\"]"
+                }
               }
             ]
           },
@@ -1653,20 +1773,81 @@
             "label": "Playback",
             "items": [
               {
-                "label": "Timeline",
-                "status": "planned"
+                "label": "Time Slider",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"timeline\"]"
+                }
+              },
+              {
+                "label": "Play / Stop",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"play\"]"
+                },
+                "shortcut": "Alt+V"
+              },
+              {
+                "label": "Next Key",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"next-key\"]"
+                },
+                "shortcut": "."
+              },
+              {
+                "label": "Previous Key",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"prev-key\"]"
+                },
+                "shortcut": ","
+              },
+              {
+                "label": "Next Frame",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"next-frame\"]"
+                },
+                "shortcut": "Alt+."
+              },
+              {
+                "label": "Previous Frame",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"prev-frame\"]"
+                },
+                "shortcut": "Alt+,"
               },
               {
                 "label": "Playback Range",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"playback-range\"]"
+                }
               },
               {
                 "label": "Playblast",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"playblast\"]"
+                }
               },
               {
                 "label": "Animation Layers",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"anim-layers\"]"
+                }
               }
             ]
           },
@@ -1699,16 +1880,41 @@
             "label": "Cache",
             "items": [
               {
-                "label": "Geometry Cache",
-                "status": "planned"
+                "label": "Create Geometry Cache",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"cache-create\"]"
+                }
+              },
+              {
+                "label": "Delete Geometry Cache",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"cache-delete\"]"
+                }
               },
               {
                 "label": "Alembic Cache",
-                "status": "planned"
+                "status": "planned",
+                "detail": "Alembic (.abc) writing is not built yet; use Export USD Animation or Export Animated glTF, which Maya, Blender, Houdini, and Unreal read."
               },
               {
-                "label": "USD Animation Cache",
-                "status": "planned"
+                "label": "Export USD Animation (.usda)",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"export-usd\"]"
+                }
+              },
+              {
+                "label": "Export Animated glTF",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"export-gltf-anim\"]"
+                }
               }
             ]
           },

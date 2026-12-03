@@ -41,11 +41,11 @@
     if (!creator || !exporter) throw new Error("glTF export is not available.");
     const scope = creator.exportScope?.() || "visible";
     const objects = scope === "selected" ? creator.selectedObjects() : creator.scene();
-    const bytes = exporter.glbFromObjects(objects, { CSG: creator.mechanical?.() || global.ContinuumCSG, name: creator.projectName?.(), version: global.CONTINUUM_BOOT?.continuumVersion });
+    const bytes = exporter.glbFromObjects(objects, { CSG: creator.mechanical?.() || global.ContinuumCSG, name: creator.projectName?.(), version: global.CONTINUUM_BOOT?.continuumVersion, animation: global.ContinuumAnimation?.gltfAnimationOptions?.(objects) || undefined });
     const stem = (creator.projectName?.() || "continuum-model").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "continuum-model";
     download(bytes, `${stem}.glb`, "model/gltf-binary");
-    const parts = exporter.parseGlb(bytes).json.nodes.length;
-    notify(`glTF 2.0 (GLB) exported locally: ${parts} part${parts === 1 ? "" : "s"}, in meters. Opens in Blender, Maya, Unity, Unreal, and web viewers.`);
+    const parsedJson = exporter.parseGlb(bytes).json, parts = parsedJson.nodes.length, clip = parsedJson.animations?.[0];
+    notify(`glTF 2.0 (GLB) exported locally: ${parts} node${parts === 1 ? "" : "s"}${clip ? `, animation with ${clip.channels.length} channels` : ""}, in meters. Opens in Blender, Maya, Unity, Unreal, and web viewers.`);
     return bytes;
   }
 

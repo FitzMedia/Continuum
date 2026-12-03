@@ -10,12 +10,12 @@ on, and what to build next. Menu counts come from the runtime menus
 
 Baseline before this work (v3.9.5): **678 menu commands, 343 implemented, 335
 planned (51%).** After v4.0.0: **693 commands, 410 implemented (59%).**
-Batches 7–8 (drawing layers, 3D scene tools): **709 commands, 475
-implemented (67%).**
+Batches 7–9 (drawing layers, 3D scene tools, animation): **726 commands,
+507 implemented (70%).**
 
 | Studio | Before | After |
 | --- | --- | --- |
-| 3D Model | 53% | 69% |
+| 3D Model | 53% | 76% |
 | Drawing | 60% | 83% |
 | Sketch | 49% | 78% |
 | Blueprint | 23% | 43% |
@@ -56,7 +56,8 @@ implemented (67%).**
 | glTF 2.0 (GLB) export | File | ✅ v4.0 |
 | Fillet, chamfer, shell on solids | Fusion Modify | 🟡 shell deformer only |
 | Outliner, attribute editor, node editor | Windows | ✅ Outliner + Attribute Editor (Batch 8); node editor ⬜ |
-| Keyframe animation, timeline, graph editor | Animation | ⬜ |
+| Keyframes (Set Key S, breakdowns, Key Selected, Shift+W/E/R), Time Slider, playback range, Auto Key, Graph Editor (auto/spline/linear/flat/stepped tangents), Dope Sheet, Euler filter, Bake Simulation, animation layers (override/additive, weight, mute), geometry cache, Playblast (WebM) | Maya Animation | ✅ Batch 9 |
+| Animated glTF (TRS samplers) and USD (.usda time samples) | Animation › Cache | ✅ Batch 9 (Alembic ⬜) |
 | Rigging, skinning, constraints | Rigging | ⬜ (large) |
 | Particles, fluids, cloth, hair | FX / Bifrost | ⬜ (large) |
 | Production renderer, render layers, AOVs | Arnold / Rendering | ⬜ (large) |

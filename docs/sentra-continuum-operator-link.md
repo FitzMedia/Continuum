@@ -77,6 +77,8 @@ v4.0 additions (Batch 6):
 | `group` | Group objects for the owner's outliner. | `{ "op": "group", "id": "lid", "targets": ["base", "boss"] }` |
 | `camera` | Place a camera rig (no geometry) aimed at `target_point`, `fov` 5–150°. The owner can Look Through it; glTF exports it as a camera. | `{ "op": "camera", "id": "hero", "at": [160, 120, 160], "target_point": [0, 10, 0], "fov": 40 }` |
 | `light` | Place a `point`, `spot` or `directional` light: `color` #rrggbb, `intensity` 0–10, spot `cone` 1–170°. Lights the owner's Scene-Lights view; exported as KHR_lights_punctual. | `{ "op": "light", "id": "key", "type": "spot", "at": [90, 160, 70], "intensity": 1.2, "cone": 50 }` |
+| `timeline` | Set the playback range and rate (`fps` 12/24/25/30/48/50/60). | `{ "op": "timeline", "start": 1, "end": 48, "fps": 24 }` |
+| `key` | Keyframe an object at `frame`: `at`, `rotate`, `size` (and `fov`/`intensity` on rigs) are keyed with `tangent` auto, spline, linear, flat, or step; unlisted channels keep their animated value. | `{ "op": "key", "target": "base", "frame": 24, "rotate": [0, 180, 0] }` |
 
 `capabilities` now also returns `op_reference` (a worked example of every op), `profiles`, `planes`, `deforms`, and `tool_catalog`: every implemented owner-side studio tool, so Sentra can advise on tools she cannot run (Curves, glTF export, Blueprint dimensions…). Exports, approvals, and interactive studio tools stay owner-only. Y is up, so a plate lying flat is `[width, thickness, depth]`. Rendering is not in Phase 1: Continuum renders in the browser, so Sentra gets measured facts instead (size, volume, sealed or not, printer fit). Server-side snapshots come with Phase 2. Fillets, shells and text come later, each only once the engine supports it natively.
 

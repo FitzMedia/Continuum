@@ -312,7 +312,7 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
     const match = o => !q || String(o.name).toLowerCase().includes(q) || String(o.primitive).includes(q) || (o.rig?.kind || "").includes(q);
     const row = (o, child) => `<div class="stRow ${selected.has(o.id) ? "selected" : ""} ${child ? "child" : ""}" data-st-row="${esc(o.id)}" title="${esc(o.primitive === "rig" ? o.rig?.kind : o.primitive)}"><span class="stIcon">${iconFor(o)}</span><span class="stName" data-st-name="${esc(o.id)}">${esc(o.name)}${o.operation === "subtract" ? " · cut" : ""}</span><button type="button" data-st-visible="${esc(o.id)}" title="Show or hide">${o.visible === false ? "○" : "◉"}</button><button type="button" data-st-lock="${esc(o.id)}" title="Lock or unlock">${o.locked ? "▣" : "▢"}</button></div>`;
     const groups = new Map(), loose = [];
-    for (const o of scene) { if (!match(o)) continue; if (o.group_id) { if (!groups.has(o.group_id)) groups.set(o.group_id, []); groups.get(o.group_id).push(o); } else loose.push(o); }
+    for (const o of scene) { if (!match(o) || o.rig?.kind === "scene-settings") continue; if (o.group_id) { if (!groups.has(o.group_id)) groups.set(o.group_id, []); groups.get(o.group_id).push(o); } else loose.push(o); }
     let html = `<input class="stSearch" id="stOutlinerSearch" type="search" placeholder="Filter by name or type" value="${esc(outlinerFilter)}">`;
     html += `<p class="stNote">${scene.length} object${scene.length === 1 ? "" : "s"} · click to select, Shift/Ctrl-click to add, double-click to rename.</p><div class="stTree">`;
     for (const [gid, members] of groups) {

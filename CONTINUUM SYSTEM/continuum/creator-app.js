@@ -135,7 +135,7 @@
       mesh_hash:item.mesh_hash || "",mesh:item.primitive === "mesh" && item.mesh ? item.mesh : null,feature:item.feature || null,
       modifiers:Array.isArray(item.modifiers)?item.modifiers:[],material:item.material&&typeof item.material==="object"?item.material:null,
       source_ids:Array.isArray(item.source_ids)?item.source_ids:[],
-      ...(item.primitive==="rig"&&item.rig?{rig:item.rig}:{}),...(item.curve?{curve:item.curve}:{})
+      ...(item.primitive==="rig"&&item.rig?{rig:item.rig}:{}),...(item.curve?{curve:item.curve}:{}),...(item.anim?{anim:item.anim}:{})
     })));
   }
 
@@ -156,8 +156,11 @@
   }
 
   function displayedCreatorScene() {
-    if (!explodedViewActive || !window.ContinuumPartIntelligence) return workingCreatorScene;
-    return window.ContinuumPartIntelligence.explodeScene(workingCreatorScene, explosionDistance);
+    // Animation shows each animated object at the current frame without
+    // touching the working (rest) scene.
+    const animated = window.ContinuumAnimation?.displayScene ? window.ContinuumAnimation.displayScene(workingCreatorScene) : workingCreatorScene;
+    if (!explodedViewActive || !window.ContinuumPartIntelligence) return animated;
+    return window.ContinuumPartIntelligence.explodeScene(animated, explosionDistance);
   }
 
   function syncViewportCreatorScene() {
@@ -1230,7 +1233,7 @@
     byId("objectCount").textContent=String(workingCreatorScene.length);
     const selected=new Set(selectedCreatorIds());
     if(!workingCreatorScene.length){list.innerHTML='<div class="objectEmpty">No added objects yet.<br>Choose ADD to place a box, cylinder, sphere, plate, tube, cone, or wedge.</div>';return;}
-    list.innerHTML=workingCreatorScene.map(item=>`<div class="objectRow ${selected.has(item.id)?"selected":""}" data-object-row="${esc(item.id)}"><input type="checkbox" data-object-select="${esc(item.id)}" ${selected.has(item.id)?"checked":""}><button class="objectName" data-object-focus="${esc(item.id)}" type="button"><strong>${esc(item.name)}</strong><span>${esc(item.primitive.toUpperCase())}${item.group_id?" · GROUPED":""}</span>${item.feature?.type?`<span class="featureBadge">${esc(String(item.feature.type).toUpperCase())}</span>`:""}</button><button data-object-visible="${esc(item.id)}" type="button" title="Show or hide">${item.visible===false?"○":"◉"}</button><button data-object-lock="${esc(item.id)}" type="button" title="Lock or unlock">${item.locked?"▣":"▢"}</button></div>`).join("");
+    list.innerHTML=workingCreatorScene.filter(item=>item.rig?.kind!=="scene-settings").map(item=>`<div class="objectRow ${selected.has(item.id)?"selected":""}" data-object-row="${esc(item.id)}"><input type="checkbox" data-object-select="${esc(item.id)}" ${selected.has(item.id)?"checked":""}><button class="objectName" data-object-focus="${esc(item.id)}" type="button"><strong>${esc(item.name)}</strong><span>${esc(item.primitive.toUpperCase())}${item.group_id?" · GROUPED":""}</span>${item.feature?.type?`<span class="featureBadge">${esc(String(item.feature.type).toUpperCase())}</span>`:""}</button><button data-object-visible="${esc(item.id)}" type="button" title="Show or hide">${item.visible===false?"○":"◉"}</button><button data-object-lock="${esc(item.id)}" type="button" title="Lock or unlock">${item.locked?"▣":"▢"}</button></div>`).join("");
     list.querySelectorAll("[data-object-select]").forEach(input=>input.addEventListener("change",()=>{const ids=new Set(selectedCreatorIds());if(input.checked)ids.add(input.dataset.objectSelect);else ids.delete(input.dataset.objectSelect);viewport.selectCreatorIds(Array.from(ids));renderAll();}));
     list.querySelectorAll("[data-object-focus]").forEach(button=>button.addEventListener("click",()=>{viewport.selectCreatorIds([button.dataset.objectFocus]);renderAll();}));
     list.querySelectorAll("[data-object-visible]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.objectVisible;mutateCreatorScene(scene=>{const item=scene.find(row=>row.id===id);if(item)item.visible=item.visible===false;},{selection:[id]});}));
@@ -2182,7 +2185,8 @@
     projectName:()=>String(state?.project?.name||"Continuum Model"),
     projectId:()=>PROJECT_ID,
     // One undoable scene edit: mutator(scene) changes the array in place.
-    mutateScene:(mutator,options={})=>{mutateCreatorScene(mutator,{selection:options.selection,message:options.message});return clone(workingCreatorScene);},
+    mutateScene:(mutator,options={})=>{mutateCreatorScene(mutator,{selection:options.selection,message:options.message,recordHistory:options.recordHistory});return clone(workingCreatorScene);},
+    refreshViewport:()=>syncViewportCreatorScene(),
     // File › Save Project As: a new project carrying the current working
     // design (parameters and creator scene) as its first reversible version.
     saveProjectAs:async(name,options={})=>{
