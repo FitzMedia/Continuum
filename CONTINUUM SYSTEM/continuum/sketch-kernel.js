@@ -23,6 +23,9 @@
     else if(e.type==="arc") {
       e.p1=[num(e.p1?.[0]),num(e.p1?.[1])]; e.pm=[num(e.pm?.[0],5),num(e.pm?.[1],5)]; e.p2=[num(e.p2?.[0],10),num(e.p2?.[1])];
     } else if(e.type==="spline") e.points=(Array.isArray(e.points)?e.points:[]).map(p=>[num(p?.[0]),num(p?.[1])]);
+    else if(e.type==="point") e.p=[num(e.p?.[0]),num(e.p?.[1])];
+    else if(e.type==="ellipse") { e.c=[num(e.c?.[0]),num(e.c?.[1])]; e.rx=Math.max(.05,num(e.rx,10)); e.ry=Math.max(.05,num(e.ry,5)); e.angle=num(e.angle,0); }
+    e.construction=Boolean(e.construction);
     return e;
   }
 
@@ -47,17 +50,20 @@
     if(entity.type==="line")return [{key:"p1",point:entity.p1},{key:"p2",point:entity.p2}];
     if(entity.type==="arc")return [{key:"p1",point:entity.p1},{key:"p2",point:entity.p2}];
     if(entity.type==="spline"&&entity.points.length)return [{key:"p0",point:entity.points[0]},{key:`p${entity.points.length-1}`,point:entity.points[entity.points.length-1]}];
+    if(entity.type==="point")return [{key:"p",point:entity.p}];
     return [];
   }
 
   function setEndpoint(entity,key,point) {
     if(entity.type==="line"||entity.type==="arc") { if(key==="p1"||key==="p2") entity[key]=[point[0],point[1]]; return; }
+    if(entity.type==="point") { entity.p=[point[0],point[1]]; return; }
     if(entity.type==="spline") { const index=Math.max(0,Math.min(entity.points.length-1,Number(String(key).replace(/^p/,""))||0)); entity.points[index]=[point[0],point[1]]; }
   }
 
   function entityCenter(entity) {
     if(entity.type==="line")return midpoint(entity.p1,entity.p2);
-    if(entity.type==="circle")return entity.c.slice();
+    if(entity.type==="circle"||entity.type==="ellipse")return entity.c.slice();
+    if(entity.type==="point")return entity.p.slice();
     if(entity.type==="arc"){const g=arcGeometry(entity);return g?g.center:midpoint(entity.p1,entity.p2);}
     if(entity.type==="spline"&&entity.points.length){const sum=entity.points.reduce((a,p)=>add(a,p),[0,0]);return scale(sum,1/entity.points.length);}
     return [0,0];
@@ -92,6 +98,8 @@
       const count=Math.max(6,Math.ceil(Math.abs(g.sweep)/(Math.PI*2)*segments));
       return Array.from({length:count+1},(_,i)=>{const a=g.a0+g.sweep*i/count;return [g.center[0]+Math.cos(a)*g.r,g.center[1]+Math.sin(a)*g.r];});
     }
+    if(entity.type==="point")return [entity.p.slice()];
+    if(entity.type==="ellipse"){const n=Math.max(24,segments),ca=Math.cos(entity.angle),sa=Math.sin(entity.angle);return Array.from({length:n},(_,i)=>{const t=i*Math.PI*2/n,x=Math.cos(t)*entity.rx,y=Math.sin(t)*entity.ry;return [entity.c[0]+x*ca-y*sa,entity.c[1]+x*sa+y*ca];});}
     if(entity.type==="spline") {
       const pts=entity.points||[]; if(pts.length<2)return pts.map(p=>p.slice());
       if(pts.length===2)return pts.map(p=>p.slice());
@@ -109,6 +117,15 @@
     let best=null,bestDist=Infinity;
     for(const ea of endpoints(a))for(const eb of endpoints(b)){const d=dist(ea.point,eb.point);if(d<bestDist){bestDist=d;best={a:ea,b:eb,distance:d};}}
     return best;
+  }
+
+  function translateEntity(entity,delta) {
+    const move=p=>[p[0]+delta[0],p[1]+delta[1]];
+    if(entity.type==="line"){entity.p1=move(entity.p1);entity.p2=move(entity.p2);}
+    else if(entity.type==="circle"||entity.type==="ellipse")entity.c=move(entity.c);
+    else if(entity.type==="arc"){entity.p1=move(entity.p1);entity.pm=move(entity.pm);entity.p2=move(entity.p2);}
+    else if(entity.type==="spline")entity.points=entity.points.map(move);
+    else if(entity.type==="point")entity.p=move(entity.p);
   }
 
   function applyConstraint(entitiesById,constraint) {
@@ -129,13 +146,19 @@
       case "dimension_length": {const e=es[0];if(e.type!=="line"||constraint.value==null)break;const target=Math.max(.05,constraint.value),current=lineLength(e);residual=Math.abs(current-target);if(!e.fixed){const c=midpoint(e.p1,e.p2),d=unit(sub(e.p2,e.p1));e.p1=[c[0]-d[0]*target/2,c[1]-d[1]*target/2];e.p2=[c[0]+d[0]*target/2,c[1]+d[1]*target/2];changed=true;}break;}
       case "dimension_radius": {const e=es[0];if(e.type!=="circle"||constraint.value==null)break;const target=Math.max(.05,constraint.value);residual=Math.abs(e.r-target);if(!e.fixed){e.r=target;changed=true;}break;}
       case "fix": {const e=es[0];residual=e.fixed?0:1;e.fixed=true;changed=true;break;}
+      // Concentric: move the second curve so its center matches the first.
+      case "concentric": {if(es.length<2)break;const centerOf=e=>e.type==="arc"?arcGeometry(e)?.center:(e.type==="circle"||e.type==="ellipse")?e.c:null;const a=centerOf(es[0]),b=centerOf(es[1]);if(!a||!b)break;residual=dist(a,b);const target=es[1].fixed?es[0]:es[1],delta=es[1].fixed?sub(b,a):sub(a,b);if(!target.fixed&&residual>EPS){translateEntity(target,delta);changed=true;}break;}
+      // Midpoint: put a point (or the nearest endpoint of a curve) at a line's midpoint.
+      case "midpoint": {if(es.length<2)break;let line=es[1],other=es[0];if(line.type!=="line"&&other.type==="line"){line=es[0];other=es[1];}if(line.type!=="line")break;const mid=midpoint(line.p1,line.p2);const ends=endpoints(other);if(!ends.length)break;let best=ends[0];for(const ep of ends)if(dist(ep.point,mid)<dist(best.point,mid))best=ep;residual=dist(best.point,mid);if(residual<=EPS)break;if(!other.fixed){setEndpoint(other,best.key,mid);changed=true;}else if(!line.fixed){const delta=sub(best.point,mid);line.p1=add(line.p1,delta);line.p2=add(line.p2,delta);changed=true;}break;}
+      // Collinear: project the second line onto the first line's infinite line.
+      case "collinear": {if(es.length<2||es[0].type!=="line"||es[1].type!=="line")break;const [a,b]=es[1].fixed?[es[1],es[0]]:[es[0],es[1]];const d=unit(sub(a.p2,a.p1)),n=perp(d);const off1=dot(sub(b.p1,a.p1),n),off2=dot(sub(b.p2,a.p1),n);residual=Math.max(Math.abs(off1),Math.abs(off2));if(!b.fixed&&residual>EPS){b.p1=sub(b.p1,scale(n,off1));b.p2=sub(b.p2,scale(n,off2));changed=true;}break;}
     }
     return {residual,changed};
   }
 
   function estimateDof(entities,constraints) {
-    let dof=0;for(const e of entities){if(e.fixed)continue;if(e.type==="line")dof+=4;else if(e.type==="circle")dof+=3;else if(e.type==="arc")dof+=6;else if(e.type==="spline")dof+=e.points.length*2;}
-    const rank={horizontal:1,vertical:1,coincident:2,parallel:1,perpendicular:1,equal:1,tangent:1,symmetry_u:1,symmetry_v:1,dimension_length:1,dimension_radius:1,fix:6};
+    let dof=0;for(const e of entities){if(e.fixed)continue;if(e.type==="line")dof+=4;else if(e.type==="circle")dof+=3;else if(e.type==="arc")dof+=6;else if(e.type==="spline")dof+=e.points.length*2;else if(e.type==="point")dof+=2;else if(e.type==="ellipse")dof+=5;}
+    const rank={horizontal:1,vertical:1,coincident:2,parallel:1,perpendicular:1,equal:1,tangent:1,symmetry_u:1,symmetry_v:1,dimension_length:1,dimension_radius:1,fix:6,concentric:2,midpoint:2,collinear:2};
     for(const c of constraints)if(c.enabled!==false)dof-=rank[c.type]||0;
     return Math.max(0,dof);
   }
@@ -156,7 +179,7 @@
   function snapPoint(sketch,point,options={}) {
     const s=normalizeSketch(sketch),grid=Math.max(.1,num(options.grid_mm,s.grid_mm)),tolerance=Math.max(.05,num(options.tolerance,1.2));
     let p=[num(point?.[0]),num(point?.[1])],source="free";
-    const refs=[];for(const e of s.entities){for(const ep of endpoints(e))refs.push({point:ep.point,source:`${e.id}:${ep.key}`});if(e.type==="circle")refs.push({point:e.c,source:`${e.id}:center`});}
+    const refs=[];for(const e of s.entities){for(const ep of endpoints(e))refs.push({point:ep.point,source:`${e.id}:${ep.key}`});if(e.type==="circle"||e.type==="ellipse")refs.push({point:e.c,source:`${e.id}:center`});if(e.type==="line")refs.push({point:midpoint(e.p1,e.p2),source:`${e.id}:midpoint`});}
     let best=null,bestDist=Infinity;for(const ref of refs){const d=dist(p,ref.point);if(d<bestDist){bestDist=d;best=ref;}}
     if(best&&bestDist<=tolerance){p=best.point.slice();source=best.source;} else if(options.grid!==false&&s.snap!==false){p=[Math.round(p[0]/grid)*grid,Math.round(p[1]/grid)*grid];source="grid";}
     return {point:p,source};
@@ -164,7 +187,7 @@
 
   function buildContours(sketch={},options={}) {
     const s=normalizeSketch(sketch),tol=Math.max(.05,num(options.tolerance,DEFAULT_TOLERANCE));const loops=[];const open=[];
-    for(const e of s.entities){if(e.type==="circle"){loops.push(tessellateEntity(e,48));continue;}if(["line","arc","spline"].includes(e.type)){const pts=tessellateEntity(e,48);if(pts.length>=2)open.push({id:e.id,points:pts});}}
+    for(const e of s.entities){if(e.construction)continue;if(e.type==="circle"||e.type==="ellipse"){loops.push(tessellateEntity(e,48));continue;}if(["line","arc","spline"].includes(e.type)){const pts=tessellateEntity(e,48);if(pts.length>=2)open.push({id:e.id,points:pts});}}
     const used=new Set();
     for(let i=0;i<open.length;i+=1){if(used.has(i))continue;let pts=open[i].points.slice();used.add(i);let guard=0;
       while(guard++<open.length+4){const end=pts[pts.length-1];if(pts.length>2&&almost(end,pts[0],tol)){pts[pts.length-1]=pts[0].slice();break;}let found=-1,reverse=false;
@@ -183,8 +206,10 @@
   function entityDistance(entity,point) {
     const p=[num(point?.[0]),num(point?.[1])];
     if(entity.type==="circle")return Math.abs(dist(entity.c,p)-entity.r);
-    const pts=tessellateEntity(entity,48);let best=Infinity;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],ab=sub(b,a),den=dot(ab,ab)||1,t=clamp(dot(sub(p,a),ab)/den,0,1),q=add(a,scale(ab,t));best=Math.min(best,dist(p,q));}return best;
+    if(entity.type==="point")return dist(entity.p,p);
+    const pts=tessellateEntity(entity,48);if(entity.type==="ellipse"&&pts.length)pts.push(pts[0].slice());let best=Infinity;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],ab=sub(b,a),den=dot(ab,ab)||1,t=clamp(dot(sub(p,a),ab)/den,0,1),q=add(a,scale(ab,t));best=Math.min(best,dist(p,q));}return best;
   }
 
-  global.ContinuumSketchKernel={normalizeSketch,normalizeEntity,normalizeConstraint,solveSketch,snapPoint,tessellateEntity,buildContours,signedArea,pointInPolygon,entityDistance,arcGeometry,endpoints,entityCenter,id,version:"1.0.0"};
+  global.ContinuumSketchKernel={normalizeSketch,normalizeEntity,normalizeConstraint,solveSketch,snapPoint,tessellateEntity,buildContours,signedArea,pointInPolygon,entityDistance,arcGeometry,endpoints,entityCenter,translateEntity,id,version:"1.1.0"};
+  if(typeof module!=="undefined"&&module.exports)module.exports=global.ContinuumSketchKernel;
 })(typeof window!=="undefined"?window:globalThis);

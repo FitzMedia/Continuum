@@ -1977,6 +1977,11 @@
     byId("objectAlignX")?.addEventListener("click",()=>alignSelected("x"));byId("objectAlignY")?.addEventListener("click",()=>alignSelected("y"));byId("objectAlignZ")?.addEventListener("click",()=>alignSelected("z"));byId("objectDistributeX")?.addEventListener("click",distributeSelectedX);
     document.addEventListener("keydown",event=>{
       const typing=["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName);
+      // 3D shortcuts belong to the 3D canvas only. Without this guard, Delete in
+      // Drawing or Sketch also deleted the hidden 3D selection, and Ctrl+Z there
+      // undid the 3D scene. Studios mark themselves aria-hidden="false" when open.
+      const studioInFront=document.querySelector("#drawingStudio[aria-hidden='false'],#sketchStudio[aria-hidden='false'],#scanStudio[aria-hidden='false'],#blueprintStudio[aria-hidden='false'],#imageForgePanel[aria-hidden='false']:not(.forgeWindowMinimized)");
+      if(studioInFront)return;
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"){event.preventDefault();event.shiftKey?redoCreatorScene():undoCreatorScene();}
       else if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="y"){event.preventDefault();redoCreatorScene();}
       else if(!typing&&event.key==="Delete"){event.preventDefault();deleteSelected();}

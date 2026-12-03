@@ -215,6 +215,60 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", {}); api.selectIds([o.id]); });
+    const count = () => page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
+    const before = await count();
+    await page.click("#toolDrawing");
+    await page.waitForTimeout(400);
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Control+z");
+    assert.equal(await count(), before, "the 3D object survived keys pressed in Drawing");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Sketch: polygon, slot, ellipse by clicking; trim; offset; undo; DXF", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.evaluate(() => window.ContinuumSketchStudio.instance.open({ center: [0, 0, 0], normal: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1], label: "Test face" }));
+    await page.waitForTimeout(300);
+    const click = async (x, y) => {
+      const [sx, sy] = await page.evaluate(([wx, wy]) => { const s = window.ContinuumSketchStudio.instance, p = s.worldToScreen([wx, wy]), r = s.canvas.getBoundingClientRect(); return [r.left + p[0], r.top + p[1]]; }, [x, y]);
+      await page.mouse.click(sx, sy);
+    };
+    await page.click('[data-studio-tool="polygon"]'); await click(-40, 0); await click(-40, 20);
+    await page.click('[data-studio-tool="slot"]'); await click(10, 10); await click(50, 10); await click(30, 16);
+    await page.click('[data-studio-tool="ellipse"]'); await click(20, -30); await click(40, -30); await click(20, -20);
+    const solved = await page.evaluate(() => window.ContinuumSketchKernel.solveSketch(window.ContinuumSketchStudio.instance.sketch));
+    assert.equal(solved.closed_profiles, 3, "hexagon, slot, and ellipse are closed profiles");
+
+    await page.click('[data-studio-tool="line"]'); await click(-70, -50); await click(70, -50);
+    await page.click('[data-studio-tool="line"]'); await click(0, -60); await click(0, -40);
+    await page.click('[data-studio-tool="trim"]'); await click(-30, -50);
+    const horizontal = await page.evaluate(() => window.ContinuumSketchStudio.instance.sketch.entities.filter(e => e.type === "line" && Math.abs(e.p1[1] + 50) < 1e-6 && Math.abs(e.p2[1] + 50) < 1e-6).map(e => [e.p1[0], e.p2[0]]));
+    assert.deepEqual(horizontal, [[0, 70]], "trim removed the left span at the crossing");
+
+    const entities = () => page.evaluate(() => window.ContinuumSketchStudio.instance.sketch.entities.length);
+    const n = await entities();
+    await page.evaluate(() => { const s = window.ContinuumSketchStudio.instance; s.selected.clear(); s.sketch.entities.filter(e => e.type === "ellipse").forEach(e => s.selected.add(e.id)); });
+    await page.click("#studioOffset");
+    assert.equal(await entities(), n + 1, "offset added a concentric ellipse");
+    await page.keyboard.press("Control+z");
+    assert.equal(await entities(), n, "Ctrl+Z undoes the offset");
+    await page.keyboard.press("Control+Shift+z");
+    assert.equal(await entities(), n + 1, "Ctrl+Shift+Z redoes it");
+
+    const download = page.waitForEvent("download");
+    await page.click("#studioExportDxf");
+    const text = await require("fs").promises.readFile(await (await download).path(), "utf8");
+    assert.match(text, /AC1009/); assert.match(text, /\nARC\n/); assert.match(text, /\nPOLYLINE\n/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

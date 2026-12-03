@@ -2980,7 +2980,11 @@
             },
             {
               "label": "Export DXF…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"export-dxf\"]"
+              }
             }
           ]
         },
@@ -2989,11 +2993,21 @@
           "items": [
             {
               "label": "Undo",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"undo\"]"
+              },
+              "shortcut": "Ctrl+Z"
             },
             {
               "label": "Redo",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"redo\"]"
+              },
+              "shortcut": "Ctrl+Shift+Z"
             },
             {
               "label": "Delete Selected",
@@ -3043,7 +3057,12 @@
             },
             {
               "label": "Construction Geometry",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"construction\"]"
+              },
+              "shortcut": "X"
             }
           ]
         },
@@ -3103,19 +3122,36 @@
             },
             {
               "label": "Polygon",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-polygon\"]"
+              },
+              "shortcut": "P"
             },
             {
               "label": "Slot",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-slot\"]"
+              }
             },
             {
               "label": "Ellipse",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-ellipse\"]"
+              }
             },
             {
               "label": "Point",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-point\"]"
+              }
             },
             {
               "label": "Text",
@@ -3144,28 +3180,54 @@
             },
             {
               "label": "Trim",
-              "status": "planned",
-              "detail": "Target"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-trim\"]"
+              },
+              "shortcut": "T"
             },
             {
               "label": "Extend",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-extend\"]"
+              },
+              "shortcut": "E"
             },
             {
               "label": "Offset",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"offset\"]"
+              },
+              "shortcut": "O"
             },
             {
               "label": "Mirror",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"mirror\"]"
+              }
             },
             {
-              "label": "Move / Copy",
-              "status": "planned"
+              "label": "Move / Copy / Rotate",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"transform\"]"
+              }
             },
             {
               "label": "Scale",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"scale\"]"
+              }
             }
           ]
         },
@@ -3254,15 +3316,27 @@
             },
             {
               "label": "Concentric",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"constraint-concentric\"]"
+              }
             },
             {
               "label": "Midpoint",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"constraint-midpoint\"]"
+              }
             },
             {
               "label": "Collinear",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"constraint-collinear\"]"
+              }
             }
           ]
         },

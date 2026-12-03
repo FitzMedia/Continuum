@@ -48,6 +48,8 @@ const BROWSER_ASSETS = new Set([
   "drawing-adjustments.js",
   "gltf-export.js",
   "studio3d-commands.js",
+  "sketch-ops.js",
+  "sketch-tools.js",
   "continuum-polish.js",
 ]);
 

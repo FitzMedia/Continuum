@@ -13,6 +13,8 @@ class SketchStudio {
     this.face=null;this.editingObject=null;this.sketch=K().normalizeSketch({entities:[],constraints:[],grid_mm:1,snap:true});
     this.tool="select";this.selected=new Set();this.pending=[];this.zoom=5;this.pan=[0,0];this.drag=null;this.pointer=null;
     this.inject();this.bind();this.resizeObserver=new ResizeObserver(()=>this.render());this.resizeObserver.observe(this.canvasWrap);
+    // Extension point for modules loaded after this file (sketch-tools.js).
+    SketchStudio.instance=this;for(const extension of SketchStudio.extensions)extension(this);
   }
   inject(){
     if(!document.getElementById("continuumSketchStudioStyle")){
@@ -121,5 +123,7 @@ class SketchStudio {
   drawPending(ctx){const pts=this.pending.map(p=>this.worldToScreen(p));ctx.strokeStyle="#f2c66d";ctx.fillStyle="#f2c66d";ctx.setLineDash([4,4]);if(pts.length){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);if(this.pointer){const p=this.worldToScreen(this.snapped(this.pointer));ctx.lineTo(p[0],p[1]);}ctx.stroke();for(const p of pts){ctx.beginPath();ctx.arc(p[0],p[1],3,0,Math.PI*2);ctx.fill();}}ctx.setLineDash([]);}
 }
 
+SketchStudio.extensions=[];SketchStudio.instance=null;
+SketchStudio.extend=function extend(extension){if(typeof extension!=="function")return;SketchStudio.extensions.push(extension);if(SketchStudio.instance)extension(SketchStudio.instance);};
 global.ContinuumSketchStudio=SketchStudio;
 })(typeof window!=="undefined"?window:globalThis);

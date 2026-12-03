@@ -528,6 +528,7 @@ body{background:radial-gradient(circle at 20% -20%,rgba(98,217,187,.08),transpar
 <script src="/api/sentra/continuum/assets/image-forge-structural-engine.js"></script>
 <script src="/api/sentra/continuum/assets/image-forge.js"></script>
 <script src="/api/sentra/continuum/assets/sketch-kernel.js"></script>
+<script src="/api/sentra/continuum/assets/sketch-ops.js"></script>
 <script src="/api/sentra/continuum/assets/csg-engine.js"></script>
 <script src="/api/sentra/continuum/assets/adaptive-mount-engine.js"></script>
 <script src="/api/sentra/continuum/assets/studio3d-tools.js"></script>
@@ -535,6 +536,7 @@ body{background:radial-gradient(circle at 20% -20%,rgba(98,217,187,.08),transpar
 <script src="/api/sentra/continuum/assets/surface-reconstruction.js"></script>
 <script src="/api/sentra/continuum/assets/part-intelligence.js"></script>
 <script src="/api/sentra/continuum/assets/sketch-studio.js"></script>
+<script src="/api/sentra/continuum/assets/sketch-tools.js"></script>
 <script src="/api/sentra/continuum/assets/studio2d-tools.js"></script>
 <script src="/api/sentra/continuum/assets/drawing-studio.js"></script>
 <script src="/api/sentra/continuum/assets/drawing-adjustments.js"></script>
