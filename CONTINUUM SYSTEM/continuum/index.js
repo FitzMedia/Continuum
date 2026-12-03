@@ -24,6 +24,7 @@ const ASSET_ROUTE_PREFIX = "/api/sentra/continuum/assets/";
 // served, so the asset route can never be used to read other files.
 const BROWSER_ASSETS = new Set([
   "viewport3d.js",
+  "shell.js",
   "universal-intake.js",
   "image-forge.js",
   "intelligent-reconstruction.js",

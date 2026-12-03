@@ -13,9 +13,9 @@ const OPEN_STUDIO = {
   "main-3d": ["model"],
   drawing: ["draw"],
   sketch: ["model", "#toolSketch"],
-  blueprint: ["model", "#toolBlueprint"],
-  scan: ["model", "#toolScan"],
-  "image-forge": ["model", "#toolImage3D"]
+  blueprint: ["blueprint"],
+  scan: ["scan"],
+  "image-forge": ["forge"]
 };
 
 test("Continuum UI", { skip: !playwright && "Playwright is not installed (run npm install)" }, async t => {
@@ -38,9 +38,8 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
 
   async function openStudio(page, profile) {
     for (const step of OPEN_STUDIO[profile]) {
-      if (step === "model") await page.locator('strong:text-is("Model")').first().click();
-      else if (step === "draw") await page.locator('strong:text-is("Draw")').first().click();
-      else await page.click(step);
+      if (step.startsWith("#")) await page.click(step);
+      else await page.click(`[data-studio-tab="${step}"]`);
       await page.waitForTimeout(700);
     }
   }
@@ -215,13 +214,40 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("studio tabs switch surfaces and menus still reach moved controls", async () => {
+    const { page, context, errors } = await openPage();
+    const active = () => page.evaluate(() => window.ContinuumShell.activeTab());
+    assert.equal(await active(), "home");
+    for (const tab of ["model", "draw", "blueprint", "scan", "forge", "sketch", "model"]) {
+      await page.click(`[data-studio-tab="${tab}"]`);
+      await page.waitForTimeout(500);
+      assert.equal(await active(), tab, `tab ${tab} became active`);
+      const selected = await page.$$eval('.shellTab[aria-selected="true"]', nodes => nodes.map(node => node.dataset.studioTab));
+      assert.deepEqual(selected, [tab]);
+    }
+    // Old launchers are hidden from the rail but remain reachable from the menus.
+    assert.equal(await page.isVisible("#toolBlueprint"), false);
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Create")');
+    await page.locator('.continuumStudioMenuBar.main .csm-menu.open .csm-item', { hasText: /^Blueprint/ }).first().click();
+    await page.waitForTimeout(500);
+    assert.equal(await active(), "blueprint");
+    // The header keeps project, Sentra and the More menu; the old status strip is gone.
+    assert.equal(await page.isVisible(".creationFlow"), false);
+    assert.equal(await page.isVisible("#coreBadge"), true);
+    await page.click(".shellMore > button");
+    const items = await page.$$eval(".shellMenu [role=menuitem]", nodes => nodes.map(node => node.textContent));
+    assert.ok(items.includes("Projects…"), "More menu lists Projects");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");
     await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", {}); api.selectIds([o.id]); });
     const count = () => page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
     const before = await count();
-    await page.click("#toolDrawing");
+    await page.click('[data-studio-tab="draw"]');
     await page.waitForTimeout(400);
     await page.keyboard.press("Delete");
     await page.keyboard.press("Control+z");
@@ -273,7 +299,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");
     await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const a = api.addPrimitive("box", { position: [0, 10, 0], dimensions: [60, 20, 40] }); api.selectIds([a.id]); });
-    await page.click("#toolBlueprint");
+    await page.click('[data-studio-tab="blueprint"]');
     await page.selectOption("#blueprintScope", { index: 1 });
     await page.waitForTimeout(300);
     const box = await page.evaluate(() => {
@@ -593,7 +619,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
       return out;
     });
     assert.deepEqual(await smallText(), [], "home text under 10 px");
-    await page.locator('strong:text-is("Model")').first().click();
+    await page.click('[data-studio-tab="model"]');
     await page.waitForTimeout(700);
     assert.deepEqual(await smallText(), [], "3D text under 10 px");
     const layout = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inspector: document.querySelector(".workspace>.inspector").getBoundingClientRect().right, top: [...document.querySelectorAll(".topbar>.topStatus button")].filter(b => b.offsetParent).map(b => b.getBoundingClientRect().right) }));
@@ -603,7 +629,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     const panel = await page.$eval(".continuumStudioMenuBar.main .csm-menu.open > .csm-menuPanel", n => n.getBoundingClientRect().toJSON());
     assert.ok(panel.left >= 0 && panel.right <= 1143 && panel.height > 40, `Help menu on screen: ${JSON.stringify(panel)}`);
     await page.keyboard.press("Escape");
-    await page.click("#toolDrawing");
+    await page.click('[data-studio-tab="draw"]');
     await page.waitForTimeout(800);
     assert.deepEqual(await smallText(), [], "Drawing text under 10 px");
     await page.click("#drawingFit");

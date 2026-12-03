@@ -560,6 +560,7 @@ body{background:radial-gradient(circle at 20% -20%,rgba(98,217,187,.08),transpar
 <script src="/api/sentra/continuum/assets/rig-studio.js"></script>
 <script src="/api/sentra/continuum/assets/continuum-polish.js"></script>
 <script src="/api/sentra/continuum/assets/design-system.js"></script>
+<script src="/api/sentra/continuum/assets/shell.js"></script>
 </body>
 </html>`;
 }
