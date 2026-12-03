@@ -42,6 +42,8 @@
       out.push(K.evaluateObject(o, time, s));
     }
     if (autoKeyed) global.setTimeout(() => keyObjects(autoKeyed, { changedOnly: true, label: "Auto Key" }), 0);
+    // Rigs (driven keys, constraints, skeletons, IK, skin, blend shapes, clusters).
+    if (global.ContinuumRigKernel) { try { return global.ContinuumRigKernel.evaluateRig(working, out, K).scene; } catch (error) { console.warn("Rig evaluation failed:", error); } }
     return out;
   }
   function settle() { lastSig = new Map(scene().filter(K.hasAnimation).map(o => [o.id, sigOf(o)])); }
@@ -95,7 +97,14 @@
     if (!options.silent) notify(keys ? `${options.label || "Set Key"}: ${keys} key${keys === 1 ? "" : "s"} on ${objects} object${objects === 1 ? "" : "s"} at frame ${fmtT(time)}${activeLayer !== "base" ? ` (layer ${layerName(activeLayer)})` : ""}.` : `${options.label || "Set Key"}: nothing changed to key.`);
     return keys;
   }
-  const requireSel = () => { const rows = selected(); if (!rows.length) throw new Error("Select the objects to animate first."); return rows.map(o => o.id); };
+  // Selection plus the active character set's members (Maya character sets).
+  const requireSel = () => {
+    const s = settings(), set = (s.characterSets || []).find(c => c.name === s.activeCharacterSet);
+    const live = new Set(scene().map(o => o.id));
+    const ids = Array.from(new Set(selected().map(o => o.id).concat(set ? set.ids.filter(id => live.has(id)) : [])));
+    if (!ids.length) throw new Error("Select the objects to animate first.");
+    return ids;
+  };
   const layerName = id => settings().layers.find(l => l.id === id)?.name || id;
   const fmtT = t => Number.isInteger(t) ? String(t) : t.toFixed(2);
 
@@ -296,7 +305,7 @@
     w.focus({ preventScroll: true });
   }
 
-  const CH_COLORS = { tx: "#ff6b6b", ty: "#6ee07a", tz: "#6aa8ff", rx: "#ff9a9a", ry: "#9ff0a8", rz: "#9cc4ff", sx: "#ffb46b", sy: "#d6ef6b", sz: "#6bd8ef", fov: "#f0d28a", intensity: "#f0d28a" };
+  const CH_COLORS = new Proxy({ tx: "#ff6b6b", ty: "#6ee07a", tz: "#6aa8ff", rx: "#ff9a9a", ry: "#9ff0a8", rz: "#9cc4ff", sx: "#ffb46b", sy: "#d6ef6b", sz: "#6bd8ef", fov: "#f0d28a", intensity: "#f0d28a" }, { get: (t, k) => t[k] || "#d79cff" });
   function curves() {
     const out = [];
     for (const o of selected()) for (const [layer, chs] of Object.entries(o.anim?.layers || {})) for (const [ch, keys] of Object.entries(chs || {})) if (keys?.length) out.push({ object: o, layer, ch, keys, id: `${o.id}|${layer}|${ch}` });
@@ -332,7 +341,7 @@
     const cs = curves();
     if (editorTab === "graph") {
       let html = "", lastObj = null;
-      for (const c of cs) { if (c.object.id !== lastObj) { html += `<div class="animObj">${esc(c.object.name)}</div>`; lastObj = c.object.id; } html += `<label><input type="checkbox" data-curve="${esc(c.id)}" ${graph.hidden.has(c.id) ? "" : "checked"}><span style="color:${CH_COLORS[c.ch]}">${esc(K.CHANNELS[c.ch].label)}</span>${c.layer !== "base" ? ` <small>· ${esc(layerName(c.layer))}</small>` : ""}</label>`; }
+      for (const c of cs) { if (c.object.id !== lastObj) { html += `<div class="animObj">${esc(c.object.name)}</div>`; lastObj = c.object.id; } html += `<label><input type="checkbox" data-curve="${esc(c.id)}" ${graph.hidden.has(c.id) ? "" : "checked"}><span style="color:${CH_COLORS[c.ch]}">${esc(K.channelLabel(c.ch))}</span>${c.layer !== "base" ? ` <small>· ${esc(layerName(c.layer))}</small>` : ""}</label>`; }
       list.innerHTML = html || `<p class="animNote">Select an animated object. Set keys with S or the KEY button.</p>`;
       list.querySelectorAll("[data-curve]").forEach(box => box.addEventListener("change", () => { box.checked ? graph.hidden.delete(box.dataset.curve) : graph.hidden.add(box.dataset.curve); drawEditor(); }));
     } else {

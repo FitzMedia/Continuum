@@ -10,12 +10,12 @@ on, and what to build next. Menu counts come from the runtime menus
 
 Baseline before this work (v3.9.5): **678 menu commands, 343 implemented, 335
 planned (51%).** After v4.0.0: **693 commands, 410 implemented (59%).**
-Batches 7–9 (drawing layers, 3D scene tools, animation): **726 commands,
-507 implemented (70%).**
+Batches 7–10 (drawing layers, 3D scene tools, animation, rigging): **730
+commands, 534 implemented (73%).**
 
 | Studio | Before | After |
 | --- | --- | --- |
-| 3D Model | 53% | 76% |
+| 3D Model | 53% | 85% |
 | Drawing | 60% | 83% |
 | Sketch | 49% | 78% |
 | Blueprint | 23% | 43% |
@@ -58,7 +58,7 @@ Batches 7–9 (drawing layers, 3D scene tools, animation): **726 commands,
 | Outliner, attribute editor, node editor | Windows | ✅ Outliner + Attribute Editor (Batch 8); node editor ⬜ |
 | Keyframes (Set Key S, breakdowns, Key Selected, Shift+W/E/R), Time Slider, playback range, Auto Key, Graph Editor (auto/spline/linear/flat/stepped tangents), Dope Sheet, Euler filter, Bake Simulation, animation layers (override/additive, weight, mute), geometry cache, Playblast (WebM) | Maya Animation | ✅ Batch 9 |
 | Animated glTF (TRS samplers) and USD (.usda time samples) | Animation › Cache | ✅ Batch 9 (Alembic ⬜) |
-| Rigging, skinning, constraints | Rigging | ⬜ (large) |
+| Joints (Joint Tool, humanoid skeleton, Orient Joint), IK handles with pole vectors, Bind Skin with automatic weights, Paint / Mirror / Copy / Prune weights, blend shapes, clusters, parent/point/orient/aim/scale constraints, control curves, Set Driven Key, rig hierarchy, character sets | Maya Rigging | ✅ Batch 10 |
 | Particles, fluids, cloth, hair | FX / Bifrost | ⬜ (large) |
 | Production renderer, render layers, AOVs | Arnold / Rendering | ⬜ (large) |
 

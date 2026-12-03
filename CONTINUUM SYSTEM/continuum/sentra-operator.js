@@ -12,6 +12,7 @@ const crypto = require("crypto");
 const { Worker } = require("worker_threads");
 const { ensureDir, atomicWrite, nowIso, createId, assert, deepClone } = require("./utils");
 const AnimationKernel = require("./animation-kernel");
+const RigKernel = require("./rig-kernel");
 
 const OPERATOR_SCOPE = "sentra.continuum.operator.v1";
 const OPERATOR_PATH = "/api/sentra/continuum/operator";
@@ -24,7 +25,7 @@ const MAX_OBJECTS = 80;
 const MAX_PATTERN = 24;
 const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETRY_TIMEOUT_MS || 90000);
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
-const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline"]);
+const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain"]);
 const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
 const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
 const DEFORMS = Object.freeze(["shell", "taper", "twist", "bend", "subdivide", "smooth", "inflate"]);
@@ -445,6 +446,33 @@ function applyPlan(baseScene, plan) {
           AnimationKernel.setKeys(target, frame, { values, tangent });
           break;
         }
+        case "skeleton": {
+          // A humanoid joint hierarchy (with leg and arm IK) fitted to `fit`
+          // (an object id) or to the whole solid scene.
+          if ((op.kind || "humanoid") !== "humanoid") throw operatorError('skeleton kind must be "humanoid".', "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const fit = op.fit ? [byId(op.fit)] : scene.filter(o => o.primitive !== "rig" && o.visible !== false);
+          const bounds = op.fit || fit.length ? sceneBounds(fit) : null;
+          const prefix = safeId(op.id || "rig", "rig");
+          const joints = RigKernel.humanoidSkeleton(bounds || { min: [-35, 0, -10], max: [35, 170, 10] }, name => `${prefix}-${name}`);
+          for (const j of joints) addObject(Object.assign(j, { created_from: "sentra-operator" }));
+          const get = name => joints.find(j => j.name === name);
+          for (const side of ["Left", "Right"]) for (const [a, b, c, dir] of [[`${side}UpLeg`, `${side}Leg`, `${side}Foot`, 1], [`${side}Arm`, `${side}ForeArm`, `${side}Hand`, -1]]) {
+            const st = get(a), mid = get(b), en = get(c), L = Math.hypot(...mid.position.map((v, i) => v - st.position[i]));
+            addObject(Object.assign(sceneObject({ id: `${prefix}-${b}-ik`, name: `${b}_IK`, primitive: "rig", position: en.position.slice(), dimensions: [8, 8, 8] }), { rig: { kind: "ik", start: st.id, end: en.id, pole: [mid.position[0], mid.position[1], mid.position[2] + dir * L * 1.5] } }));
+          }
+          break;
+        }
+        case "constrain": {
+          const type = String(op.type || "");
+          if (!["parent", "point", "orient", "aim", "scale"].includes(type)) throw operatorError("type must be parent, point, orient, aim or scale.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const driven = byId(op.target);
+          const targets = (Array.isArray(op.targets) ? op.targets : []).map(id => byId(String(id)));
+          if (!targets.length) throw operatorError("constrain needs targets.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          if (targets.includes(driven)) throw operatorError("An object cannot constrain itself.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const c = { type, targets: targets.map(t => ({ id: t.id, weight: 1 })), offset: op.maintain_offset === false ? {} : RigKernel.constraintOffset(type, driven, targets) };
+          driven.constraints = (driven.constraints || []).filter(x => x.type !== type).concat([c]);
+          break;
+        }
         case "timeline": {
           const settings = AnimationKernel.settingsOf(scene);
           const start = op.start == null ? settings.start : Math.round(num(op.start, "start"));
@@ -539,6 +567,8 @@ const OP_REFERENCE = Object.freeze({
   check: { op: "check" },
   camera: { op: "camera", id: "hero", at: [160, 120, 160], target_point: [0, 10, 0], fov: 40 },
   timeline: { op: "timeline", start: 1, end: 48, fps: 24 },
+  skeleton: { op: "skeleton", id: "bot", kind: "humanoid", fit: "body" },
+  constrain: { op: "constrain", type: "aim", target: "hero", targets: ["base"] },
   key: { op: "key", target: "base", frame: 24, at: [0, 30, 0], rotate: [0, 180, 0], tangent: "auto" },
   light: { op: "light", id: "key", type: "spot", at: [90, 160, 70], target_point: [0, 0, 0], color: "#fff2dd", intensity: 1.2, cone: 50 }
 });

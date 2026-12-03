@@ -1076,9 +1076,10 @@
         if (!creator.visible) continue;
         if (creator.primitive === "rig") {
           // Cameras and lights: a small pickable marker; the gizmo is drawn as lines.
-          const rigColor = creator.rig?.kind === "light" ? [...(creator.rig.color || [1, 0.85, 0.4]).slice(0, 3), 0.55] : [0.38, 0.86, 0.75, 0.55];
-          addObject({ objectId:creator.id, semanticId:"creator."+creator.id, label:creator.name, mesh:creator.rig?.kind === "light" ? this.meshes.sphere : this.meshes.box,
-            position:creator.position.slice(), rotation:[0,0,0], dimensions:[6,6,6], model:compose(creator.position,[0,0,0],[6,6,6]), color:rigColor, alpha:0.55,
+          const rigColor = creator.rig?.kind === "joint" ? [0.9,0.6,0.95,0.6] : creator.rig?.kind === "control" ? [0.35,0.75,1,0.35] : creator.rig?.kind === "ik" ? [0.95,0.45,0.45,0.6] : creator.rig?.kind === "light" ? [...(creator.rig.color || [1, 0.85, 0.4]).slice(0, 3), 0.55] : [0.38, 0.86, 0.75, 0.55];
+          const markerSize = ["joint","control","ik","cluster"].includes(creator.rig?.kind) ? 3.5 : 6;
+          addObject({ objectId:creator.id, semanticId:"creator."+creator.id, label:creator.name, mesh:["light","joint"].includes(creator.rig?.kind) ? this.meshes.sphere : this.meshes.box,
+            position:creator.position.slice(), rotation:[0,0,0], dimensions:[markerSize,markerSize,markerSize], model:compose(creator.position,[0,0,0],[markerSize,markerSize,markerSize]), color:rigColor, alpha:0.55,
             anchor:creator.position.slice(), creatorObject:creator, locked:creator.locked, rigObject:true, material:{metalness:0,roughness:0.6,emission:0.4},
             cpuMesh:creator.rig?.kind === "light" ? this.meshData.sphere : this.meshData.box });
           continue;
@@ -1425,6 +1426,7 @@
       for(const item of this.creatorScene||[]){
         if(item.primitive!=="rig"||item.visible===false)continue;
         const rig=item.rig||{},target=rig.target||[0,0,0],selected=this.selectedCreatorIds.has(item.id);
+        if(["joint","ik","control","cluster"].includes(rig.kind)){this.drawRigControlGizmo(item,selected);continue;}
         const key=JSON.stringify([item.position,target,rig.kind,rig.type,rig.fov,rig.cone]);
         const mesh=this.cachedLines(key,()=>{
           const p=item.position,d=normalize(sub(target,p)),up=Math.abs(d[1])>0.95?[1,0,0]:[0,1,0],r=normalize(cross(d,up)),u=normalize(cross(r,d)),out=[];
@@ -1437,6 +1439,37 @@
         });
         this.drawLineMesh(mesh,mat4Identity(),selected?[0.98,0.78,0.35,1]:rig.kind==="camera"?[0.38,0.86,0.75,0.9]:[1,0.85,0.4,0.9],1);
       }
+    }
+    // Joints (bones to parents), IK handles (goal + chain line), control
+    // curves (oriented circles/squares), and cluster handles.
+    drawRigControlGizmo(item,selected) {
+      const rig=item.rig,p=item.position,R=rig._worldR||null,out=[];
+      const seg=(a,b)=>out.push(a[0],a[1],a[2],b[0],b[1],b[2]);
+      const rot=v=>{if(!R){const r=item.rotation||[0,0,0];const m=compose([0,0,0],r.map(x=>x*Math.PI/180),[1,1,1]);return [m[0]*v[0]+m[4]*v[1]+m[8]*v[2],m[1]*v[0]+m[5]*v[1]+m[9]*v[2],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]];}return [R[0]*v[0]+R[1]*v[1]+R[2]*v[2],R[3]*v[0]+R[4]*v[1]+R[5]*v[2],R[6]*v[0]+R[7]*v[1]+R[8]*v[2]];};
+      let color=selected?[0.98,0.78,0.35,1]:[0.95,0.72,0.3,0.95];
+      if(rig.kind==="joint"){
+        const r=Math.max(1.2,(this.modelRadius||40)*0.012);
+        for(const [a,b] of [[[r,0,0],[0,r,0]],[[0,r,0],[-r,0,0]],[[-r,0,0],[0,-r,0]],[[0,-r,0],[r,0,0]],[[r,0,0],[0,0,r]],[[0,0,r],[-r,0,0]],[[-r,0,0],[0,0,-r]],[[0,0,-r],[r,0,0]],[[0,r,0],[0,0,r]],[[0,0,r],[0,-r,0]],[[0,-r,0],[0,0,-r]],[[0,0,-r],[0,r,0]]])seg([p[0]+a[0],p[1]+a[1],p[2]+a[2]],[p[0]+b[0],p[1]+b[1],p[2]+b[2]]);
+        const q=rig._parentP;if(q){const d=sub(p,q),L=Math.hypot(...d);if(L>1e-6){const n=normalize(d),u=normalize(Math.abs(n[1])<0.9?cross(n,[0,1,0]):cross(n,[1,0,0])),v=cross(n,u),w=Math.min(L*0.12,r*1.4),m=[q[0]+n[0]*L*0.2,q[1]+n[1]*L*0.2,q[2]+n[2]*L*0.2];const ring=[add(m,scale(u,w)),add(m,scale(v,w)),add(m,scale(u,-w)),add(m,scale(v,-w))];for(let i=0;i<4;i++){seg(q,ring[i]);seg(ring[i],p);seg(ring[i],ring[(i+1)%4]);}}}
+        if(!selected)color=[0.9,0.6,0.95,0.95];
+      } else if(rig.kind==="ik"){
+        const r=Math.max(2,(this.modelRadius||40)*0.02);seg([p[0]-r,p[1],p[2]],[p[0]+r,p[1],p[2]]);seg([p[0],p[1]-r,p[2]],[p[0],p[1]+r,p[2]]);seg([p[0],p[1],p[2]-r],[p[0],p[1],p[2]+r]);
+        const start=(this.creatorScene||[]).find(o=>o.id===rig.start);if(start)seg(start.position,p);
+        if(rig.pole){seg(p,rig.pole);const q=rig.pole;seg([q[0]-r/2,q[1],q[2]],[q[0]+r/2,q[1],q[2]]);seg([q[0],q[1]-r/2,q[2]],[q[0],q[1]+r/2,q[2]]);}
+        if(!selected)color=[0.95,0.45,0.45,0.95];
+      } else if(rig.kind==="control"){
+        const radius=Number(rig.radius)||12,shape=rig.shape||"circle",pts=[];
+        if(shape==="square")for(const [x,z] of [[1,1],[1,-1],[-1,-1],[-1,1]])pts.push(rot([x*radius,0,z*radius]));
+        else if(shape==="arrow")for(const [x,z] of [[0,1.2],[0.7,0.3],[0.3,0.3],[0.3,-1],[-0.3,-1],[-0.3,0.3],[-0.7,0.3]])pts.push(rot([x*radius,0,z*radius]));
+        else for(let i=0;i<32;i++){const a=i/32*Math.PI*2;pts.push(rot([Math.cos(a)*radius,0,Math.sin(a)*radius]));}
+        for(let i=0;i<pts.length;i++)seg(add(p,pts[i]),add(p,pts[(i+1)%pts.length]));
+        if(!selected)color=[0.35,0.75,1,0.95];
+      } else {
+        const r=Math.max(2,(this.modelRadius||40)*0.018);for(const [a,b] of [[[-r,-r,-r],[r,-r,-r]],[[r,-r,-r],[r,r,-r]],[[r,r,-r],[-r,r,-r]],[[-r,r,-r],[-r,-r,-r]],[[-r,-r,r],[r,-r,r]],[[r,-r,r],[r,r,r]],[[r,r,r],[-r,r,r]],[[-r,r,r],[-r,-r,r]],[[-r,-r,-r],[-r,-r,r]],[[r,-r,-r],[r,-r,r]],[[r,r,-r],[r,r,r]],[[-r,r,-r],[-r,r,r]]])seg(add(p,rot(a)),add(p,rot(b)));
+        if(!selected)color=[0.6,0.95,0.55,0.95];
+      }
+      const mesh=this.cachedLines("rigc:"+JSON.stringify([item.id,p,rig._parentP,R,item.rotation,rig.radius,rig.shape,rig.pole,this.modelRadius|0]),()=>out);
+      this.drawLineMesh(mesh,mat4Identity(),color,1);
     }
     drawFaceNormals() {
       const targets=this.objects.filter(o=>o.creatorObject&&!o.rigObject&&o.mesh?.source&&(this.selectedCreatorIds.size?this.selectedCreatorIds.has(o.creatorObject.id):true));

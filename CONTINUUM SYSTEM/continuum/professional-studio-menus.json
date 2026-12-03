@@ -1227,7 +1227,11 @@
               },
               {
                 "label": "Blend Shape",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"blend-shape\"]"
+                }
               }
             ]
           },
@@ -1431,23 +1435,51 @@
             "items": [
               {
                 "label": "Create Joints",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"joint-tool\"]"
+                }
               },
               {
                 "label": "Joint Tool",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"joint-tool\"]"
+                }
               },
               {
-                "label": "IK Handles",
-                "status": "planned"
+                "label": "IK Handle",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"ik-handle\"]"
+                }
               },
               {
-                "label": "HumanIK / Humanoid Rig",
-                "status": "planned"
+                "label": "Humanoid Skeleton (with IK)",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"humanoid\"]"
+                }
               },
               {
                 "label": "Orient Joint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"orient-joint\"]"
+                }
+              },
+              {
+                "label": "Rig Panel…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"rig-panel\"]"
+                }
               }
             ]
           },
@@ -1456,23 +1488,51 @@
             "items": [
               {
                 "label": "Bind Skin",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"bind-skin\"]"
+                }
+              },
+              {
+                "label": "Unbind Skin",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"unbind-skin\"]"
+                }
               },
               {
                 "label": "Paint Skin Weights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"paint-weights\"]"
+                }
               },
               {
                 "label": "Mirror Skin Weights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"mirror-weights\"]"
+                }
               },
               {
                 "label": "Copy Skin Weights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"copy-weights\"]"
+                }
               },
               {
                 "label": "Prune Weights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"prune-weights\"]"
+                }
               }
             ]
           },
@@ -1505,11 +1565,27 @@
               },
               {
                 "label": "Blend Shape",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"blend-shape\"]"
+                }
+              },
+              {
+                "label": "Blend Shape Weights…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"blend-shape-panel\"]"
+                }
               },
               {
                 "label": "Cluster",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"cluster\"]"
+                }
               }
             ]
           },
@@ -1518,23 +1594,51 @@
             "items": [
               {
                 "label": "Parent Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-parent\"]"
+                }
               },
               {
                 "label": "Point Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-point\"]"
+                }
               },
               {
                 "label": "Orient Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-orient\"]"
+                }
               },
               {
                 "label": "Aim Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-aim\"]"
+                }
               },
               {
                 "label": "Scale Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-scale\"]"
+                }
+              },
+              {
+                "label": "Remove Constraints",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"remove-constraints\"]"
+                }
               }
             ]
           },
@@ -1543,19 +1647,35 @@
             "items": [
               {
                 "label": "Control Curves",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"control-curves\"]"
+                }
               },
               {
                 "label": "Set Driven Key",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"set-driven-key\"]"
+                }
               },
               {
                 "label": "Rig Hierarchy",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"rig-hierarchy\"]"
+                }
               },
               {
                 "label": "Character Sets",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"character-panel\"]"
+                }
               }
             ]
           },
@@ -1872,7 +1992,11 @@
               },
               {
                 "label": "Blend Shape Animation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"blend-shape-panel\"]"
+                }
               }
             ]
           },

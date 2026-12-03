@@ -513,6 +513,67 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Rigging: joint tool, humanoid + IK, bind skin deforms, paint weights, constraints", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Rigging");
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+    const count = kind => page.evaluate(k => window.ContinuumCreatorAPI.scene().filter(o => o.rig?.kind === k).length, kind);
+
+    // Joint Tool: three clicks make a three-joint chain.
+    await page.evaluate(() => window.ContinuumCreatorAPI.selectIds([]));
+    await runMenu("Joint Tool");
+    const box = await page.$eval("#designCanvas", n => n.getBoundingClientRect().toJSON());
+    for (const dx of [-120, 0, 120]) await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2);
+    await page.keyboard.press("Enter");
+    const chain = await page.evaluate(() => window.ContinuumCreatorAPI.scene().filter(o => o.rig?.kind === "joint").map(j => ({ id: j.id, parent: j.rig.parent })));
+    assert.equal(chain.length, 3);
+    assert.equal(chain[1].parent, chain[0].id);
+    assert.equal(chain[2].parent, chain[1].id);
+
+    // Humanoid fitted to a tall mesh, bound with automatic weights.
+    const mesh = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", { position: [200, 85, 0], dimensions: [50, 170, 24] }); api.selectIds([o.id]); window.ContinuumSceneTools.run("freeze-transforms"); api.selectIds([o.id]); return o.id; });
+    await runMenu("Humanoid Skeleton (with IK)");
+    assert.equal(await count("joint"), 27);
+    assert.equal(await count("ik"), 4);
+    await page.evaluate(id => { const api = window.ContinuumCreatorAPI; const hips = api.scene().find(o => o.name === "Hips"); api.selectIds([id, hips.id]); }, mesh);
+    await runMenu("Bind Skin");
+    assert.ok(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).skin?.joints.length === 24, mesh));
+    const shown = () => page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).mesh.positions.slice(), mesh);
+    const before = await shown();
+    await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const ik = api.scene().find(o => o.name === "LeftLeg_IK"); api.replaceObject(ik.id, { ...ik, position: [ik.position[0], ik.position[1] + 40, ik.position[2] + 30] }); });
+    const after = await shown();
+    assert.ok(after.some((v, i) => Math.abs(v - before[i]) > 0.01), "moving the leg IK deforms the skinned mesh");
+
+    // Paint: a full-strength stroke on one vertex for the Hips influence.
+    await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), mesh);
+    await runMenu("Paint Skin Weights");
+    const painted = await page.evaluate(id => {
+      const RS = window.ContinuumRigStudio, api = window.ContinuumCreatorAPI, v = api.viewport(), o = api.objectById(id);
+      RS.setPaint({ joint: 0, mode: "replace", value: 1, radius: 30 });
+      const shownObj = v.creatorScene.find(x => x.id === id), world = window.ContinuumRigKernel.worldVertices(shownObj), m = v.viewProj, r = v.canvas.getBoundingClientRect();
+      const p = world[0], x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      const before = window.ContinuumRigKernel.weightOf(o.skin.weights[0], 0);
+      RS.stroke(r.left + (x / w * 0.5 + 0.5) * r.width, r.top + (1 - (y / w * 0.5 + 0.5)) * r.height);
+      return [before, window.ContinuumRigKernel.weightOf(api.objectById(id).skin.weights[0], 0)];
+    }, mesh);
+    assert.ok(painted[1] > 0.99 && painted[1] > painted[0], `painted weight ${painted}`);
+    await page.keyboard.press("Escape");
+
+    // Point constraint from the menu: target first, driven last.
+    const ids = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const a = api.addPrimitive("sphere", { position: [-80, 20, 0], dimensions: [10, 10, 10] }); const b = api.addPrimitive("box", { position: [-40, 20, 0], dimensions: [6, 6, 6] }); api.selectIds([a.id, b.id]); return [a.id, b.id]; });
+    await runMenu("Point Constraint");
+    await page.evaluate(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), position: [-80, 60, 0] }); }, ids[0]);
+    const followed = await page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).position, ids[1]);
+    assert.deepEqual(followed.map(v => Math.round(v)), [-40, 60, 0], "constrained box keeps its offset and follows");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

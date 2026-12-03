@@ -28,17 +28,24 @@
       const kind = object.rig?.kind;
       if (kind === "camera") return ["tx", "ty", "tz", "fov"];
       if (kind === "light") return ["tx", "ty", "tz", "intensity"];
+      if (kind === "joint" || kind === "control") return TRANSFORM.slice(0, 6);
+      if (kind === "ik") return ["tx", "ty", "tz"];
+      if (kind === "cluster") return TRANSFORM.slice();
       return [];
     }
-    return TRANSFORM.slice();
+    const shapes = (object?.blendShape?.targets || []).map(t => "bs:" + t.name);
+    return TRANSFORM.concat(shapes);
   }
+  const channelLabel = ch => ch.startsWith("bs:") ? `Blend ${ch.slice(3)}` : CHANNELS[ch]?.label || ch;
 
   function getValue(object, ch) {
+    if (ch.startsWith("bs:")) { const v = object?.blendShape?.weights?.[ch.slice(3)]; return Number.isFinite(Number(v)) ? Number(v) : 0; }
     const [a, b] = CHANNELS[ch].path;
     const v = object?.[a]?.[b];
     return Number.isFinite(Number(v)) ? Number(v) : (ch === "fov" ? 45 : ch === "intensity" ? 1 : 0);
   }
   function setValue(object, ch, value) {
+    if (ch.startsWith("bs:")) { object.blendShape = Object.assign({}, object.blendShape, { weights: Object.assign({}, object.blendShape?.weights, { [ch.slice(3)]: Math.max(-1, Math.min(2, Number(value) || 0)) }) }); return; }
     const def = CHANNELS[ch], [a, b] = def.path;
     let v = Number(value);
     if (def.min != null) v = Math.max(def.min, v);
@@ -137,6 +144,7 @@
     if (!hasAnimation(object)) return object;
     const out = Object.assign({}, object, { position: (object.position || [0, 0, 0]).slice(), rotation: (object.rotation || [0, 0, 0]).slice(), dimensions: (object.dimensions || [1, 1, 1]).slice() });
     if (object.rig) out.rig = Object.assign({}, object.rig);
+    if (object.blendShape) out.blendShape = Object.assign({}, object.blendShape, { weights: Object.assign({}, object.blendShape.weights) });
     const cached = cachedValues(object.anim.cache, t);
     for (const ch of channelsFor(object)) setValue(out, ch, cached && ch in cached ? cached[ch] : channelValue(object, ch, t, settings));
     return out;
@@ -323,7 +331,7 @@
     return lines.join("\n");
   }
 
-  const API = { CHANNELS, TRANSFORM, TANGENTS, SETTINGS_ID, DEFAULT_SETTINGS, channelsFor, getValue, setValue, evalCurve, slopes, settingsOf, settingsObject, isSettings, hasAnimation, channelValue, evaluateObject, evaluateScene, setKeys, deleteKeys, moveKeys, setTangents, keyTimes, nextKey, prevKey, eulerFilter, bake, createCache, quatFromEuler, usdFromScene, ensureAnim };
+  const API = { channelLabel, CHANNELS, TRANSFORM, TANGENTS, SETTINGS_ID, DEFAULT_SETTINGS, channelsFor, getValue, setValue, evalCurve, slopes, settingsOf, settingsObject, isSettings, hasAnimation, channelValue, evaluateObject, evaluateScene, setKeys, deleteKeys, moveKeys, setTangents, keyTimes, nextKey, prevKey, eulerFilter, bake, createCache, quatFromEuler, usdFromScene, ensureAnim };
   global.ContinuumAnimationKernel = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

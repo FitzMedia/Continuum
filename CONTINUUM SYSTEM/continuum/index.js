@@ -57,6 +57,8 @@ const BROWSER_ASSETS = new Set([
   "scene-tools.js",
   "animation-kernel.js",
   "animation-studio.js",
+  "rig-kernel.js",
+  "rig-studio.js",
   "continuum-polish.js",
 ]);
 
