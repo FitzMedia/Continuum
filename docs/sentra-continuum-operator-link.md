@@ -64,7 +64,19 @@ Sentra's model doesn't write geometry. It writes a short JSON plan in a fixed vo
 }
 ```
 
-Phase 1 vocabulary: `add`, `cut`, `hole`, `move`, `resize`, `rotate`, `remove`, `pattern` (linear and circular), `mirror`, `printer`, `check`. Y is up, so a plate lying flat is `[width, thickness, depth]`. Rendering is not in Phase 1: Continuum renders in the browser, so Sentra gets measured facts instead (size, volume, sealed or not, printer fit). Server-side snapshots come with Phase 2. Fillets, shells and text come later, each only once the engine supports it natively.
+Phase 1 vocabulary: `add`, `cut`, `hole`, `move`, `resize`, `rotate`, `remove`, `pattern` (linear and circular), `mirror`, `printer`, `check`.
+
+v4.0 additions (Batch 6):
+
+| Op | What it does | Example |
+|---|---|---|
+| `extrude` | Sketch profile → solid, added or cut. Profiles: `rect`, `circle`, `ellipse`, `polygon` (sides, across corners or flats), `slot`, `sketch` (freeform points). Planes: `xz` (top-down, up +Y), `xy` (front, +Z), `yz` (side, +X). Extrusions that start on a solid sink 0.02–0.2 mm into it, like Fusion's Join, so unions seal. | `{ "op": "extrude", "id": "boss", "profile": { "kind": "polygon", "sides": 6, "diameter": 18 }, "plane": "xz", "at": [0, 4, 0], "depth": 10 }` |
+| `boolean` | Union, subtract, or intersect 2–8 objects into one mesh; the targets are consumed. | `{ "op": "boolean", "mode": "intersect", "targets": ["dome", "cap"], "id": "lens" }` |
+| `deform` | `shell`, `taper`, `twist`, `bend`, `subdivide`, `smooth`, `inflate` on a solid. | `{ "op": "deform", "target": "base", "kind": "shell", "thickness": 2 }` |
+| `material` | Color (#rrggbb), metalness, roughness. Carried into glTF export. | `{ "op": "material", "target": "base", "color": "#3a7bd5" }` |
+| `group` | Group objects for the owner's outliner. | `{ "op": "group", "id": "lid", "targets": ["base", "boss"] }` |
+
+`capabilities` now also returns `op_reference` (a worked example of every op), `profiles`, `planes`, `deforms`, and `tool_catalog`: every implemented owner-side studio tool, so Sentra can advise on tools she cannot run (Curves, glTF export, Blueprint dimensions…). Exports, approvals, and interactive studio tools stay owner-only. Y is up, so a plate lying flat is `[width, thickness, depth]`. Rendering is not in Phase 1: Continuum renders in the browser, so Sentra gets measured facts instead (size, volume, sealed or not, printer fit). Server-side snapshots come with Phase 2. Fillets, shells and text come later, each only once the engine supports it natively.
 
 Budgets, because the BSP core is slow on heavy parts (64 holes took 49 s): at most 40 ops per plan, a triangle ceiling, and a per-job time limit. Heavy jobs run in a queue and report progress instead of blocking the server.
 

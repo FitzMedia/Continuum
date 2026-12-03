@@ -23,6 +23,105 @@ const MAX_OBJECTS = 80;
 const MAX_PATTERN = 24;
 const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETRY_TIMEOUT_MS || 90000);
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
+const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check"]);
+const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
+const DEFORMS = Object.freeze(["shell", "taper", "twist", "bend", "subdivide", "smooth", "inflate"]);
+const MAX_TRIANGLES = 400000;
+// Plane → [normal, u axis, flip v] so profile [x, y] maps to readable world axes:
+// xz (top-down, extrude up +Y): x → +X, y → +Z; xy (front, extrude +Z): x → +X, y → +Y;
+// yz (side, extrude +X): x → +Z, y → +Y.
+const PLANES = Object.freeze({ xz: [[0, 1, 0], [1, 0, 0], true], xy: [[0, 0, 1], [1, 0, 0], false], yz: [[1, 0, 0], [0, 0, 1], true] });
+
+let engines = null;
+function geometryEngines() {
+  if (!engines) {
+    const CSG = require("./csg-engine");
+    const SketchKernel = require("./sketch-kernel");
+    const SketchOps = require("./sketch-ops");
+    const Studio3D = require("./studio3d-tools");
+    engines = { CSG, SketchKernel, SketchOps, Studio3D };
+  }
+  return engines;
+}
+
+function hexColor(value, label) {
+  const text = String(value || "");
+  if (!/^#[0-9a-fA-F]{6}$/.test(text)) throw operatorError(`${label} must be a #rrggbb color.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+  return [1, 3, 5].map(i => parseInt(text.slice(i, i + 2), 16) / 255).concat(1);
+}
+
+// Sketch entities for an extrude profile, in profile coordinates (mm).
+function profileEntities(profile) {
+  const { SketchKernel: K, SketchOps } = geometryEngines();
+  const kind = String(profile?.kind || "");
+  if (!PROFILE_KINDS.includes(kind)) throw operatorError(`profile.kind must be one of ${PROFILE_KINDS.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+  const pos = (v, label, max = 2000) => { const n = num(v, label); if (!(n > 0) || n > max) throw operatorError(`${label} must be between 0 and ${max} mm.`, "CONTINUUM_OPERATOR_PLAN_INVALID"); return n; };
+  if (kind === "rect") {
+    const w = pos(profile.width, "profile.width") / 2, h = pos(profile.height, "profile.height") / 2;
+    const pts = [[-w, -h], [w, -h], [w, h], [-w, h]];
+    return pts.map((p, i) => K.normalizeEntity({ type: "line", p1: p, p2: pts[(i + 1) % 4] }));
+  }
+  if (kind === "circle") return [K.normalizeEntity({ type: "circle", c: [0, 0], r: pos(profile.diameter, "profile.diameter") / 2 })];
+  if (kind === "ellipse") return [K.normalizeEntity({ type: "ellipse", c: [0, 0], rx: pos(profile.width, "profile.width") / 2, ry: pos(profile.height, "profile.height") / 2 })];
+  if (kind === "polygon") {
+    const sides = Math.round(num(profile.sides, "profile.sides"));
+    if (sides < 3 || sides > 64) throw operatorError("profile.sides must be 3–64.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+    const mode = profile.fit === "across_flats" ? "circumscribed" : "inscribed";
+    return SketchOps.polygon({ center: [0, 0], radius: pos(profile.diameter, "profile.diameter") / 2, sides, mode, rotationDegrees: num(profile.rotate ?? 90, "profile.rotate") }).entities;
+  }
+  if (kind === "slot") {
+    const length = pos(profile.length, "profile.length"), width = pos(profile.width, "profile.width");
+    if (width >= length) throw operatorError("A slot's width must be smaller than its overall length.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+    const half = (length - width) / 2;
+    return SketchOps.slot({ p1: [-half, 0], p2: [half, 0], width }).entities;
+  }
+  // Freeform sketch: closed outline of points and optional arcs as [x, y] or {arc: [mid, end]}.
+  const points = profile.points;
+  if (!Array.isArray(points) || points.length < 3 || points.length > 200) throw operatorError("profile.points must list 3–200 [x, y] points.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+  const xy = points.map((p, i) => { if (!Array.isArray(p) || p.length !== 2) throw operatorError(`profile.points[${i}] must be [x, y].`, "CONTINUUM_OPERATOR_PLAN_INVALID"); return [num(p[0], `profile.points[${i}][0]`), num(p[1], `profile.points[${i}][1]`)]; });
+  return xy.map((p, i) => K.normalizeEntity({ type: "line", p1: p, p2: xy[(i + 1) % xy.length] }));
+}
+
+// Overlap (mm) used when an added extrusion starts on an existing solid. A flush
+// face shared by a rescaled mesh and its base is not bit-exactly coplanar, and
+// BSP unions then leave open edges; sinking the start slightly into the base
+// (as Fusion's Join does) makes the union sealed. Freestanding extrusions keep
+// their exact size.
+function joinOverlap(depth) { return Math.min(0.2, Math.max(0.02, depth * 0.01)); }
+
+function startsOnSolid(scene, point, normal, overlap) {
+  const probe = point.map((v, i) => v - normal[i] * overlap * 0.5);
+  return scene.some(item => {
+    if (item.visible === false || item.operation === "subtract") return false;
+    const half = (item.rotation || []).some(v => Number(v) % 360 !== 0) ? item.dimensions.map(() => Math.hypot(...item.dimensions) / 2) : item.dimensions.map(v => v / 2);
+    return [0, 1, 2].every(a => Math.abs(probe[a] - item.position[a]) <= half[a] + 1e-6);
+  });
+}
+
+function extrudeObject(op, scene = []) {
+  const { CSG, SketchKernel: K } = geometryEngines();
+  const plane = String(op.plane || "xz");
+  if (!PLANES[plane]) throw operatorError("plane must be xz, xy or yz.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+  const [normal, uAxis, flipV] = PLANES[plane];
+  const depth = num(op.depth, "depth");
+  if (!(depth > 0) || depth > 2000) throw operatorError("depth must be between 0 and 2000 mm.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+  let entities = profileEntities(op.profile);
+  if (flipV) entities = entities.map(e => { const m = JSON.parse(JSON.stringify(e)); const f = p => [p[0], -p[1]]; for (const k of ["p1", "p2", "pm", "c", "p"]) if (m[k]) m[k] = f(m[k]); if (m.points) m.points = m.points.map(f); if (m.type === "ellipse") m.angle = -m.angle; return K.normalizeEntity(m); });
+  const at = vec3(op.at, "at", [0, 0, 0]);
+  const overlap = op.operation !== "cut" && startsOnSolid(scene, at, normal, joinOverlap(depth)) ? joinOverlap(depth) : 0;
+  const start = at.map((v, i) => v - normal[i] * overlap);
+  let geometry;
+  try {
+    geometry = CSG.entitySketchGeometry(null, { sketch: { entities }, operation: "new_body", depth: depth + overlap, normal, uAxis, center: start });
+  } catch (error) {
+    throw operatorError(`The profile could not be extruded: ${error.message}`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+  }
+  return { geometry, plane };
+}
+
+function meshObject(id, name, geometry, extra = {}) {
+  return Object.assign(sceneObject({ id, name, primitive: "mesh", position: geometry.position, rotation: geometry.rotation || [0, 0, 0], dimensions: geometry.dimensions, operation: extra.operation || "add", feature: extra.feature || null }), { mesh: geometry.mesh, mesh_hash: geometry.mesh_hash || "" });
+}
 
 const READ_OPERATIONS = Object.freeze(["capabilities", "list_projects", "read_project", "list_drafts"]);
 const DRAFT_OPERATIONS = Object.freeze(["create_draft", "apply_plan", "validate", "abandon_draft"]);
@@ -187,6 +286,60 @@ function applyPlan(baseScene, plan) {
           }));
           break;
         }
+        case "extrude": {
+          const { geometry, plane } = extrudeObject(op, scene);
+          const cut = op.operation === "cut";
+          addObject(meshObject(safeId(op.id, "extrude"), op.name || `${String(op.profile?.kind)} extrusion`, geometry, { operation: cut ? "subtract" : "add", feature: { kind: "extrude", profile: op.profile.kind, plane, depth_mm: num(op.depth, "depth") } }));
+          break;
+        }
+        case "boolean": {
+          const { CSG } = geometryEngines();
+          const mode = { union: "union", subtract: "subtract", intersect: "intersect" }[op.mode];
+          if (!mode) throw operatorError("mode must be union, subtract or intersect.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const targets = Array.isArray(op.targets) ? op.targets.map(String) : [];
+          if (targets.length < 2 || targets.length > 8) throw operatorError("targets must list 2–8 object ids (the first is kept, the rest act on it).", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const objects = targets.map(byId).map(o => Object.assign({}, o, { operation: "add" }));
+          const geometry = CSG.combineObjects(objects, mode);
+          if (geometry.triangle_count > MAX_TRIANGLES) throw operatorError("The boolean result is too detailed for an operator draft.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          for (const id of targets) scene.splice(scene.indexOf(byId(id)), 1);
+          addObject(meshObject(safeId(op.id || `${targets[0]}-${mode}`, "boolean"), op.name || `${targets[0]} ${mode}`, geometry, { feature: { kind: "boolean", mode, sources: targets } }));
+          break;
+        }
+        case "deform": {
+          const { CSG, Studio3D } = geometryEngines();
+          const kind = String(op.kind || "");
+          if (!DEFORMS.includes(kind)) throw operatorError(`kind must be one of ${DEFORMS.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const target = byId(op.target);
+          if (target.operation === "subtract") throw operatorError("Deform a solid, not a cut.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const axis = ["x", "y", "z"].includes(op.axis) ? op.axis : "y";
+          const params = { axis };
+          if (kind === "shell") params.thickness = num(op.thickness ?? 2, "thickness");
+          if (kind === "taper") params.amount = Math.max(-0.95, Math.min(0.95, num(op.amount ?? 0.3, "amount")));
+          if (kind === "twist" || kind === "bend") params.degrees = Math.max(-720, Math.min(720, num(op.degrees ?? 30, "degrees")));
+          if (kind === "subdivide") params.levels = Math.max(1, Math.min(3, Math.round(num(op.levels ?? 1, "levels"))));
+          if (kind === "smooth") { params.strength = Math.max(0, Math.min(1, num(op.strength ?? 0.5, "strength"))); params.iterations = Math.max(1, Math.min(10, Math.round(num(op.iterations ?? 2, "iterations")))); }
+          if (kind === "inflate") params.amount = Math.max(-0.5, Math.min(0.5, num(op.amount ?? 0.05, "amount")));
+          const next = Studio3D.modifyObject(target, kind, params, CSG);
+          if ((next.mesh?.indices?.length || 0) / 3 > MAX_TRIANGLES) throw operatorError("That deform makes the part too detailed for an operator draft.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          Object.assign(target, next, { id: target.id, name: target.name, operation: target.operation, created_from: "sentra-operator" });
+          break;
+        }
+        case "material": {
+          const target = byId(op.target);
+          if (op.color != null) target.color = hexColor(op.color, "color");
+          const clamp01 = (v, label) => Math.max(0, Math.min(1, num(v, label)));
+          target.material = Object.assign({ model: "continuum-standard", metalness: 0, roughness: 0.45, emission: 0 }, target.material || {});
+          if (op.metalness != null) target.material.metalness = clamp01(op.metalness, "metalness");
+          if (op.roughness != null) target.material.roughness = clamp01(op.roughness, "roughness");
+          break;
+        }
+        case "group": {
+          const targets = Array.isArray(op.targets) ? op.targets.map(String) : [];
+          if (targets.length < 2) throw operatorError("group needs at least two targets.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const groupId = safeId(op.id, "group");
+          for (const id of targets) byId(id).group_id = groupId;
+          break;
+        }
         case "move": {
           const target = byId(op.target);
           if (op.to != null) target.position = vec3(op.to, "to");
@@ -250,7 +403,7 @@ function applyPlan(baseScene, plan) {
         case "check":
           break;
         default:
-          throw operatorError(`Unknown op "${op.op}". Allowed: add, cut, hole, move, resize, rotate, remove, pattern, mirror, printer, check.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+          throw operatorError(`Unknown op "${op.op}". Allowed: ${PLAN_OPS.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
       }
       log.push({ index, op: op.op, ok: true });
     } catch (error) {
@@ -301,6 +454,51 @@ function printerFit(facts, profile) {
     fits_in_some_orientation: part.every((v, i) => v <= box[i]),
     profile_verification: profile.verification
   };
+}
+
+// Worked examples for every op, returned with capabilities so Sentra's model
+// can plan against exact field names.
+const OP_REFERENCE = Object.freeze({
+  add: { op: "add", id: "base", primitive: "plate", size: [120, 4, 80], at: [0, 2, 0] },
+  cut: { op: "cut", id: "pocket", primitive: "plate", size: [40, 3, 20], at: [0, 3, 0] },
+  hole: { op: "hole", id: "h1", diameter: 4.5, at: [-45, 0, 20], axis: "y", depth: "through" },
+  extrude: { op: "extrude", id: "hexboss", profile: { kind: "polygon", sides: 6, diameter: 18, fit: "across_corners" }, plane: "xz", at: [0, 4, 0], depth: 10, operation: "add" },
+  extrude_slot_cut: { op: "extrude", id: "slot1", profile: { kind: "slot", length: 30, width: 6 }, plane: "xz", at: [0, -1, 25], depth: 8, operation: "cut" },
+  extrude_freeform: { op: "extrude", id: "gusset", profile: { kind: "sketch", points: [[0, 0], [30, 0], [0, 30]] }, plane: "xy", at: [0, 4, -2], depth: 4 },
+  boolean: { op: "boolean", mode: "intersect", targets: ["base", "dome"], id: "trimmed" },
+  deform: { op: "deform", target: "base", kind: "shell", thickness: 2 },
+  material: { op: "material", target: "base", color: "#3a7bd5", metalness: 0.1, roughness: 0.6 },
+  group: { op: "group", id: "bracket", targets: ["base", "lip"] },
+  move: { op: "move", target: "lip", by: [0, 0, 5] },
+  resize: { op: "resize", target: "base", size: [140, 4, 80] },
+  rotate: { op: "rotate", target: "lip", rotate: [0, 45, 0] },
+  remove: { op: "remove", target: "pocket" },
+  pattern: { op: "pattern", target: "h1", kind: "circular", count: 6, center: [0, 0, 0] },
+  mirror: { op: "mirror", target: "lip", axis: "z" },
+  printer: { op: "printer", profile: "printer-one" },
+  check: { op: "check" }
+});
+
+// What the owner can do in each studio (implemented menu commands), so
+// Sentra can advise on tools she cannot run herself.
+let catalogCache = null;
+function toolCatalog() {
+  if (catalogCache) return catalogCache;
+  try {
+    const doc = JSON.parse(fs.readFileSync(path.join(__dirname, "professional-studio-menus.json"), "utf8"));
+    const catalog = {};
+    const walk = (items, trail, out) => { for (const item of items || []) { if (!item || item.separator || item.heading) continue; const here = [...trail, item.label]; if (Array.isArray(item.children)) walk(item.children, here, out); else if (item.status === "implemented") out.push(here.join(" › ")); } };
+    for (const [name, profile] of Object.entries(doc.profiles || {})) {
+      const out = [];
+      for (const menu of [...(profile.persistent_menus || []), ...(profile.menus || [])]) walk(menu.items, [menu.label], out);
+      for (const [set, menus] of Object.entries(profile.menu_sets || {})) for (const menu of menus || []) walk(menu.items, [set, menu.label], out);
+      catalog[name] = Array.from(new Set(out));
+    }
+    catalogCache = { note: "Owner-operated studio tools. Sentra plans geometry with the ops above; exports, approval, and these interactive tools stay with the owner.", studios: catalog };
+  } catch (_) {
+    catalogCache = { note: "Tool catalog unavailable.", studios: {} };
+  }
+  return catalogCache;
 }
 
 class SentraOperatorLink {
@@ -445,7 +643,12 @@ class SentraOperatorLink {
         units: "mm",
         axes: "Y is up. Plates lie flat with size [width, thickness, depth].",
         primitives: PRIMITIVES,
-        ops: ["add", "cut", "hole", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check"],
+        ops: PLAN_OPS,
+        profiles: PROFILE_KINDS,
+        planes: { xz: "top-down sketch, extrudes up +Y; profile x → +X, y → +Z", xy: "front sketch, extrudes +Z; x → +X, y → +Y", yz: "side sketch, extrudes +X; x → +Z, y → +Y" },
+        deforms: DEFORMS,
+        op_reference: OP_REFERENCE,
+        tool_catalog: toolCatalog(),
         limits: { max_ops: MAX_OPS, max_objects: MAX_OBJECTS, max_pattern: MAX_PATTERN, geometry_timeout_s: Math.round(GEOMETRY_TIMEOUT_MS / 1000) },
         printers: Object.values(this.machineProfiles).map(p => ({ id: p.id, name: p.name, build_volume_mm: p.build_volume_mm, verification: p.verification })),
         default_printer: this.defaultPrinter,

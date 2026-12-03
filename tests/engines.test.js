@@ -166,3 +166,27 @@ test("glTF: GLB export is spec-conformant and keeps one node per part", () => {
 test("glTF: exporting nothing visible is a clear error", () => {
   assert.throws(() => Gltf.glbFromObjects([{ primitive: "box", visible: false }], { CSG }), /no visible geometry/);
 });
+
+test("CSG: clockwise sketch profiles extrude right-side out", () => {
+  const SketchKernel = require(path.join(SYSTEM_DIR, "continuum", "sketch-kernel.js"));
+  const square = [[0, 0], [10, 0], [10, 10], [0, 10]];
+  for (const loop of [square, [...square].reverse()]) {
+    const entities = loop.map((p, i) => SketchKernel.normalizeEntity({ type: "line", p1: p, p2: loop[(i + 1) % 4] }));
+    const geometry = CSG.entitySketchGeometry(null, { sketch: { entities }, operation: "new_body", depth: 5, normal: [0, 1, 0] });
+    assert.ok(Math.abs(worldVolume(geometry) - 500) < 1e-6, `volume ${worldVolume(geometry)} for ${loop === square ? "CCW" : "CW"} loop`);
+  }
+});
+
+test("CSG: multi-feature booleans finish quickly and export sealed", () => {
+  const { applyPlan } = require(path.join(SYSTEM_DIR, "continuum", "sentra-operator.js"));
+  const { scene } = applyPlan([], { units: "mm", ops: [
+    { op: "add", id: "base", primitive: "plate", size: [120, 4, 80], at: [0, 2, 0] },
+    { op: "extrude", id: "slot", profile: { kind: "slot", length: 30, width: 6 }, plane: "xz", at: [30, -1, 25], depth: 8, operation: "cut" },
+    { op: "extrude", id: "ell", profile: { kind: "ellipse", width: 20, height: 10 }, plane: "xz", at: [-35, 4, -20], depth: 6 },
+    { op: "add", id: "dome", primitive: "sphere", size: [30, 30, 30], at: [-35, 10, 20] }
+  ] });
+  const started = Date.now();
+  const repaired = CSG.watertightTriangles(CSG.sceneGeometry(scene));
+  assert.ok(Date.now() - started < 10000, "previously ran out of memory");
+  assert.equal(repaired.integrity.watertight, true);
+});

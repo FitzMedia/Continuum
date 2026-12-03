@@ -67,20 +67,23 @@
             b.push(v.clone());
           }
         }
-        if (f.length >= 3) front.push(new Polygon(f, polygon.shared));
-        if (b.length >= 3) back.push(new Polygon(b, polygon.shared));
+        // Fragments inherit the parent's exact plane. Recomputing it from three
+        // vertices of a thin sliver gives a garbage plane that later booleans
+        // then use as a splitter, which can make BSP splitting run away.
+        if (f.length >= 3) front.push(new Polygon(f, polygon.shared, polygon.plane));
+        if (b.length >= 3) back.push(new Polygon(b, polygon.shared, polygon.plane));
       }
     }
   }
 
   class Polygon {
-    constructor(vertices, shared = null) {
+    constructor(vertices, shared = null, plane = null) {
       this.vertices = vertices;
       this.shared = shared;
-      this.plane = Plane.fromPoints(vertices[0].pos, vertices[1].pos, vertices[2].pos);
+      this.plane = plane ? plane.clone() : Plane.fromPoints(vertices[0].pos, vertices[1].pos, vertices[2].pos);
       this.vertices.forEach(vertex => { vertex.normal = this.plane.normal.clone(); });
     }
-    clone() { return new Polygon(this.vertices.map(vertex => vertex.clone()), this.shared); }
+    clone() { return new Polygon(this.vertices.map(vertex => vertex.clone()), this.shared, this.plane); }
     flip() { this.vertices.reverse().forEach(vertex => vertex.flip()); this.plane.flip(); }
   }
 
@@ -92,47 +95,66 @@
       this.polygons = [];
       if (polygons?.length) this.build(polygons);
     }
+    // BSP traversals use explicit stacks rather than recursion: detailed
+    // scenes (spheres plus several cut features) built trees deep enough to
+    // overflow the call stack. Output order matches the recursive versions
+    // exactly, so geometry and package hashes are unchanged.
     clone() {
-      const node = new Node();
-      node.plane = this.plane?.clone() || null;
-      node.front = this.front?.clone() || null;
-      node.back = this.back?.clone() || null;
-      node.polygons = this.polygons.map(polygon => polygon.clone());
-      return node;
+      const root = new Node(), stack = [[this, root]];
+      while (stack.length) {
+        const [source, target] = stack.pop();
+        target.plane = source.plane?.clone() || null;
+        target.polygons = source.polygons.map(polygon => polygon.clone());
+        if (source.front) { target.front = new Node(); stack.push([source.front, target.front]); }
+        if (source.back) { target.back = new Node(); stack.push([source.back, target.back]); }
+      }
+      return root;
+    }
+    nodes() {
+      const out = [], stack = [this];
+      while (stack.length) { const node = stack.pop(); out.push(node); if (node.back) stack.push(node.back); if (node.front) stack.push(node.front); }
+      return out;
     }
     invert() {
-      this.polygons.forEach(polygon => polygon.flip());
-      this.plane?.flip();
-      this.front?.invert();
-      this.back?.invert();
-      const temp = this.front; this.front = this.back; this.back = temp;
+      for (const node of this.nodes()) {
+        node.polygons.forEach(polygon => polygon.flip());
+        node.plane?.flip();
+        const temp = node.front; node.front = node.back; node.back = temp;
+      }
     }
     clipPolygons(polygons) {
-      if (!this.plane) return polygons.slice();
-      let front = [], back = [];
-      polygons.forEach(polygon => this.plane.splitPolygon(polygon, front, back, front, back));
-      if (this.front) front = this.front.clipPolygons(front);
-      if (this.back) back = this.back.clipPolygons(back); else back = [];
-      return front.concat(back);
+      // Equivalent to: clip(front, f) ++ (back ? clip(back, b) : []).
+      const out = [], stack = [["clip", this, polygons]];
+      while (stack.length) {
+        const [kind, node, list] = stack.pop();
+        if (kind === "emit") { for (const polygon of list) out.push(polygon); continue; }
+        if (!node.plane) { for (const polygon of list) out.push(polygon); continue; }
+        const front = [], back = [];
+        list.forEach(polygon => node.plane.splitPolygon(polygon, front, back, front, back));
+        if (node.back) stack.push(["clip", node.back, back]);
+        stack.push(node.front ? ["clip", node.front, front] : ["emit", null, front]);
+      }
+      return out;
     }
     clipTo(node) {
-      this.polygons = node.clipPolygons(this.polygons);
-      this.front?.clipTo(node);
-      this.back?.clipTo(node);
+      for (const each of this.nodes()) each.polygons = node.clipPolygons(each.polygons);
     }
     allPolygons() {
-      let polygons = this.polygons.slice();
-      if (this.front) polygons = polygons.concat(this.front.allPolygons());
-      if (this.back) polygons = polygons.concat(this.back.allPolygons());
-      return polygons;
+      const out = [];
+      for (const node of this.nodes()) for (const polygon of node.polygons) out.push(polygon);
+      return out;
     }
     build(polygons) {
-      if (!polygons.length) return;
-      if (!this.plane) this.plane = polygons[0].plane.clone();
-      const front = [], back = [];
-      polygons.forEach(polygon => this.plane.splitPolygon(polygon, this.polygons, this.polygons, front, back));
-      if (front.length) { if (!this.front) this.front = new Node(); this.front.build(front); }
-      if (back.length) { if (!this.back) this.back = new Node(); this.back.build(back); }
+      const stack = [[this, polygons]];
+      while (stack.length) {
+        const [node, list] = stack.pop();
+        if (!list.length) continue;
+        if (!node.plane) node.plane = list[0].plane.clone();
+        const front = [], back = [];
+        list.forEach(polygon => node.plane.splitPolygon(polygon, node.polygons, node.polygons, front, back));
+        if (back.length) { if (!node.back) node.back = new Node(); stack.push([node.back, back]); }
+        if (front.length) { if (!node.front) node.front = new Node(); stack.push([node.front, front]); }
+      }
     }
   }
 
@@ -281,6 +303,13 @@
         const point = new Vector(mesh.positions[index],mesh.positions[index+1],mesh.positions[index+2]);
         points.push(transformPoint(point, transform).toArray());
       }
+      // Skip zero-area (collinear) triangles: their plane normal is NaN, and a
+      // NaN plane makes BSP splitting loop forever. They enclose no volume, so
+      // dropping them does not change the solid.
+      const [a,b,c]=points,ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+      const cross=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);
+      const longest=Math.max(Math.hypot(...ab),Math.hypot(...ac),Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2]));
+      if(!(cross>1e-12)||cross<longest*longest*1e-10)continue;
       try { polygons.push(polygon(points)); } catch (_) {}
     }
     if (!polygons.length) throw new Error("The selected mesh does not contain usable closed geometry.");
@@ -496,6 +525,12 @@
   }
 
   function extrudeSketchLoop(points, frame, start, end) {
+    // Side walls follow the loop order, so a clockwise loop (e.g. a rectangle
+    // dragged right-to-left) produced inward-facing walls and an inside-out
+    // solid that broke later booleans. Always extrude counter-clockwise.
+    const ccw=(points||[]).map(p=>[Number(p[0])||0,Number(p[1])||0]);
+    if(sketchKernel().signedArea(ccw)<0)ccw.reverse();
+    points=ccw;
     const tri=triangulateLoop2d(points);
     const center=frame.center,normal=frame.normal,u=frame.u,v=frame.v;
     const map=(p,w)=>center.plus(u.times(p[0])).plus(v.times(p[1])).plus(normal.times(w)).toArray();
@@ -1045,9 +1080,43 @@
     return {watertight:open===0&&nonManifold===0,open_edges:open,non_manifold_edges:nonManifold,largest_open_edge_mm:Math.round(largestGap*1e6)/1e6};
   }
 
+  // Merge vertices closer than `tolerance` (mm), the way slicers close BSP
+  // micro-gaps, and drop triangles that collapse. Clusters are formed on a
+  // hash grid; each vertex snaps to the first vertex seen within tolerance.
+  function weldTriangles(triangles, tolerance = 0.005) {
+    const cell=tolerance*2,grid=new Map(),reps=[];
+    const keyOf=(x,y,z)=>`${x},${y},${z}`;
+    const snap=point=>{
+      const c=point.map(v=>Math.floor(v/cell));
+      for(let dx=-1;dx<=1;dx+=1)for(let dy=-1;dy<=1;dy+=1)for(let dz=-1;dz<=1;dz+=1){
+        for(const index of grid.get(keyOf(c[0]+dx,c[1]+dy,c[2]+dz))||[]){const r=reps[index];if(Math.hypot(r[0]-point[0],r[1]-point[1],r[2]-point[2])<=tolerance)return r;}
+      }
+      const k=keyOf(c[0],c[1],c[2]);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(reps.length);reps.push(point);return point;
+    };
+    const out=[];
+    for(const triangle of triangles){
+      const t=triangle.map(snap);
+      if(t[0]===t[1]||t[1]===t[2]||t[0]===t[2])continue;
+      out.push(t.map(p=>p.slice()));
+    }
+    return out;
+  }
+
+  function signedVolume(triangles){let v=0;for(const [a,b,c] of triangles)v+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;return v;}
+
   function watertightTriangles(geometry) {
     const result=repairTJunctions(worldTrianglesFromGeometry(geometry));
     result.integrity=meshIntegrity(result.triangles);
+    if(!result.integrity.watertight&&result.integrity.largest_open_edge_mm<=0.01){
+      // Close sub-0.01 mm BSP micro-gaps by welding; keep the result only if it
+      // actually seals more edges and leaves the enclosed volume unchanged.
+      const welded=weldTriangles(result.triangles,0.005),integrity=meshIntegrity(welded);
+      const before=signedVolume(result.triangles),after=signedVolume(welded);
+      if(integrity.open_edges<result.integrity.open_edges&&integrity.non_manifold_edges<=result.integrity.non_manifold_edges&&Math.abs(after-before)<=Math.max(1e-6,Math.abs(before)*1e-6)){
+        result.triangles=welded;result.integrity=integrity;
+        result.summary=Object.assign({},result.summary,{micro_gap_weld_mm:0.005,micro_gap_welded:true});
+      }
+    }
     return result;
   }
 
