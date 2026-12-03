@@ -13,7 +13,8 @@
     "test": "node --test \"tests/*.test.js\"",
     "test:unit": "node --test tests/server.test.js tests/menus.test.js tests/engines.test.js",
     "test:ui": "node --test tests/ui.test.js",
-    "sync:menus": "node scripts/sync-menus.js"
+    "sync:menus": "node scripts/sync-menus.js",
+    "capabilities": "node scripts/capability-report.js"
   },
   "devDependencies": {
     "playwright": "^1.50.0"
