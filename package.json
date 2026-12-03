@@ -1,0 +1,21 @@
+{
+  "name": "continuum",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Continuum: local professional creation studio (2D, 3D, sketch, scan, blueprint, Image Forge).",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node \"CONTINUUM SYSTEM/launcher.js\"",
+    "self-test": "node \"CONTINUUM SYSTEM/launcher.js\" --self-test",
+    "test": "node --test \"tests/*.test.js\"",
+    "test:unit": "node --test tests/server.test.js tests/menus.test.js tests/engines.test.js",
+    "test:ui": "node --test tests/ui.test.js",
+    "sync:menus": "node scripts/sync-menus.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}
