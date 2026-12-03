@@ -3,7 +3,10 @@
   "productName": "Continuum",
   "version": "4.0.0",
   "description": "Continuum - professional creation studio (desktop app)",
-  "author": "FitzMedia",
+  "author": {
+    "name": "FitzMedia",
+    "email": "continuum@fitzmedia.invalid"
+  },
   "license": "UNLICENSED",
   "private": true,
   "main": "main.js",
@@ -22,17 +25,35 @@
     "appId": "com.fitzmedia.continuum",
     "productName": "Continuum",
     "copyright": "FitzMedia",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "build/icon.ico", "build/icon.png", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json"
+    ],
     "extraResources": [
       {
         "from": "../CONTINUUM SYSTEM",
         "to": "CONTINUUM SYSTEM",
-        "filter": ["**/*", "!data/**", "!.continuum-data/**", "!.startup-test/**", "!continuum/tests/**", "!*.cmd"]
+        "filter": [
+          "**/*",
+          "!data/**",
+          "!.continuum-data/**",
+          "!.startup-test/**",
+          "!continuum/tests/**",
+          "!*.cmd"
+        ]
       }
     ],
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "build/icon.ico",
       "artifactName": "Continuum-${version}-${arch}-${os}-${target}.${ext}"
     },
@@ -45,8 +66,25 @@
       "shortcutName": "Continuum",
       "artifactName": "Continuum-Setup-${version}.${ext}"
     },
-    "portable": { "artifactName": "Continuum-Portable-${version}.${ext}" },
-    "mac": { "target": ["dmg"], "icon": "build/icon.png", "category": "public.app-category.graphics-design" },
-    "linux": { "target": ["AppImage", "deb"], "icon": "build/icon.png", "category": "Graphics", "maintainer": "FitzMedia" }
-  }
+    "portable": {
+      "artifactName": "Continuum-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.graphics-design"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "Graphics",
+      "maintainer": "FitzMedia"
+    }
+  },
+  "homepage": "https://github.com/FitzMedia/Continuum"
 }
