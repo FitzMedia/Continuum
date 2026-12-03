@@ -1,6 +1,8 @@
 "use strict";
 
-const CONTINUUM_VERSION = "3.9.5-contour-safe-bidirectional-blueprints";
+const { PRODUCT_VERSION } = require("./release");
+
+const CONTINUUM_VERSION = PRODUCT_VERSION;
 const CIR_VERSION = "0.1.0";
 const EVENT_SCHEMA_VERSION = "continuum.event.v1";
 

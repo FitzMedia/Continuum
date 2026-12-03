@@ -4,7 +4,7 @@ const fs = require("fs");
 const http = require("http");
 const path = require("path");
 const { spawn } = require("child_process");
-const { createContinuumServer } = require("./server");
+const { createContinuumServer, RUNTIME_VERSION } = require("./server");
 
 const systemDir = __dirname;
 const dataDir = path.join(systemDir, "data");
@@ -128,7 +128,7 @@ async function main() {
     }
 
     console.log("");
-    console.log("SENTRA Continuum Local Production v3.9.5 is running.");
+    console.log(`SENTRA Continuum Local Production v${RUNTIME_VERSION} is running.`);
     console.log("Continuum One: Adaptive Mount · Seed → Ripple → Proof → Make → Reality → Time");
     console.log(`Open: ${url}`);
     console.log(`Project data: ${health.data_dir}`);
