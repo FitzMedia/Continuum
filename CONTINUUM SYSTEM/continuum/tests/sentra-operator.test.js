@@ -193,8 +193,27 @@ test("Sentra builds a featured part over the signed link and sees the tool catal
   assert.ok(caps.op_reference.extrude && caps.profiles.includes("slot"));
   assert.ok(caps.tool_catalog.studios.drawing.some(path => /Curves/.test(path)), "catalog lists owner tools such as Drawing › Curves");
   assert.ok(caps.tool_catalog.studios["main-3d"].some(path => /glTF/.test(path)));
+  for (const op of ["camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind"]) {
+    assert.ok(caps.ops.includes(op) && caps.op_reference[op], `Sentra knows the ${op} op`);
+  }
+  assert.ok(caps.owner_guides.some(g => g.id === "custom-shape" && g.steps.some(step => /Sketch on Face/.test(step))), "Sentra can teach the custom-shape workflow");
+  assert.ok(caps.tool_catalog.studios["main-3d"].some(path => /Rigging › Skin › Bind Skin/.test(path)));
   const draft = await client.call("create_draft", { project_id: projectId, title: "Lid", request: "lid with a hex boss and a slot" });
   const built = await client.call("apply_plan", { project_id: projectId, branch_id: draft.branch_id, plan: FEATURE_PLAN, replace: true });
   assert.equal(built.facts.integrity.watertight, true, "the featured part is sealed");
   assert.ok(built.facts.size_mm[1] >= 14, "boss rises above the plate");
+  assert.equal(built.scene_summary.solids >= 1, true);
+  const rigged = await client.call("apply_plan", { project_id: projectId, branch_id: draft.branch_id, plan: { units: "mm", ops: [
+    { op: "add", id: "body", primitive: "cylinder", size: [40, 160, 30], at: [0, 80, 0] },
+    { op: "skeleton", id: "bot", fit: "body" },
+    { op: "bind", target: "body", skeleton: "bot-Hips" },
+    { op: "camera", id: "hero", at: [220, 140, 220], target_point: [0, 80, 0] },
+    { op: "light", id: "sun", type: "directional", at: [100, 300, 100] },
+    { op: "timeline", start: 1, end: 24 },
+    { op: "key", target: "bot-LeftLeg-ik", frame: 1 },
+    { op: "key", target: "bot-LeftLeg-ik", frame: 24, at: [10, 40, 20] }
+  ] }, replace: true });
+  assert.deepEqual(
+    { joints: rigged.scene_summary.joints, ik: rigged.scene_summary.ik_handles, skinned: rigged.scene_summary.skinned_meshes, cameras: rigged.scene_summary.cameras, lights: rigged.scene_summary.lights, animated: rigged.scene_summary.animated, end: rigged.scene_summary.timeline.end },
+    { joints: 24, ik: 4, skinned: 1, cameras: 1, lights: 1, animated: 1, end: 24 });
 });

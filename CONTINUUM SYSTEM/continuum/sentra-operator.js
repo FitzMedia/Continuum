@@ -13,6 +13,8 @@ const { Worker } = require("worker_threads");
 const { ensureDir, atomicWrite, nowIso, createId, assert, deepClone } = require("./utils");
 const AnimationKernel = require("./animation-kernel");
 const RigKernel = require("./rig-kernel");
+const SceneTools = require("./scene-tools");
+const { GUIDES } = require("./sentra-guides");
 
 const OPERATOR_SCOPE = "sentra.continuum.operator.v1";
 const OPERATOR_PATH = "/api/sentra/continuum/operator";
@@ -25,7 +27,7 @@ const MAX_OBJECTS = 80;
 const MAX_PATTERN = 24;
 const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETRY_TIMEOUT_MS || 90000);
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
-const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain"]);
+const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind"]);
 const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
 const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
 const DEFORMS = Object.freeze(["shell", "taper", "twist", "bend", "subdivide", "smooth", "inflate"]);
@@ -462,6 +464,42 @@ function applyPlan(baseScene, plan) {
           }
           break;
         }
+        case "freeze": {
+          // Bake rotation into an editable mesh (Modify › Freeze Transforms).
+          const target = byId(op.target);
+          if (target.primitive === "rig") throw operatorError("Cameras, lights and joints cannot be frozen.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const frozen = SceneTools.freezeTransforms(target, geometryEngines().CSG);
+          frozen.id = target.id; frozen.created_from = target.created_from || "sentra-operator";
+          scene[scene.indexOf(target)] = frozen;
+          break;
+        }
+        case "combine": {
+          // One mesh holding every target's shells, no boolean (Mesh › Combine).
+          const targets = (Array.isArray(op.targets) ? op.targets : []).map(id => byId(String(id)));
+          if (targets.length < 2) throw operatorError("combine needs at least two targets.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const combined = SceneTools.combineMeshes(targets, geometryEngines().CSG, safeId(op.id, "combined"));
+          combined.name = op.name ? String(op.name) : combined.name; combined.created_from = "sentra-operator";
+          for (const t of targets) scene.splice(scene.indexOf(t), 1);
+          addObject(combined);
+          break;
+        }
+        case "bind": {
+          // Skin a mesh to a skeleton with automatic weights (Skin › Bind Skin).
+          const target = byId(op.target);
+          if (target.primitive === "rig") throw operatorError("Only solid objects can be bound.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const root = byId(op.skeleton);
+          if (root.rig?.kind !== "joint") throw operatorError("skeleton must be a joint id (any joint of the skeleton).", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const joints = scene.filter(o => o.rig?.kind === "joint");
+          const byJ = new Map(joints.map(j => [j.id, j]));
+          let top = root, guard = 0; while (byJ.get(top.rig.parent) && guard++ < 256) top = byJ.get(top.rig.parent);
+          const members = new Set([top.id]); let grew = true; while (grew) { grew = false; for (const j of joints) if (!members.has(j.id) && members.has(j.rig.parent)) { members.add(j.id); grew = true; } }
+          const maxInfluences = op.max_influences == null ? 4 : Math.round(num(op.max_influences, "max_influences"));
+          if (!(maxInfluences >= 1 && maxInfluences <= 8)) throw operatorError("max_influences must be 1–8.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const mesh = target.primitive === "mesh" && target.mesh && !(target.rotation || []).some(Number) ? target : Object.assign(SceneTools.freezeTransforms(target, geometryEngines().CSG), { id: target.id });
+          mesh.skin = RigKernel.bindSkin(mesh, scene, Array.from(members), { maxInfluences });
+          scene[scene.indexOf(target)] = mesh;
+          break;
+        }
         case "constrain": {
           const type = String(op.type || "");
           if (!["parent", "point", "orient", "aim", "scale"].includes(type)) throw operatorError("type must be parent, point, orient, aim or scale.", "CONTINUUM_OPERATOR_PLAN_INVALID");
@@ -567,11 +605,28 @@ const OP_REFERENCE = Object.freeze({
   check: { op: "check" },
   camera: { op: "camera", id: "hero", at: [160, 120, 160], target_point: [0, 10, 0], fov: 40 },
   timeline: { op: "timeline", start: 1, end: 48, fps: 24 },
+  freeze: { op: "freeze", target: "lip" },
+  combine: { op: "combine", id: "bracket-mesh", targets: ["base", "lip"] },
+  bind: { op: "bind", target: "body", skeleton: "bot-Hips", max_influences: 4 },
   skeleton: { op: "skeleton", id: "bot", kind: "humanoid", fit: "body" },
   constrain: { op: "constrain", type: "aim", target: "hero", targets: ["base"] },
   key: { op: "key", target: "base", frame: 24, at: [0, 30, 0], rotate: [0, 180, 0], tangent: "auto" },
   light: { op: "light", id: "key", type: "spot", at: [90, 160, 70], target_point: [0, 0, 0], color: "#fff2dd", intensity: 1.2, cone: 50 }
 });
+
+// What a plan built besides solids: rigs, animation, constraints.
+function sceneSummary(scene) {
+  const kinds = {}; for (const o of scene) if (o.primitive === "rig") kinds[o.rig?.kind] = (kinds[o.rig?.kind] || 0) + 1;
+  const settings = AnimationKernel.settingsOf(scene);
+  return {
+    solids: scene.filter(o => o.primitive !== "rig").length,
+    cameras: kinds.camera || 0, lights: kinds.light || 0, joints: kinds.joint || 0, ik_handles: kinds.ik || 0,
+    skinned_meshes: scene.filter(o => o.skin).length,
+    constrained: scene.filter(o => o.constraints?.length).length,
+    animated: scene.filter(AnimationKernel.hasAnimation).length,
+    timeline: { start: settings.start, end: settings.end, fps: settings.fps }
+  };
+}
 
 // What the owner can do in each studio (implemented menu commands), so
 // Sentra can advise on tools she cannot run herself.
@@ -743,6 +798,7 @@ class SentraOperatorLink {
         deforms: DEFORMS,
         op_reference: OP_REFERENCE,
         tool_catalog: toolCatalog(),
+        owner_guides: GUIDES,
         limits: { max_ops: MAX_OPS, max_objects: MAX_OBJECTS, max_pattern: MAX_PATTERN, geometry_timeout_s: Math.round(GEOMETRY_TIMEOUT_MS / 1000) },
         printers: Object.values(this.machineProfiles).map(p => ({ id: p.id, name: p.name, build_volume_mm: p.build_volume_mm, verification: p.verification })),
         default_printer: this.defaultPrinter,
@@ -843,6 +899,7 @@ class SentraOperatorLink {
           revision_id: preview.revision.id,
           artifact_hash: preview.artifact.hash,
           objects: scene.length,
+          scene_summary: sceneSummary(scene),
           log,
           facts,
           printer_fit: fit,
