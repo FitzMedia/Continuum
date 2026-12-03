@@ -9,7 +9,16 @@ on, and what to build next. Menu counts come from the runtime menus
 - ⬜ **Missing:** a planned capability target
 
 Baseline before this work (v3.9.5): **678 menu commands, 343 implemented, 335
-planned.**
+planned (51%).** After v4.0.0: **693 commands, 410 implemented (59%).**
+
+| Studio | Before | After |
+| --- | --- | --- |
+| 3D Model | 53% | 59% |
+| Drawing | 60% | 68% |
+| Sketch | 49% | 75% |
+| Blueprint | 23% | 40% |
+| Object Scan | 37% | 37% |
+| Image Forge | 74% | 74% |
 
 ## Drawing (2D Studio) vs Photoshop and Illustrator
 
@@ -18,9 +27,9 @@ planned.**
 | Layers, opacity, 16 blend modes, masks | Photoshop Layers | ✅ |
 | Brush, pencil, eraser family, clone, heal, dodge/burn | Photoshop tools | ✅ |
 | Basic filters: brightness, contrast, saturation, hue, blur | Image › Adjustments | ✅ |
-| **Levels, Curves, Auto Tone/Color, Color Balance, Vibrance, B&W, Invert, Posterize, Threshold** | Image › Adjustments | ⬜ → **Batch 1** |
+| Levels, Curves, Auto Tone/Color, Color Balance, B&W, Invert, Posterize, Threshold | Image › Adjustments | ✅ v4.0 (Vibrance, HDR Toning still ⬜) |
 | Adjustment and fill layers, clipping masks, layer groups | Layer menu | ⬜ |
-| Merge Layers, Flatten Image | Layer menu | 🟡 Merge Down only → **Batch 1** |
+| Merge Down, Merge Visible, Flatten Image | Layer menu | ✅ v4.0 |
 | Selections: inverse, color range, select subject, select and mask | Select menu | 🟡 marquee/ellipse/lasso |
 | Liquify, Vanishing Point, Camera Raw, Content-Aware | Filter / Edit | ⬜ (large) |
 | Pen tool, Pathfinder, Shape Builder | Illustrator | 🟡 paths only |
@@ -33,14 +42,14 @@ planned.**
 | --- | --- | --- |
 | Primitives, transforms, snapping, measure | Maya Create/Modify | ✅ |
 | Solid booleans, holes, patterns, face sketches | Fusion Solid | ✅ |
-| Booleans from the Mesh menu, grow/shrink selection, lattice, auto UV | Maya Mesh / Select / Deform / UV | 🟡 built but unwired → **Batch 2** |
+| Booleans from the Mesh menu, grow/shrink selection, lattice, auto UV | Maya Mesh / Select / Deform / UV | ✅ v4.0 |
 | Editable mesh: extrude, inset, bevel, bridge, multi-cut, weld | Maya Edit Mesh | ✅ |
 | Subdivision, smooth, deformers (bend/twist/taper), NURBS, loft/revolve/sweep | Maya Modeling | ✅ |
-| Mirror, group, center to grid, floor | Modify | 🟡 inspector only → **Batch 2** |
-| Wireframe / shaded-wireframe display | Display | ⬜ → **Batch 2** |
-| Planar / cylindrical / spherical UV projection | UV | ⬜ → **Batch 2** |
+| Mirror across world axes, group, center, drop to floor, reset rotation | Modify | ✅ v4.0 |
+| Shaded / wireframe / shaded-wireframe display (5 / 4 / 6) | Display | ✅ v4.0 |
+| Planar / cylindrical / spherical UV projection | UV | ✅ v4.0 (UV editor, unfold ⬜) |
 | Center pivot, freeze transforms | Modify | ⬜ |
-| glTF export | File | ⬜ → **Batch 2** |
+| glTF 2.0 (GLB) export | File | ✅ v4.0 |
 | Fillet, chamfer, shell on solids | Fusion Modify | 🟡 shell deformer only |
 | Outliner, attribute editor, node editor | Windows | 🟡 object list only |
 | Keyframe animation, timeline, graph editor | Animation | ⬜ |
@@ -54,10 +63,10 @@ planned.**
 | --- | --- | --- |
 | Line, rectangle, circle, arc, spline on a face | Create | ✅ |
 | Coincident, horizontal, vertical, parallel, perpendicular, tangent, equal | Constrain | ✅ |
-| Polygon, slot, ellipse, point | Create | ⬜ |
-| Trim, extend, offset, mirror | Modify | ⬜ |
-| Concentric, midpoint, collinear constraints | Constrain | ⬜ |
-| DXF export | File | ⬜ |
+| Polygon, slot, ellipse, point | Create | ✅ v4.0 |
+| Trim, extend, offset, mirror, move/copy/rotate/scale, construction | Modify | ✅ v4.0 |
+| Concentric, midpoint, collinear constraints | Constrain | ✅ v4.0 |
+| DXF export, undo/redo | File / Edit | ✅ v4.0 |
 
 ## Blueprint vs AutoCAD and Inventor drawings
 
@@ -67,8 +76,8 @@ planned.**
 | SVG and DXF linework, reversible Blueprint package | Output | ✅ |
 | Overall dimensions, parts summary, title block | Annotate | 🟡 automatic only |
 | Interactive drafting: line, circle, arc, offset, trim, fillet | Draw / Modify | ⬜ (large) |
-| Interactive dimensions: linear, aligned, angular, radius, diameter | Dimension | ⬜ |
-| PDF plot | Output | ⬜ |
+| Interactive dimensions: linear, aligned, angular, radius, diameter; text, leader | Dimension / Annotate | ✅ v4.0 (ordinate, baseline, tolerance ⬜) |
+| Vector PDF plot (monochrome option), zoom extents, pan | Output / View | ✅ v4.0 |
 | DWG | Output | ⬜ (proprietary format) |
 
 ## Object Scan vs ReCap and Meshmixer
@@ -94,6 +103,12 @@ planned.**
 
 Ranked by value to everyday creation work against implementation risk. Each
 batch ships with tests and flips its menu items from PLANNED to working.
+Batches 1, 2, 3, and 5 shipped in v4.0.0. Batch 4 was deferred: the Object
+Scan studio works from photos and holds no mesh until a draft is created, and
+decimate, smooth, and fill holes already exist in the 3D studio's Mesh menu.
+Next candidates: Drawing selections (inverse, color range), adjustment and
+clipping layers; 3D center pivot, freeze transforms, outliner; Blueprint
+ordinate/baseline dimensions; Image Forge mask feather/expand and glTF export.
 
 1. **Drawing adjustments (Photoshop parity core):** Levels, Curves, Auto Tone,
    Auto Color, Color Balance, Vibrance, Black & White, Invert, Posterize,

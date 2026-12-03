@@ -44,30 +44,45 @@ What the suites cover:
   allowlist (no path traversal), capability endpoints, loopback-only binding.
 - `tests/menus.test.js`: the published menu map matches the runtime menus, and
   every implemented command has a real action and target.
-- `tests/engines.test.js`: exact CSG volumes, watertight boolean results, STL
-  round-trip, mesh topology, sketch math, and Adaptive Mount geometry.
+- `tests/engines.test.js`: exact CSG volumes, watertight booleans, STL
+  round-trip, mesh topology, Adaptive Mount geometry, and glTF conformance.
+- `tests/adjustments.test.js`: Levels, Curves, Color Balance, Auto Tone/Color.
+- `tests/sketch.test.js`: new entities and constraints, trim, extend, offset,
+  mirror, polygon, slot, DXF, and sketch-to-solid extrusion.
+- `tests/pdf.test.js`: PDF structure (exact xref offsets), text, monochrome.
 - `tests/ui.test.js`: opens every studio, runs every implemented menu command
-  and fails on any page error, and checks key layouts.
+  and fails on any page error, and drives the new tools with real clicks.
+- `CONTINUUM SYSTEM/continuum/tests/`: desktop regression and Sentra operator
+  suites.
 
 ## Project layout
 
 ```text
 CONTINUUM SYSTEM/
-  launcher.js            Starts the runtime (and the optional Sentra tunnel)
-  server.js              Loopback HTTP server, health, and routing
+  launcher.js              Starts the runtime (and the optional Sentra tunnel)
+  server.js                Loopback HTTP server, health, and routing
   continuum/
-    release.js           Product version (single source of truth)
-    index.js             API routes and the browser-asset allowlist
-    ui.js                The canvas page (HTML and base styles)
-    *-studio.js          Studio front ends (drawing, sketch, scan, blueprint)
-    creator-app.js       3D workspace controller
-    csg-engine.js        Solid modeling (BSP booleans, import/export)
-    geometry-core.js     Mesh, curve, and surface operations
-    studio3d-tools.js    Mesh deformers and topology tools
-    studio-menu-system.js  Studio menu bars (runtime menu authority)
-    continuum-polish.js  Final UI fixes layered over the studio styles
-scripts/                 Maintenance scripts (menu sync, capability report)
-tests/                   Automated tests
+    release.js             Product version (single source of truth)
+    index.js               API routes and the browser-asset allowlist
+    ui.js                  The canvas page (HTML and base styles)
+    creator-app.js         3D workspace controller (window.ContinuumCreatorAPI)
+    *-studio.js            Studio front ends (drawing, sketch, scan, blueprint)
+    csg-engine.js          Solid modeling (BSP booleans, import/export)
+    geometry-core.js       Mesh, curve, and surface operations
+    studio2d-tools.js      2D document model and image adjustment kernel
+    sketch-kernel.js       Sketch entities and constraint solver
+    sketch-ops.js          Trim, extend, offset, mirror, polygon, slot, DXF
+    gltf-export.js         glTF 2.0 (GLB) writer
+    svg-pdf.js             Vector PDF writer for drawings
+    drawing-adjustments.js Drawing: Adjustments panel, Merge Visible, Flatten
+    studio3d-commands.js   3D: display modes, world mirror, glTF, menu commands
+    sketch-tools.js        Sketch: new tools, modify panel, undo/redo
+    blueprint-annotate.js  Blueprint: dimensions, PDF/plot, zoom/pan
+    studio-menu-system.js  Studio menu bars and shortcuts (runtime menu authority)
+    continuum-polish.js    Final UI fixes layered over the studio styles
+scripts/                   Menu sync, menu editing, capability report
+docs/CAPABILITY-MAP.md     Studio-by-studio comparison with Adobe and Autodesk
+tests/                     Automated tests
 ```
 
 ## Making changes
@@ -82,6 +97,13 @@ tests/                   Automated tests
   `continuum/index.js` and a `<script>` tag in `ui.js`.
 - **A UI fix:** prefer a small, commented rule in `continuum-polish.js` over
   adding yet another override inside a studio's stylesheet.
+- **A new studio tool:** the Drawing, Sketch, and Blueprint studios expose
+  `extend(fn)` hooks (for example `ContinuumSketchStudio.extend`), and the 3D
+  app exposes `window.ContinuumCreatorAPI`. Add tools in their own module, keep
+  the math in a pure, unit-tested file, and point the menu item at a stable
+  trigger (`[data-sketch-command="…"]` and similar) so it works in any state.
+- **Coverage:** `npm run capabilities` prints implemented vs planned commands
+  per studio (`-- --planned` lists what is left).
 
 ## Truth boundaries
 
