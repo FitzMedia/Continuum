@@ -563,6 +563,7 @@ body{background:radial-gradient(circle at 20% -20%,rgba(98,217,187,.08),transpar
 <script src="/api/sentra/continuum/assets/shell.js"></script>
 <script src="/api/sentra/continuum/assets/tool-tips.js"></script>
 <script src="/api/sentra/continuum/assets/forge-steps.js"></script>
+<script src="/api/sentra/continuum/assets/plain-words.js"></script>
 </body>
 </html>`;
 }

@@ -317,6 +317,33 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("plain words replace internal jargon, including text written later", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="forge"]');
+    await page.waitForTimeout(500);
+    const forgeText = await page.$eval("#imageForgePanel", node => node.innerText);
+    assert.ok(forgeText.includes("FRONT · NEEDED"), "view header uses plain words");
+    assert.ok(!forgeText.includes("REQUIRED X/Z"));
+    assert.equal(await page.isVisible(".csm-capability"), false, "REAL + PLANNED badge hidden");
+    // Text that modules write later is rewritten too; unrelated text is left alone.
+    const later = await page.evaluate(async () => {
+      const probe = document.createElement("div");
+      document.body.appendChild(probe);
+      probe.textContent = "SCALE UNRESOLVED";
+      const other = document.createElement("div");
+      other.textContent = "PERSPECTIVE";
+      document.body.appendChild(other);
+      await new Promise(resolve => setTimeout(resolve, 50));
+      const result = [probe.textContent, other.textContent];
+      probe.remove();
+      other.remove();
+      return result;
+    });
+    assert.deepEqual(later, ["SIZE NOT SET", "PERSPECTIVE"], "Image Forge-only words stay unchanged elsewhere");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");
