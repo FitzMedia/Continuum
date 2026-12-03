@@ -53,6 +53,8 @@ const BROWSER_ASSETS = new Set([
   "sketch-tools.js",
   "svg-pdf.js",
   "blueprint-annotate.js",
+  "text-geometry.js",
+  "scene-tools.js",
   "continuum-polish.js",
 ]);
 

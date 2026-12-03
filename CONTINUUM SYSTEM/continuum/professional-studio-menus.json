@@ -70,8 +70,12 @@
             },
             {
               "label": "Save Project As…",
-              "status": "planned",
-              "detail": "Project-level Save As packaging is a target; revisions are already preserved through Continuum history."
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"save-as\"]"
+              },
+              "shortcut": "Ctrl+Shift+S"
             },
             {
               "separator": true
@@ -86,8 +90,12 @@
             },
             {
               "label": "Print…",
-              "status": "planned",
-              "detail": "Print/plot output is routed through blueprint and drawing studios in a later release."
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"print\"]"
+              },
+              "shortcut": "Ctrl+P"
             }
           ]
         },
@@ -146,8 +154,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned",
-              "detail": "Application-level preferences and editable shortcut sets are staged."
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -215,15 +226,43 @@
             },
             {
               "label": "Text Object",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"text-object\"]"
+              }
             },
             {
               "label": "Camera",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"create-camera\"]"
+              }
             },
             {
-              "label": "Light",
-              "status": "planned"
+              "label": "Point Light",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"create-light-point\"]"
+              }
+            },
+            {
+              "label": "Spot Light",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"create-light-spot\"]"
+              }
+            },
+            {
+              "label": "Directional Light",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"create-light-directional\"]"
+              }
             },
             {
               "separator": true
@@ -271,7 +310,27 @@
             },
             {
               "label": "Select Similar",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"select-similar\"]"
+              }
+            },
+            {
+              "label": "Select Similar Size",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"select-similar-size\"]"
+              }
+            },
+            {
+              "label": "Select Similar Color",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"select-similar-color\"]"
+              }
             },
             {
               "label": "Grow Selection",
@@ -291,7 +350,11 @@
             },
             {
               "label": "Selection Sets",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"selection-sets\"]"
+              }
             }
           ]
         },
@@ -445,11 +508,19 @@
             },
             {
               "label": "Freeze Transforms",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"freeze-transforms\"]"
+              }
             },
             {
               "label": "Center Pivot",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"center-pivot\"]"
+              }
             }
           ]
         },
@@ -551,8 +622,53 @@
               "shortcut": "6"
             },
             {
-              "label": "Viewport Lighting Modes",
-              "status": "planned"
+              "label": "Lighting Options…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-panel\"]"
+              }
+            },
+            {
+              "label": "Default Lighting",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-default\"]"
+              }
+            },
+            {
+              "label": "Studio Lighting",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-studio\"]"
+              }
+            },
+            {
+              "label": "Use Scene Lights",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-scene\"]"
+              },
+              "shortcut": "Alt+7"
+            },
+            {
+              "label": "Flat Lighting",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-flat\"]"
+              }
+            },
+            {
+              "label": "Look Through Selected Camera",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"look-through\"]"
+              }
             }
           ]
         },
@@ -612,7 +728,11 @@
             },
             {
               "label": "Outliner",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"outliner\"]"
+              }
             },
             {
               "label": "Node Editor",
@@ -620,7 +740,12 @@
             },
             {
               "label": "Attribute Editor",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"attribute-editor\"]"
+              },
+              "shortcut": "Ctrl+Alt+A"
             },
             {
               "label": "Timeline",
@@ -684,8 +809,12 @@
                 }
               },
               {
-                "label": "Combine Meshes",
-                "status": "planned"
+                "label": "Combine",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"combine-meshes\"]"
+                }
               },
               {
                 "label": "Boolean Union",
@@ -903,7 +1032,11 @@
               },
               {
                 "label": "Display Face Normals",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"face-normals\"]"
+                }
               }
             ]
           },
@@ -1271,11 +1404,19 @@
               },
               {
                 "label": "Keyboard Shortcut Editor",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"shortcut-editor\"]"
+                }
               },
               {
                 "label": "Studio Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs\"]"
+                }
               }
             ]
           }
@@ -1456,7 +1597,11 @@
               },
               {
                 "label": "Rigging Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs-rigging\"]"
+                }
               }
             ]
           }
@@ -1609,7 +1754,11 @@
               },
               {
                 "label": "Animation Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs-animation\"]"
+                }
               }
             ]
           }
@@ -1746,7 +1895,11 @@
               },
               {
                 "label": "FX Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs-fx\"]"
+                }
               }
             ]
           }
@@ -1793,7 +1946,11 @@
               },
               {
                 "label": "Lights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"lighting-panel\"]"
+                }
               }
             ]
           },
@@ -1865,7 +2022,11 @@
             "items": [
               {
                 "label": "Create Camera",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"create-camera\"]"
+                }
               },
               {
                 "label": "Camera Sequencer",
@@ -1927,7 +2088,11 @@
               },
               {
                 "label": "Rendering Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs-rendering\"]"
+                }
               }
             ]
           }
@@ -2141,7 +2306,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -3079,11 +3248,19 @@
             },
             {
               "label": "Keyboard Shortcuts & Menus…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"shortcut-editor\"]"
+              }
             },
             {
               "label": "Drawing Studio Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-drawing\"]"
+              }
             }
           ]
         }
@@ -3158,7 +3335,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -3629,7 +3810,11 @@
             },
             {
               "label": "Sketch Studio Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-sketch\"]"
+              }
             }
           ]
         }
@@ -3748,7 +3933,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -4188,7 +4377,11 @@
             },
             {
               "label": "Blueprint Studio Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-blueprint\"]"
+              }
             }
           ]
         },
@@ -4281,7 +4474,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -4660,7 +4857,11 @@
             },
             {
               "label": "Object Scan Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-scan\"]"
+              }
             }
           ]
         }
@@ -5268,7 +5469,11 @@
             },
             {
               "label": "Image Forge Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-image-forge\"]"
+              }
             }
           ]
         }

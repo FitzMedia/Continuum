@@ -134,7 +134,8 @@
       color:item.color,visible:item.visible !== false,locked:item.locked === true,operation:item.operation || "add",group_id:item.group_id || null,created_from:item.created_from || "creator-tool",
       mesh_hash:item.mesh_hash || "",mesh:item.primitive === "mesh" && item.mesh ? item.mesh : null,feature:item.feature || null,
       modifiers:Array.isArray(item.modifiers)?item.modifiers:[],material:item.material&&typeof item.material==="object"?item.material:null,
-      source_ids:Array.isArray(item.source_ids)?item.source_ids:[]
+      source_ids:Array.isArray(item.source_ids)?item.source_ids:[],
+      ...(item.primitive==="rig"&&item.rig?{rig:item.rig}:{}),...(item.curve?{curve:item.curve}:{})
     })));
   }
 
@@ -2151,6 +2152,7 @@
     openCreatorHome();
   }
 
+  window.CONTINUUM_HAS_UNSAVED = () => dirty.size > 0 || sceneDirty;
   window.ContinuumCreatorAPI = Object.freeze({
     addPrimitive:(primitive,options={})=>clone(addCreatorPrimitive(primitive,options)),
     addObject:(object,message)=>{const next=clone(object);if(!next.id)next.id=creatorId();mutateCreatorScene(scene=>scene.push(next),{selection:[next.id],message:message||`Added ${next.name||"geometry"}.`});return clone(next);},
@@ -2178,6 +2180,23 @@
     centerSelected:()=>patchSelectedCreator(item=>{const position=item.position.slice();position[0]=0;position[2]=0;return {position};},{message:"Centered the selection on X and Z."}),
     resetSelectedRotation:()=>patchSelectedCreator(()=>({rotation:[0,0,0]}),{message:"Reset the selection's rotation."}),
     projectName:()=>String(state?.project?.name||"Continuum Model"),
+    projectId:()=>PROJECT_ID,
+    // One undoable scene edit: mutator(scene) changes the array in place.
+    mutateScene:(mutator,options={})=>{mutateCreatorScene(mutator,{selection:options.selection,message:options.message});return clone(workingCreatorScene);},
+    // File › Save Project As: a new project carrying the current working
+    // design (parameters and creator scene) as its first reversible version.
+    saveProjectAs:async(name,options={})=>{
+      name=String(name||"").trim();if(!name)throw new Error("Give the new project a name.");
+      const created=await request("/api/sentra/continuum/projects",{method:"POST",body:JSON.stringify({name,description:String(state?.project?.description||""),expression:String(state?.project?.expression||state?.project?.description||""),category:String(state?.project?.category||"intent-native-creation")})});
+      const next=created?.state;const projectId=next?.project?.id;if(!projectId)throw new Error("Continuum created the project but did not return its identity.");
+      const branchId=next.selected_branch_id;const branch=next.branches?.[branchId];const fresh=next.revisions?.[branch?.head_revision_id||branch?.base_revision_id]?.parameters||{};
+      const effective=Object.assign({},baseParameters,Object.fromEntries(dirty.entries()));
+      const changes=Object.keys(effective).filter(key=>key!=="creator_scene_json"&&key in fresh&&String(fresh[key])!==String(effective[key])).map(parameter=>({parameter,value:effective[parameter]}));
+      const sceneJson=stableCreatorScene(workingCreatorScene);if(sceneJson!==String(fresh.creator_scene_json||"[]"))changes.push({parameter:"creator_scene_json",value:sceneJson});
+      if(changes.length){const base=`/api/sentra/continuum/projects/${encodeURIComponent(projectId)}`;const proposal=await request(`${base}/proposals`,{method:"POST",body:JSON.stringify({branch_id:branchId,changes,summary:`Saved as "${name}" from "${state?.project?.name||"Continuum project"}"`,interpreted_intent:"Creator saved the working design as a new project."})});await request(`${base}/proposals/${encodeURIComponent(proposal.proposal.id)}/preview`,{method:"POST",body:"{}"});}
+      if(options.open!==false)window.location.assign(`/continuum?project=${encodeURIComponent(projectId)}`);
+      return {projectId,changes:changes.length};
+    },
     exportScope:()=>String(byId("modelExportScope")?.value||"visible")
   });
 

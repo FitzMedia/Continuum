@@ -60,7 +60,9 @@
   function buildGltf(objects, options = {}) {
     const CSG = options.CSG || global.ContinuumCSG;
     if (!CSG?.solidFromObject) throw new Error("The CSG engine is required for glTF export.");
-    const visible = (objects || []).filter(object => object && object.visible !== false);
+    const all = (objects || []).filter(object => object && object.visible !== false);
+    const rigs = all.filter(object => object.primitive === "rig");
+    const visible = all.filter(object => object.primitive !== "rig");
     if (!visible.length) throw new Error("There is no visible geometry to export.");
 
     const json = {
@@ -95,12 +97,58 @@
       json.scenes[0].nodes.push(nodeIndex);
     }
     if (!json.meshes.length) throw new Error("The visible objects produced no triangles to export.");
+    addRigs(json, rigs);
     json.buffers.push({ byteLength });
 
     const binary = new Uint8Array(byteLength);
     let offset = 0;
     for (const chunk of chunks) { binary.set(chunk, offset); offset += chunk.byteLength; }
     return { json, binary };
+  }
+
+  // Rotation quaternion that points a glTF camera or light (both look down
+  // local -Z with +Y up) from `from` toward `to`.
+  function lookQuaternion(from, to) {
+    let f = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    const fl = Math.hypot(...f) || 1; f = f.map(v => v / fl);
+    const upHint = Math.abs(f[1]) > 0.999 ? [0, 0, -1] : [0, 1, 0];
+    let r = [f[1] * upHint[2] - f[2] * upHint[1], f[2] * upHint[0] - f[0] * upHint[2], f[0] * upHint[1] - f[1] * upHint[0]];
+    const rl = Math.hypot(...r) || 1; r = r.map(v => v / rl);
+    const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    const b = [-f[0], -f[1], -f[2]];
+    // Columns: r (X), u (Y), b (Z).
+    const m00 = r[0], m01 = u[0], m02 = b[0], m10 = r[1], m11 = u[1], m12 = b[1], m20 = r[2], m21 = u[2], m22 = b[2];
+    const trace = m00 + m11 + m22;
+    let x, y, z, w;
+    if (trace > 0) { const s = Math.sqrt(trace + 1) * 2; w = s / 4; x = (m21 - m12) / s; y = (m02 - m20) / s; z = (m10 - m01) / s; }
+    else if (m00 > m11 && m00 > m22) { const s = Math.sqrt(1 + m00 - m11 - m22) * 2; w = (m21 - m12) / s; x = s / 4; y = (m01 + m10) / s; z = (m02 + m20) / s; }
+    else if (m11 > m22) { const s = Math.sqrt(1 + m11 - m00 - m22) * 2; w = (m02 - m20) / s; x = (m01 + m10) / s; y = s / 4; z = (m12 + m21) / s; }
+    else { const s = Math.sqrt(1 + m22 - m00 - m11) * 2; w = (m10 - m01) / s; x = (m02 + m20) / s; y = (m12 + m21) / s; z = s / 4; }
+    return [x, y, z, w];
+  }
+
+  // Cameras become glTF cameras; lights become KHR_lights_punctual lights.
+  function addRigs(json, rigs) {
+    const lights = [];
+    for (const object of rigs) {
+      const rig = object.rig || {};
+      const position = (object.position || [0, 0, 0]).map(Number);
+      const node = { name: object.name || (rig.kind === "light" ? "Light" : "Camera"), translation: position.map(v => v * MM_TO_M), rotation: lookQuaternion(position, (rig.target || [0, 0, 0]).map(Number)), extras: { continuum_id: object.id || null, primitive: "rig" } };
+      if (rig.kind === "camera") {
+        json.cameras = json.cameras || [];
+        node.camera = json.cameras.push({ name: node.name, type: "perspective", perspective: { yfov: Math.max(1, Math.min(170, Number(rig.fov) || 45)) * Math.PI / 180, znear: 0.01, aspectRatio: Number(rig.aspect) || 1.5 } }) - 1;
+      } else if (rig.kind === "light") {
+        const type = ["point", "spot", "directional"].includes(rig.type) ? rig.type : "point";
+        const light = { name: node.name, type, color: (rig.color || [1, 1, 1]).slice(0, 3).map(v => Math.max(0, Math.min(1, Number(v)))), intensity: Math.max(0, Number(rig.intensity) || 1) };
+        if (type === "spot") light.spot = { innerConeAngle: 0, outerConeAngle: Math.min(Math.PI / 2, Math.max(0.01, (Number(rig.cone) || 40) * Math.PI / 360)) };
+        node.extensions = { KHR_lights_punctual: { light: lights.push(light) - 1 } };
+      } else continue;
+      json.scenes[0].nodes.push(json.nodes.push(node) - 1);
+    }
+    if (lights.length) {
+      json.extensions = Object.assign(json.extensions || {}, { KHR_lights_punctual: { lights } });
+      json.extensionsUsed = Array.from(new Set([...(json.extensionsUsed || []), "KHR_lights_punctual"]));
+    }
   }
 
   // Pack glTF JSON and binary into a single GLB container (glTF 2.0 §4.4).
@@ -145,7 +193,7 @@
     return packGlb(json, binary);
   }
 
-  const API = { MM_TO_M, buildGltf, packGlb, parseGlb, glbFromObjects };
+  const API = { MM_TO_M, lookQuaternion, buildGltf, packGlb, parseGlb, glbFromObjects };
   global.ContinuumGltfExport = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

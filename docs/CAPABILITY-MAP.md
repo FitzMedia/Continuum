@@ -10,15 +10,17 @@ on, and what to build next. Menu counts come from the runtime menus
 
 Baseline before this work (v3.9.5): **678 menu commands, 343 implemented, 335
 planned (51%).** After v4.0.0: **693 commands, 410 implemented (59%).**
+Batches 7–8 (drawing layers, 3D scene tools): **709 commands, 475
+implemented (67%).**
 
 | Studio | Before | After |
 | --- | --- | --- |
-| 3D Model | 53% | 59% |
-| Drawing | 60% | 68% |
-| Sketch | 49% | 75% |
-| Blueprint | 23% | 40% |
-| Object Scan | 37% | 37% |
-| Image Forge | 74% | 74% |
+| 3D Model | 53% | 69% |
+| Drawing | 60% | 83% |
+| Sketch | 49% | 78% |
+| Blueprint | 23% | 43% |
+| Object Scan | 37% | 39% |
+| Image Forge | 74% | 75% |
 
 ## Drawing (2D Studio) vs Photoshop and Illustrator
 
@@ -48,10 +50,12 @@ planned (51%).** After v4.0.0: **693 commands, 410 implemented (59%).**
 | Mirror across world axes, group, center, drop to floor, reset rotation | Modify | ✅ v4.0 |
 | Shaded / wireframe / shaded-wireframe display (5 / 4 / 6) | Display | ✅ v4.0 |
 | Planar / cylindrical / spherical UV projection | UV | ✅ v4.0 (UV editor, unfold ⬜) |
-| Center pivot, freeze transforms | Modify | ⬜ |
+| Center pivot, freeze transforms, combine meshes, select similar, selection sets | Modify / Select / Mesh | ✅ Batch 8 |
+| Cameras (look through, from view) and point/spot/directional lights; Default, Studio, Scene-Lights, Flat viewport lighting; face-normal display | Create / Display / Rendering | ✅ Batch 8 (glTF cameras + KHR_lights_punctual) |
+| 3D text from any installed font (holes kept), Save Project As, Print, Preferences, keyboard shortcut editor, generated studio docs | Create / File / Edit / Help | ✅ Batch 8 |
 | glTF 2.0 (GLB) export | File | ✅ v4.0 |
 | Fillet, chamfer, shell on solids | Fusion Modify | 🟡 shell deformer only |
-| Outliner, attribute editor, node editor | Windows | 🟡 object list only |
+| Outliner, attribute editor, node editor | Windows | ✅ Outliner + Attribute Editor (Batch 8); node editor ⬜ |
 | Keyframe animation, timeline, graph editor | Animation | ⬜ |
 | Rigging, skinning, constraints | Rigging | ⬜ (large) |
 | Particles, fluids, cloth, hair | FX / Bifrost | ⬜ (large) |

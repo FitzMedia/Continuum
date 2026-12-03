@@ -552,6 +552,8 @@ body{background:radial-gradient(circle at 20% -20%,rgba(98,217,187,.08),transpar
 <script src="/api/sentra/continuum/assets/continuum-one.js"></script>
 <script src="/api/sentra/continuum/assets/gltf-export.js"></script>
 <script src="/api/sentra/continuum/assets/studio3d-commands.js"></script>
+<script src="/api/sentra/continuum/assets/text-geometry.js"></script>
+<script src="/api/sentra/continuum/assets/scene-tools.js"></script>
 <script src="/api/sentra/continuum/assets/continuum-polish.js"></script>
 </body>
 </html>`;

@@ -316,8 +316,13 @@
     return new Solid(polygons);
   }
 
+  // Cameras and lights ("rig" objects) live in the scene but carry no solid geometry.
+  function isRig(object) { return Boolean(object && object.primitive === "rig"); }
+  function solidObjects(objects) { return (objects || []).filter(object => object && !isRig(object)); }
+
   function solidFromObject(object) {
     if (!object || object.visible === false) throw new Error("The selected object is hidden.");
+    if (isRig(object)) throw new Error("Cameras and lights have no solid geometry.");
     const transform = { position:object.position || [0,0,0], rotation:object.rotation || [0,0,0], dimensions:object.dimensions || [1,1,1] };
     if (object.primitive === "mesh") return meshSolid(object.mesh, transform);
     return transformSolid(primitiveSolid(object.primitive === "plate" ? "box" : object.primitive), transform);
@@ -542,15 +547,11 @@
     return protect(new Solid(polygons));
   }
 
-  function sketchProfileSolidFromEntities(options = {}) {
+  // Extrude nested closed 2D loops (outer boundaries, holes, islands in holes)
+  // between start and end along the frame normal. Nesting is decided by
+  // containment, so loop winding does not matter.
+  function solidFromLoops(loops, frame, start, end) {
     const kernel=sketchKernel();
-    const solved=kernel.solveSketch(options.sketch||{}, {iterations:16, contourTolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
-    if(solved.status==="constraint_conflict")throw new Error("The sketch contains conflicting constraints. Resolve the highlighted relationships before creating a solid feature.");
-    const loops=kernel.buildContours(solved.sketch,{tolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
-    if(!loops.length)throw new Error("The sketch does not contain a closed profile. Close the endpoints before creating a solid feature.");
-    const frame=normalizedFaceFrame(options);
-    const start=Number.isFinite(Number(options.start))?Number(options.start):0;
-    const end=Number.isFinite(Number(options.end))?Number(options.end):Math.max(.1,Number(options.depth)||8);
     const loopInfo=loops.map((loop,index)=>({loop,index,area:kernel.signedArea(loop),absArea:Math.abs(kernel.signedArea(loop)),sample:loop[0]})).sort((a,b)=>b.absArea-a.absArea);
     const roots=[];
     for(const info of loopInfo){
@@ -567,6 +568,30 @@
       if(info.nesting%2===0)result=result?result.union(solid):solid;
       else if(result)result=result.subtract(solid);
     }
+    return result;
+  }
+
+  // Loops in frame coordinates (e.g. traced text outlines) to creator geometry.
+  function loopsGeometry(loops, options = {}) {
+    const clean=(loops||[]).map(loop=>(loop||[]).map(p=>[Number(p[0])||0,Number(p[1])||0])).filter(loop=>loop.length>=3&&Math.abs(sketchKernel().signedArea(loop))>1e-6);
+    if(!clean.length)throw new Error("There are no closed outlines to extrude.");
+    const depth=Math.max(.1,Number(options.depth)||5);
+    const frame=normalizedFaceFrame({normal:options.normal||[0,0,1],uAxis:options.uAxis||[1,0,0],center:options.center||[0,0,0]});
+    const solid=solidFromLoops(clean,frame,0,depth);
+    if(!solid||!solid.polygons.length)throw new Error("The outlines did not produce a closed solid.");
+    return solidToCreatorGeometry(solid);
+  }
+
+  function sketchProfileSolidFromEntities(options = {}) {
+    const kernel=sketchKernel();
+    const solved=kernel.solveSketch(options.sketch||{}, {iterations:16, contourTolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
+    if(solved.status==="constraint_conflict")throw new Error("The sketch contains conflicting constraints. Resolve the highlighted relationships before creating a solid feature.");
+    const loops=kernel.buildContours(solved.sketch,{tolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
+    if(!loops.length)throw new Error("The sketch does not contain a closed profile. Close the endpoints before creating a solid feature.");
+    const frame=normalizedFaceFrame(options);
+    const start=Number.isFinite(Number(options.start))?Number(options.start):0;
+    const end=Number.isFinite(Number(options.end))?Number(options.end):Math.max(.1,Number(options.depth)||8);
+    const result=solidFromLoops(loops,frame,start,end);
     if(!result||!result.polygons.length)throw new Error("The sketch profiles did not produce a valid closed solid.");
     return {solid:result,frame,solved,loops,start,end};
   }
@@ -692,6 +717,8 @@
 
   function combineObjects(objects, mode = "union") {
     if(!Array.isArray(objects)||objects.length<(mode==="union"?2:2))throw new Error("Select at least two creator objects for this operation.");
+    objects=solidObjects(objects);
+    if(objects.length<2)throw new Error("Select at least two solid objects; cameras and lights cannot be combined.");
     const solids=objects.map(solidFromObject);
     return solidToCreatorGeometry(combineSolids(solids,mode));
   }
@@ -711,7 +738,7 @@
   }
 
   function sceneSolid(scene) {
-    const visible=(scene||[]).filter(item=>item&&item.visible!==false);
+    const visible=solidObjects(scene).filter(item=>item.visible!==false);
     const adds=visible.filter(item=>item.operation!=="subtract");
     const cuts=visible.filter(item=>item.operation==="subtract");
     if(!adds.length)throw new Error("There are no visible additive solids to export.");
@@ -800,7 +827,7 @@
   function trianglesFromObjects(objects) {
     const triangles = [];
     for (const object of objects || []) {
-      if (!object || object.visible === false) continue;
+      if (!object || object.visible === false || isRig(object)) continue;
       const solid = solidFromObject(object);
       for (const poly of solid.polygons) {
         if (!poly || poly.vertices.length < 3) continue;
@@ -1148,7 +1175,7 @@
     return lines.join("\n") + "\n";
   }
 
-  const API={repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
+  const API={worldPoint:(point,transform)=>transformPoint(Vector.from(point),transform).toArray(),solidFromLoops,loopsGeometry,isRig,solidObjects,repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
   global.ContinuumCSG=API;
   if(typeof module!=="undefined"&&module.exports)module.exports=API;
 })(typeof window!=="undefined"?window:globalThis);

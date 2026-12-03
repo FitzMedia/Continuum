@@ -357,6 +357,88 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("3D scene: cameras, lights, Outliner, Attribute Editor, combine, sets, shortcuts, Save As", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+    const api = (fn, arg) => page.evaluate(fn, arg);
+    const ids = await api(() => { const a = window.ContinuumCreatorAPI.addPrimitive("box", { position: [-20, 10, 0], dimensions: [20, 20, 20] }); const b = window.ContinuumCreatorAPI.addPrimitive("box", { position: [20, 10, 0], dimensions: [20, 20, 20] }); return [a.id, b.id]; });
+
+    await runMenu("Camera");
+    const cam = await api(() => window.ContinuumCreatorAPI.selectedObjects()[0]);
+    assert.equal(cam.rig.kind, "camera");
+    assert.equal(await page.$eval("#sceneToolsPanel", n => n.getAttribute("aria-hidden")), "false", "Attribute Editor opens for the new camera");
+    await runMenu("Spot Light");
+    await runMenu("Use Scene Lights");
+    assert.equal(await api(() => window.ContinuumCreatorAPI.viewport().sceneLightUniforms().count), 1);
+
+    // Look Through returns to the camera's angle after orbiting away.
+    await api(id => { const api = window.ContinuumCreatorAPI; api.viewport().setView("front"); api.selectIds([id]); }, cam.id);
+    await runMenu("Look Through Selected Camera");
+    const view = await api(() => { const c = window.ContinuumCreatorAPI.viewport().camera; return { target: c.target, d: c.distance, yaw: c.yaw, pitch: c.pitch }; });
+    const eye = [view.target[0] + view.d * Math.cos(view.pitch) * Math.sin(view.yaw), view.target[1] + view.d * Math.sin(view.pitch), view.target[2] + view.d * Math.cos(view.pitch) * Math.cos(view.yaw)];
+    eye.forEach((v, i) => assert.ok(Math.abs(v - cam.position[i]) < 1e-6, "eye matches the camera"));
+
+    // Outliner: double-click renames; Attribute Editor edits translate.
+    await runMenu("Outliner");
+    await page.dblclick(`#sceneToolsPanel [data-st-row="${ids[0]}"] .stName`);
+    await page.fill("#stRename", "Left Block");
+    await page.keyboard.press("Enter");
+    assert.equal(await api(id => window.ContinuumCreatorAPI.objectById(id).name, ids[0]), "Left Block");
+    await page.click(`#sceneToolsPanel [data-st-row="${ids[0]}"]`);
+    await runMenu("Attribute Editor");
+    const x = page.locator('#sceneToolsPanel [data-st-attr="position"][data-st-index="0"]');
+    await x.fill("-35");
+    await x.press("Tab");
+    assert.equal(await api(id => window.ContinuumCreatorAPI.objectById(id).position[0], ids[0]), -35);
+
+    // Selection set, Select Similar, then Combine in one undoable step.
+    await api(ids => window.ContinuumCreatorAPI.selectIds(ids), ids);
+    await runMenu("Selection Sets");
+    await page.fill("#stSetName", "Blocks");
+    await page.click('[data-st-action="save-set"]');
+    await api(() => window.ContinuumCreatorAPI.selectIds([]));
+    await page.click("#sceneToolsPanel [data-st-set]");
+    assert.deepEqual((await api(() => window.ContinuumCreatorAPI.selectedIds())).sort(), ids.slice().sort());
+    await api(id => window.ContinuumCreatorAPI.selectIds([id]), ids[0]);
+    await runMenu("Select Similar");
+    assert.ok((await api(() => window.ContinuumCreatorAPI.selectedIds())).length >= 2);
+    await api(ids => window.ContinuumCreatorAPI.selectIds(ids), ids);
+    const before = await api(() => window.ContinuumCreatorAPI.scene().length);
+    await runMenu("Combine");
+    assert.equal(await api(() => window.ContinuumCreatorAPI.scene().length), before - 1);
+    await page.click("#undoCreator");
+    assert.equal(await api(() => window.ContinuumCreatorAPI.scene().length), before, "one Undo restores both originals");
+
+    // Rebind Freeze Transforms and use the new shortcut.
+    await api(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), rotation: [0, 30, 0] }); api.selectIds([id]); }, ids[1]);
+    await api(() => window.ContinuumProfessionalStudioMenus.shortcuts.set("main-3d", "Modify › Freeze Transforms", "Ctrl+Alt+F"));
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-shortcut")].some(n => n.textContent === "Ctrl+Alt+F")), "menu shows the new shortcut");
+    await page.mouse.click(800, 980);
+    await api(id => window.ContinuumCreatorAPI.selectIds([id]), ids[1]);
+    await page.keyboard.press("Control+Alt+f");
+    assert.deepEqual(await api(id => window.ContinuumCreatorAPI.objectById(id).rotation, ids[1]), [0, 0, 0]);
+    await api(() => window.ContinuumProfessionalStudioMenus.shortcuts.reset());
+
+    // Docs open from the Help menu; Save As carries cameras and lights.
+    await runMenu("Studio Documentation");
+    assert.ok(await page.$eval("#sceneToolsDialog", n => n.textContent.includes("3D MODEL")));
+    await page.keyboard.press("Escape");
+    await runMenu("Save Project As…");
+    await page.fill("#stSaveAsName", "Scene Copy");
+    await Promise.all([page.waitForURL(/project=/, { timeout: 20000 }), page.click("#stSaveAsGo")]);
+    await page.waitForTimeout(1500);
+    const copy = await api(() => ({ name: window.ContinuumCreatorAPI.projectName(), rigs: window.ContinuumCreatorAPI.scene().filter(o => o.primitive === "rig").map(o => o.rig.kind).sort() }));
+    assert.equal(copy.name, "Scene Copy");
+    assert.deepEqual(copy.rigs, ["camera", "light"]);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

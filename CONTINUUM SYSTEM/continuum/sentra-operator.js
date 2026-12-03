@@ -23,7 +23,8 @@ const MAX_OBJECTS = 80;
 const MAX_PATTERN = 24;
 const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETRY_TIMEOUT_MS || 90000);
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
-const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check"]);
+const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light"]);
+const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
 const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
 const DEFORMS = Object.freeze(["shell", "taper", "twist", "bend", "subdivide", "smooth", "inflate"]);
 const MAX_TRIANGLES = 400000;
@@ -176,7 +177,7 @@ function safeId(value, fallbackPrefix) {
 function sceneBounds(scene) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const item of scene) {
-    if (item.visible === false || item.operation === "subtract") continue;
+    if (item.visible === false || item.operation === "subtract" || item.primitive === "rig") continue;
     const rotated = (item.rotation || []).some(v => Number(v) % 360 !== 0);
     const reach = rotated
       ? [1, 1, 1].map(() => Math.hypot(...item.dimensions) / 2)
@@ -397,6 +398,32 @@ function applyPlan(baseScene, plan) {
           addObject(copy);
           break;
         }
+        case "camera":
+        case "light": {
+          // Scene rigs: cameras for Look Through/renders, lights for Scene Lights shading.
+          const position = vec3(op.at, "at", op.op === "camera" ? [160, 120, 160] : [80, 140, 60]);
+          const target = vec3(op.target_point, "target_point", [0, 0, 0]);
+          if (Math.hypot(position[0] - target[0], position[1] - target[1], position[2] - target[2]) < 1e-6) throw operatorError("at and target_point must differ.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const object = sceneObject({ id: safeId(op.id, op.op), name: op.name || (op.op === "camera" ? "Camera" : "Light"), primitive: "rig", position, dimensions: [8, 8, 8] });
+          if (op.op === "camera") {
+            const fov = op.fov == null ? 45 : num(op.fov, "fov");
+            if (!(fov >= 5 && fov <= 150)) throw operatorError("fov must be 5–150 degrees.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+            object.rig = { kind: "camera", target, fov };
+          } else {
+            const type = op.type == null ? "point" : String(op.type);
+            if (!LIGHT_TYPES.includes(type)) throw operatorError(`type must be one of ${LIGHT_TYPES.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+            const intensity = op.intensity == null ? 1 : num(op.intensity, "intensity");
+            if (!(intensity >= 0 && intensity <= 10)) throw operatorError("intensity must be 0–10.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+            const rgba = hexColor(op.color == null ? "#ffffff" : op.color, "color");
+            const rgb = rgba.slice(0, 3);
+            const cone = op.cone == null ? 40 : num(op.cone, "cone");
+            if (!(cone >= 1 && cone <= 170)) throw operatorError("cone must be 1–170 degrees.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+            object.rig = { kind: "light", type, target, intensity, color: rgb, cone };
+            object.color = rgba;
+          }
+          addObject(object);
+          break;
+        }
         case "printer":
           printer = String(op.profile || "");
           break;
@@ -413,7 +440,7 @@ function applyPlan(baseScene, plan) {
     }
   });
 
-  if (!scene.some(item => item.visible !== false && item.operation !== "subtract")) {
+  if (!scene.some(item => item.visible !== false && item.operation !== "subtract" && item.primitive !== "rig")) {
     throw operatorError("The plan leaves no solid to build.", "CONTINUUM_OPERATOR_PLAN_INVALID");
   }
   return { scene, printer, log };
@@ -476,7 +503,9 @@ const OP_REFERENCE = Object.freeze({
   pattern: { op: "pattern", target: "h1", kind: "circular", count: 6, center: [0, 0, 0] },
   mirror: { op: "mirror", target: "lip", axis: "z" },
   printer: { op: "printer", profile: "printer-one" },
-  check: { op: "check" }
+  check: { op: "check" },
+  camera: { op: "camera", id: "hero", at: [160, 120, 160], target_point: [0, 10, 0], fov: 40 },
+  light: { op: "light", id: "key", type: "spot", at: [90, 160, 70], target_point: [0, 0, 0], color: "#fff2dd", intensity: 1.2, cone: 50 }
 });
 
 // What the owner can do in each studio (implemented menu commands), so
