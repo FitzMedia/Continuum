@@ -39,6 +39,23 @@ jobs:
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Smoke test the packaged app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CONTINUUM_SMOKE_TEST: "1"
+        run: |
+          $exe = Get-ChildItem dist/win-unpacked -Filter *.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -PassThru -Wait -RedirectStandardOutput smoke.txt
+          Get-Content smoke.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Smoke test the packaged app (Linux)
+        if: runner.os == 'Linux'
+        env:
+          CONTINUUM_SMOKE_TEST: "1"
+        run: |
+          xvfb-run -a dist/linux-unpacked/continuum-desktop --no-sandbox | tee smoke.txt
+          grep -q "CONTINUUM_SMOKE PASS" smoke.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Continuum-${{ runner.os }}

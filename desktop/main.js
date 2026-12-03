@@ -81,6 +81,20 @@ function createWindow() {
   });
   mainWindow.webContents.on("will-navigate", (event, url) => { if (!url.startsWith(baseUrl)) { event.preventDefault(); shell.openExternal(url); } });
   mainWindow.loadURL(`${baseUrl}/continuum`);
+  // CI smoke test of the packaged app: the engine answers and the interface
+  // boots with its menus and 3D viewport, then the app exits with the result.
+  if (process.env.CONTINUUM_SMOKE_TEST === "1") {
+    mainWindow.webContents.once("did-finish-load", () => setTimeout(async () => {
+      let ok = false, detail = "";
+      try {
+        const result = await mainWindow.webContents.executeJavaScript(`(async () => { const h = await fetch('/healthz').then(r => r.json()); return { menus: document.documentElement.dataset.continuumMenus, version: h.version, canvas: !!document.getElementById('designCanvas'), design: !!window.ContinuumDesignSystem, errors: (window.__smokeErrors || []).length }; })()`);
+        ok = result.menus === "ready" && result.canvas && result.design && !!result.version;
+        detail = JSON.stringify(result);
+      } catch (error) { detail = String(error); }
+      console.log(`CONTINUUM_SMOKE ${ok ? "PASS" : "FAIL"} ${detail} data=${dataDir()}`);
+      app.exit(ok ? 0 : 1);
+    }, 6000));
+  }
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
