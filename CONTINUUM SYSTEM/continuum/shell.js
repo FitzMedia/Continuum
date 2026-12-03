@@ -103,6 +103,30 @@ ${RAIL_MOVED.map(id => `#${id}`).join(",")}{display:none!important}
 .intakeReport:has(.intakeEmpty){display:none!important}
 .universalIntake:has(.intakeEmpty){grid-template-columns:1fr!important}
 .hubContext{padding-top:22px!important}
+/* Draw: icon tool palette (names and shortcuts are in the tooltips). */
+.drawingBody{grid-template-columns:84px minmax(200px,230px) minmax(320px,1fr) minmax(230px,270px)!important}
+.drawingToolRail{display:grid!important;grid-template-columns:34px 34px;grid-auto-rows:34px;gap:4px!important;align-content:start;justify-content:center;padding:8px 4px!important}
+.drawingToolRail>:not(.drawingTool){display:none!important}
+.drawingToolRail .drawingTool{width:34px!important;min-height:34px!important;height:34px;padding:0!important;grid-template-columns:1fr!important;justify-items:center!important;align-items:center!important}
+.drawingToolRail .drawingTool i{font-size:15px;font-style:normal}
+.drawingToolRail .drawingTool span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important}
+/* Draw: one Export menu instead of five buttons. */
+#drawingExportProject,#drawingExportSvg,#drawingExportPng,#drawingExportJpg,#drawingExportWebp{display:none!important}
+.shellExportWrap{position:relative;display:inline-flex}
+.shellExportMenu{position:absolute;top:calc(100% + 4px);right:0;z-index:400;min-width:200px;padding:5px;border:1px solid #2c3a40;border-radius:9px;background:#0b1114;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none}
+.shellExportMenu.open{display:block}
+.shellExportMenu button{display:block!important;width:100%;height:auto!important;padding:7px 10px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#dbe6e2!important;font:500 12.5px/1.2 Inter,Segoe UI,Arial,sans-serif!important;letter-spacing:0!important;text-align:left!important;text-transform:none!important}
+.shellExportMenu button:hover{background:rgba(98,217,187,.1)!important}
+.shellExportMenu small{color:#7f949c;margin-left:6px}
+#drawingPopOut.shellIcon{font-size:14px!important;padding:0 10px!important}
+/* Draw: navigator off by default (Window › Navigator), and out of the canvas corner. */
+.drawingStudio .drawingNavigator{left:auto!important;top:auto!important;right:24px!important;bottom:52px!important}
+.drawingCanvasScrollLabel{display:none!important}
+/* Draw: collapsible panel sections. */
+.shellSectionHead{cursor:pointer;user-select:none;display:flex!important;align-items:center;gap:6px}
+.shellSectionHead:before{content:"▾";font-size:10px;color:#7f949c;transition:transform .12s}
+.shellSectionHead.collapsed:before{transform:rotate(-90deg)}
+.shellCollapsed{display:none!important}
 `;
 
   function click(selector) {
@@ -298,6 +322,86 @@ ${RAIL_MOVED.map(id => `#${id}`).join(",")}{display:none!important}
     markView();
   }
 
+
+  // ---------- Draw studio ----------
+  const SECTION_KEY = "continuum.shell.drawSections";
+  const DEFAULT_COLLAPSED = ["ADJUSTMENTS", "LAYER EFFECT", "TYPE", "CREATE 3D SOLID"];
+
+  function readSections() {
+    try { return JSON.parse(localStorage.getItem(SECTION_KEY) || "null"); } catch (_) { return null; }
+  }
+
+  function tidyDrawing() {
+    const studio = $("#drawingStudio");
+    if (!studio || studio.dataset.shellTidy) return Boolean(studio);
+    studio.dataset.shellTidy = "1";
+
+    // Export: one button with a short menu; the original buttons keep working behind it.
+    const workspace = $("#drawingWorkspace", studio);
+    if (workspace && !$("#shellDrawExport", studio)) {
+      const wrap = document.createElement("span");
+      wrap.className = "shellExportWrap";
+      wrap.innerHTML = '<button id="shellDrawExport" type="button" aria-haspopup="menu" aria-expanded="false">EXPORT ▾</button><div class="shellExportMenu" role="menu"></div>';
+      const toggle = $("#shellDrawExport", wrap);
+      const menu = $(".shellExportMenu", wrap);
+      const rows = [["PNG image", "#drawingExportPng"], ["JPG image", "#drawingExportJpg"], ["WebP image", "#drawingExportWebp"], ["SVG vector", "#drawingExportSvg"], ["Continuum project file", "#drawingExportProject"]];
+      for (const [label, selector] of rows) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.setAttribute("role", "menuitem");
+        item.textContent = label;
+        item.addEventListener("click", () => { menu.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); click(selector); });
+        menu.appendChild(item);
+      }
+      toggle.addEventListener("click", event => {
+        event.stopPropagation();
+        const open = !menu.classList.contains("open");
+        menu.classList.toggle("open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+      });
+      document.addEventListener("click", event => { if (!wrap.contains(event.target)) { menu.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); } });
+      workspace.insertAdjacentElement("beforebegin", wrap);
+    }
+    const popOut = $("#drawingPopOut", studio);
+    if (popOut) { popOut.textContent = "⧉"; popOut.classList.add("shellIcon"); popOut.setAttribute("aria-label", "Open in new window"); }
+
+    // Navigator starts hidden; Window › Navigator brings it back.
+    const nav = $("#drawingNavigator", studio);
+    if (nav && !nav.dataset.shellInit) { nav.dataset.shellInit = "1"; nav.style.display = "none"; }
+
+    // Right panel: each heading folds its section.
+    const panel = $("#drawingRightPanel", studio);
+    if (panel) {
+      const saved = readSections();
+      const state = saved || Object.fromEntries(DEFAULT_COLLAPSED.map(name => [name, true]));
+      const keyOf = head => head.textContent.replace(/[▾·].*$/u, "").replace(/\s+/g, " ").trim().toUpperCase();
+      const apply = () => {
+        let collapsed = false;
+        for (const child of Array.from(panel.children)) {
+          if (child.matches("h3,h4")) {
+            if (!child.classList.contains("shellSectionHead")) {
+              child.classList.add("shellSectionHead");
+              child.tabIndex = 0;
+              child.setAttribute("role", "button");
+              const toggle = () => { state[keyOf(child)] = !state[keyOf(child)]; try { localStorage.setItem(SECTION_KEY, JSON.stringify(state)); } catch (_) {} apply(); };
+              child.addEventListener("click", toggle);
+              child.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } });
+            }
+            collapsed = Boolean(state[keyOf(child)]);
+            child.classList.toggle("collapsed", collapsed);
+            child.setAttribute("aria-expanded", String(!collapsed));
+            continue;
+          }
+          if (child.classList.contains("drawingPanelHandle")) continue;
+          child.classList.toggle("shellCollapsed", collapsed);
+        }
+      };
+      apply();
+      new MutationObserver(records => { if (records.some(record => record.addedNodes.length)) apply(); }).observe(panel, { childList: true });
+    }
+    return true;
+  }
+
   function init() {
     const topbar = $(".topbar");
     const status = $(".topStatus");
@@ -310,6 +414,7 @@ ${RAIL_MOVED.map(id => `#${id}`).join(",")}{display:none!important}
     buildProjectButton(topbar);
     buildMoreMenu(status);
     tidyCanvas();
+    tidyDrawing();
     sync();
     // Studios open from many places (menus, Sentra, shortcuts), so follow their state.
     const observer = new MutationObserver(sync);
@@ -324,7 +429,7 @@ ${RAIL_MOVED.map(id => `#${id}`).join(",")}{display:none!important}
     };
     watch();
     // Some studios build their panel lazily; pick them up when they appear.
-    new MutationObserver(() => { watch(); sync(); }).observe(document.body, { childList: true });
+    new MutationObserver(() => { watch(); tidyDrawing(); sync(); }).observe(document.body, { childList: true });
   }
 
   window.ContinuumShell = { selectTab, activeTab };

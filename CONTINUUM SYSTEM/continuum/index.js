@@ -25,6 +25,7 @@ const ASSET_ROUTE_PREFIX = "/api/sentra/continuum/assets/";
 const BROWSER_ASSETS = new Set([
   "viewport3d.js",
   "shell.js",
+  "tool-tips.js",
   "universal-intake.js",
   "image-forge.js",
   "intelligent-reconstruction.js",
