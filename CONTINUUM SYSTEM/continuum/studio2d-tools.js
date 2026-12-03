@@ -59,8 +59,10 @@
       parentId: null,
       filters: defaultFilters(),
       effects: defaultEffects(),
-      mask: defaultMask()
+      mask: defaultMask(),
+      adjustments: defaultAdjustments()
     }, clone(layer || {}));
+    next.adjustments = normalizeAdjustments(next.adjustments);
     next.opacity = clamp(next.opacity == null ? 1 : next.opacity, 0, 1);
     if (!BLEND_MODES.includes(next.blendMode)) next.blendMode = "normal";
     next.filters = Object.assign(defaultFilters(), next.filters || {});
@@ -284,8 +286,244 @@
 
   const EraserKernel = { regularErase, backgroundErase, magicErase, sampleRgb, hexRgb };
 
+  // ---------------------------------------------------------------------------
+  // Image adjustments (Photoshop Image › Adjustments parity).
+  //
+  // Each layer carries a non-destructive adjustment stack that compiles to SVG
+  // filter primitives. Because the Drawing document renders through SVG, the
+  // adjustments are live on the canvas and survive SVG, PNG, JPEG, and WebP
+  // export without ever rewriting source pixels. Order matches Photoshop's
+  // usual stack: Levels → Curves → Color Balance → Black & White → Invert →
+  // Posterize → Threshold.
+  // ---------------------------------------------------------------------------
+  const ADJUSTMENT_TABLE_SIZE = 256;
+  const LUMA = [0.2126, 0.7152, 0.0722];
+
+  function defaultChannelLevels() { return { inBlack: 0, inWhite: 255, gamma: 1, outBlack: 0, outWhite: 255 }; }
+
+  function defaultAdjustments() {
+    return {
+      levels: { enabled: false, master: defaultChannelLevels(), red: defaultChannelLevels(), green: defaultChannelLevels(), blue: defaultChannelLevels() },
+      curves: { enabled: false, points: [[0, 0], [255, 255]] },
+      colorBalance: { enabled: false, cyanRed: 0, magentaGreen: 0, yellowBlue: 0 },
+      blackWhite: { enabled: false },
+      invert: { enabled: false },
+      posterize: { enabled: false, levels: 4 },
+      threshold: { enabled: false, level: 128 }
+    };
+  }
+
+  function normalizeChannelLevels(value) {
+    const next = Object.assign(defaultChannelLevels(), value || {});
+    next.inBlack = clamp(Math.round(next.inBlack), 0, 253);
+    next.inWhite = clamp(Math.round(next.inWhite), next.inBlack + 2, 255);
+    next.gamma = clamp(Number(next.gamma) || 1, 0.1, 9.99);
+    next.outBlack = clamp(Math.round(next.outBlack), 0, 255);
+    next.outWhite = clamp(Math.round(next.outWhite), 0, 255);
+    return next;
+  }
+
+  function normalizeAdjustments(value) {
+    const base = defaultAdjustments(), input = value || {};
+    const next = {};
+    for (const key of Object.keys(base)) next[key] = Object.assign(base[key], clone(input[key] || {}));
+    for (const channel of ["master", "red", "green", "blue"]) next.levels[channel] = normalizeChannelLevels(next.levels[channel]);
+    const points = Array.isArray(next.curves.points) ? next.curves.points : [];
+    const cleaned = points
+      .filter(point => Array.isArray(point) && point.length >= 2)
+      .map(point => [clamp(Math.round(point[0]), 0, 255), clamp(Math.round(point[1]), 0, 255)])
+      .sort((a, b) => a[0] - b[0])
+      .filter((point, index, list) => index === 0 || point[0] !== list[index - 1][0]);
+    next.curves.points = cleaned.length >= 2 ? cleaned : [[0, 0], [255, 255]];
+    for (const key of ["cyanRed", "magentaGreen", "yellowBlue"]) next.colorBalance[key] = clamp(Math.round(next.colorBalance[key]), -100, 100);
+    next.posterize.levels = clamp(Math.round(next.posterize.levels), 2, 255);
+    next.threshold.level = clamp(Math.round(next.threshold.level), 1, 255);
+    for (const key of Object.keys(next)) next[key].enabled = next[key].enabled === true;
+    return next;
+  }
+
+  function hasAdjustments(value) {
+    const adjustments = value || {};
+    return Object.keys(defaultAdjustments()).some(key => adjustments[key]?.enabled === true);
+  }
+
+  // Map one 0..255 input through a Levels channel, returning 0..1.
+  function levelsValue(input, levels) {
+    const l = normalizeChannelLevels(levels);
+    const t = clamp((input - l.inBlack) / (l.inWhite - l.inBlack), 0, 1);
+    const curved = Math.pow(t, 1 / l.gamma);
+    return clamp((l.outBlack + curved * (l.outWhite - l.outBlack)) / 255, 0, 1);
+  }
+
+  function levelsTable(levels) {
+    return Array.from({ length: ADJUSTMENT_TABLE_SIZE }, (_, i) => levelsValue(i, levels));
+  }
+
+  // Monotone cubic (Fritsch–Carlson) interpolation through curve points, so
+  // the curve never overshoots between control points the way a plain
+  // Catmull–Rom spline can. Returns a 256-entry table of 0..1 values.
+  function curveTable(points) {
+    const p = normalizeAdjustments({ curves: { points } }).curves.points;
+    const n = p.length, xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+    const slopes = [], tangents = new Array(n).fill(0);
+    for (let i = 0; i < n - 1; i += 1) slopes.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+    tangents[0] = slopes[0];
+    tangents[n - 1] = slopes[n - 2];
+    for (let i = 1; i < n - 1; i += 1) tangents[i] = slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2;
+    for (let i = 0; i < n - 1; i += 1) {
+      if (slopes[i] === 0) { tangents[i] = 0; tangents[i + 1] = 0; continue; }
+      const a = tangents[i] / slopes[i], b = tangents[i + 1] / slopes[i], h = a * a + b * b;
+      if (h > 9) { const s = 3 / Math.sqrt(h); tangents[i] = s * a * slopes[i]; tangents[i + 1] = s * b * slopes[i]; }
+    }
+    const table = [];
+    for (let x = 0; x < ADJUSTMENT_TABLE_SIZE; x += 1) {
+      let y;
+      if (x <= xs[0]) y = ys[0];
+      else if (x >= xs[n - 1]) y = ys[n - 1];
+      else {
+        let i = 0;
+        while (x > xs[i + 1]) i += 1;
+        const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t;
+        y = (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * tangents[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * tangents[i + 1];
+      }
+      table.push(clamp(y / 255, 0, 1));
+    }
+    return table;
+  }
+
+  // Midtone color balance: push each channel's midpoint toward or away from
+  // its color while pinning black and white, like Photoshop's Midtones mode.
+  function colorBalanceTables(balance) {
+    const b = normalizeAdjustments({ colorBalance: balance }).colorBalance;
+    const shift = amount => curveTable([[0, 0], [128, clamp(128 + amount * 0.6, 1, 254)], [255, 255]]);
+    return { red: shift(b.cyanRed), green: shift(b.magentaGreen), blue: shift(b.yellowBlue) };
+  }
+
+  const tableString = table => table.map(value => Number(value).toFixed(4).replace(/\.?0+$/, "") || "0").join(" ");
+  const transfer = (r, g, b) => `<feComponentTransfer><feFuncR type="table" tableValues="${tableString(r)}"/><feFuncG type="table" tableValues="${tableString(g)}"/><feFuncB type="table" tableValues="${tableString(b)}"/></feComponentTransfer>`;
+  const lumaMatrix = `<feColorMatrix type="matrix" values="${[0, 1, 2].map(() => `${LUMA.join(" ")} 0 0`).join(" ")} 0 0 0 1 0"/>`;
+
+  function adjustmentFilterPrimitives(value) {
+    const a = normalizeAdjustments(value), parts = [];
+    if (a.levels.enabled) {
+      const master = levelsTable(a.levels.master);
+      const channel = name => levelsTable(a.levels[name]).map(v => master[Math.round(v * 255)]);
+      parts.push(transfer(channel("red"), channel("green"), channel("blue")));
+    }
+    if (a.curves.enabled) { const table = curveTable(a.curves.points); parts.push(transfer(table, table, table)); }
+    if (a.colorBalance.enabled) { const t = colorBalanceTables(a.colorBalance); parts.push(transfer(t.red, t.green, t.blue)); }
+    if (a.blackWhite.enabled) parts.push(lumaMatrix);
+    if (a.invert.enabled) parts.push(transfer([1, 0], [1, 0], [1, 0]));
+    if (a.posterize.enabled) {
+      const n = a.posterize.levels, steps = Array.from({ length: n }, (_, i) => i / (n - 1));
+      parts.push(`<feComponentTransfer><feFuncR type="discrete" tableValues="${tableString(steps)}"/><feFuncG type="discrete" tableValues="${tableString(steps)}"/><feFuncB type="discrete" tableValues="${tableString(steps)}"/></feComponentTransfer>`);
+    }
+    if (a.threshold.enabled) {
+      const level = a.threshold.level, table = Array.from({ length: ADJUSTMENT_TABLE_SIZE }, (_, i) => (i >= level ? 1 : 0));
+      parts.push(lumaMatrix);
+      parts.push(`<feComponentTransfer><feFuncR type="discrete" tableValues="${tableString(table)}"/><feFuncG type="discrete" tableValues="${tableString(table)}"/><feFuncB type="discrete" tableValues="${tableString(table)}"/></feComponentTransfer>`);
+    }
+    return parts.join("");
+  }
+
+  // A complete <filter> definition, or "" when no adjustment is enabled.
+  // sRGB interpolation makes table values operate on the displayed values,
+  // matching how Photoshop applies 8-bit adjustments.
+  function adjustmentFilterSvg(id, value) {
+    if (!hasAdjustments(value)) return "";
+    return `<filter id="${String(id).replace(/[^A-Za-z0-9_-]/g, "")}" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">${adjustmentFilterPrimitives(value)}</filter>`;
+  }
+
+  // Histograms from RGBA pixel data: { red, green, blue, luma } of 256 counts.
+  function histogram(data) {
+    const red = new Array(256).fill(0), green = new Array(256).fill(0), blue = new Array(256).fill(0), luma = new Array(256).fill(0);
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] === 0) continue;
+      red[data[i]] += 1; green[data[i + 1]] += 1; blue[data[i + 2]] += 1;
+      luma[Math.round(LUMA[0] * data[i] + LUMA[1] * data[i + 1] + LUMA[2] * data[i + 2])] += 1;
+    }
+    return { red, green, blue, luma };
+  }
+
+  // Black and white points that clip `clip` (default 0.1%) of pixels at each
+  // end, the same default Photoshop uses for Auto Tone and Auto Color.
+  function clipPoints(counts, clip = 0.001) {
+    const total = counts.reduce((sum, value) => sum + value, 0);
+    if (!total) return { inBlack: 0, inWhite: 255 };
+    const limit = total * clip;
+    let low = 0, high = 255, seen = 0;
+    while (low < 255 && seen + counts[low] <= limit) { seen += counts[low]; low += 1; }
+    seen = 0;
+    while (high > 0 && seen + counts[high] <= limit) { seen += counts[high]; high -= 1; }
+    if (high - low < 2) return { inBlack: 0, inWhite: 255 };
+    return { inBlack: low, inWhite: high };
+  }
+
+  // Auto Tone stretches each channel's own range (it can shift color casts);
+  // Auto Color does the same but also neutralizes midtones by matching each
+  // channel's mean to the luminance mean. Both return a Levels adjustment.
+  function autoLevels(hist, mode = "tone", clip = 0.001) {
+    const levels = defaultAdjustments().levels;
+    levels.enabled = true;
+    const mean = counts => { let total = 0, sum = 0; counts.forEach((count, value) => { total += count; sum += count * value; }); return total ? sum / total : 128; };
+    const lumaMean = mean(hist.luma);
+    for (const channel of ["red", "green", "blue"]) {
+      const points = clipPoints(hist[channel], clip);
+      const entry = Object.assign(defaultChannelLevels(), points);
+      if (mode === "color") {
+        const stretchedMean = clamp((mean(hist[channel]) - points.inBlack) / (points.inWhite - points.inBlack), 0.01, 0.99);
+        const target = clamp((lumaMean - points.inBlack) / (points.inWhite - points.inBlack), 0.01, 0.99);
+        entry.gamma = clamp(Math.log(stretchedMean) / Math.log(target), 0.1, 9.99);
+      }
+      levels[channel] = normalizeChannelLevels(entry);
+    }
+    return levels;
+  }
+
+  // Apply an adjustment stack to RGBA pixel data on the CPU. The canvas uses
+  // the SVG filter; this mirror exists for tests and for baking (Flatten).
+  function applyAdjustmentsToPixels(data, value) {
+    const a = normalizeAdjustments(value), out = new Uint8ClampedArray(data);
+    const tables = [];
+    if (a.levels.enabled) {
+      const master = levelsTable(a.levels.master);
+      tables.push(["red", "green", "blue"].map(name => levelsTable(a.levels[name]).map(v => master[Math.round(v * 255)])));
+    }
+    if (a.curves.enabled) { const t = curveTable(a.curves.points); tables.push([t, t, t]); }
+    if (a.colorBalance.enabled) { const t = colorBalanceTables(a.colorBalance); tables.push([t.red, t.green, t.blue]); }
+    for (let i = 0; i < out.length; i += 4) {
+      let r = out[i], g = out[i + 1], b = out[i + 2];
+      for (const [tr, tg, tb] of tables) { r = Math.round(tr[r] * 255); g = Math.round(tg[g] * 255); b = Math.round(tb[b] * 255); }
+      if (a.blackWhite.enabled) { const y = Math.round(LUMA[0] * r + LUMA[1] * g + LUMA[2] * b); r = g = b = y; }
+      if (a.invert.enabled) { r = 255 - r; g = 255 - g; b = 255 - b; }
+      // Quantize exactly as SVG feFunc type="discrete" does: k = floor(C·n), C = v/255.
+      const discrete = (v, n) => Math.min(n - 1, Math.floor((v / 255) * n));
+      if (a.posterize.enabled) { const n = a.posterize.levels, q = v => Math.round(discrete(v, n) * 255 / (n - 1)); r = q(r); g = q(g); b = q(b); }
+      if (a.threshold.enabled) { const y = Math.round(LUMA[0] * r + LUMA[1] * g + LUMA[2] * b); r = g = b = discrete(y, ADJUSTMENT_TABLE_SIZE) >= a.threshold.level ? 255 : 0; }
+      out[i] = r; out[i + 1] = g; out[i + 2] = b;
+    }
+    return out;
+  }
+
+  const Adjustments = {
+    defaultAdjustments,
+    normalizeAdjustments,
+    hasAdjustments,
+    levelsValue,
+    levelsTable,
+    curveTable,
+    colorBalanceTables,
+    adjustmentFilterPrimitives,
+    adjustmentFilterSvg,
+    histogram,
+    clipPoints,
+    autoLevels,
+    applyAdjustmentsToPixels
+  };
+
   return {
-    VERSION: "1.2.0",
+    VERSION: "1.3.0",
+    Adjustments,
     BLEND_MODES,
     COLOR_PROFILES,
     clamp,
