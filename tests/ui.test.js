@@ -241,6 +241,57 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("hovering a tool shows its name, shortcut and description in every studio", async () => {
+    const { page, context, errors } = await openPage();
+    const tipFor = async selector => {
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(120);
+      await page.hover(selector);
+      await page.waitForSelector(".ctTip.show", { timeout: 2000 });
+      return page.$eval(".ctTip", node => ({ name: node.querySelector("strong")?.textContent, key: node.querySelector("kbd")?.textContent || "", detail: node.querySelector("small")?.textContent || "" }));
+    };
+    await page.click('[data-studio-tab="model"]');
+    const move = await tipFor("#toolMove");
+    assert.equal(move.name, "Move");
+    assert.equal(move.key, "W", "shortcut comes from the live menu definition");
+    await page.click('[data-studio-tab="draw"]');
+    await page.waitForTimeout(400);
+    const lasso = await tipFor('[data-drawing-tool="lasso"]');
+    assert.deepEqual([lasso.name, lasso.key], ["Lasso", "L"]);
+    assert.ok(lasso.detail.length > 10);
+    assert.equal(await page.$eval('[data-drawing-tool="lasso"]', node => node.hasAttribute("title")), false, "no native tooltip on top of ours");
+    await page.click('[data-studio-tab="blueprint"]');
+    await page.waitForTimeout(400);
+    assert.equal((await tipFor('[data-blueprint-tool="angular"]')).name, "Angular Dimension");
+    await page.click('[data-studio-tab="forge"]');
+    await page.waitForTimeout(400);
+    assert.equal((await tipFor('[data-forge-interaction="anchors"]')).name, "Move Anchors");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Draw: one Export menu, folding panel sections, navigator off by default", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="draw"]');
+    await page.waitForTimeout(500);
+    for (const id of ["drawingExportPng", "drawingExportJpg", "drawingExportWebp", "drawingExportSvg", "drawingExportProject"]) {
+      assert.equal(await page.isVisible(`#${id}`), false, `${id} moved into Export`);
+    }
+    await page.click("#shellDrawExport");
+    const items = await page.$$eval(".shellExportMenu.open [role=menuitem]", nodes => nodes.map(node => node.textContent));
+    assert.deepEqual(items, ["PNG image", "JPG image", "WebP image", "SVG vector", "Continuum project file"]);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click('.shellExportMenu.open [role=menuitem]:text-is("SVG vector")')]);
+    assert.match(download.suggestedFilename(), /\.svg$/);
+    assert.equal(await page.isVisible("#drawingNavigator"), false);
+    const adjustments = page.locator("#drawingRightPanel .shellSectionHead", { hasText: "ADJUSTMENTS" });
+    assert.equal(await adjustments.getAttribute("aria-expanded"), "false");
+    assert.equal(await page.isVisible("#drawingAutoTone"), false);
+    await adjustments.click();
+    assert.equal(await page.isVisible("#drawingAutoTone"), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");

@@ -117,6 +117,7 @@
   }
   function hideTip() { global.clearTimeout(timer); tip?.classList.remove("show"); }
   function railButton(target) {
+    if (global.ContinuumToolTips) return null; // tool-tips.js covers every studio
     const b = target?.closest?.(".toolRail .toolButton, .drawingToolRail .drawingTool");
     if (!b) return null;
     if (b.matches(".drawingTool") && global.innerWidth > 1200) return null; // labels visible
