@@ -71,6 +71,8 @@ const BROWSER_ASSETS = new Set([
   "animation-kernel.js",
   "animation-studio.js",
   "camera-sequencer.js",
+  "fx-kernel.js",
+  "fx-studio.js",
   "rig-kernel.js",
   "rig-studio.js",
   "design-system.js",

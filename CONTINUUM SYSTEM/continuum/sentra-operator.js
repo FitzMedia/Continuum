@@ -28,8 +28,9 @@ const MAX_PATTERN = 24;
 const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETRY_TIMEOUT_MS || 90000);
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
 const RenderNodes = require("./render-nodes.js");
+const FXKernel = require("./fx-kernel.js");
 const TEXTURE_PRESETS = Object.freeze(["checker", "marble", "wood", "rustyMetal", "bumpyPaint"]);
-const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind", "shot"]);
+const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind", "shot", "effect"]);
 const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
 const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
 const DEFORMS = Object.freeze(["shell", "taper", "twist", "bend", "subdivide", "smooth", "inflate"]);
@@ -551,6 +552,68 @@ function applyPlan(baseScene, plan) {
           if (index >= 0) scene[index] = AnimationKernel.settingsObject(settings); else scene.push(AnimationKernel.settingsObject(settings));
           break;
         }
+        case "effect": {
+          // Effects (FX menu): rigid bodies, colliders, cloth, particles, fields, ropes, hair.
+          const kind = String(op.kind || "");
+          const KINDS = ["rigid", "passive", "collider", "cloth", "particles", "field", "rope", "hair"];
+          if (!KINDS.includes(kind)) throw operatorError(`effect kind must be one of ${KINDS.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const settings = op.settings && typeof op.settings === "object" ? op.settings : {};
+          const unit = (v, name, lo, hi) => { const n = num(v, name); if (!(n >= lo && n <= hi)) throw operatorError(`${name} must be ${lo}–${hi}.`, "CONTINUUM_OPERATOR_PLAN_INVALID"); return n; };
+          for (const key of ["bounce", "friction", "stretch", "bend", "stiffness", "damping"]) if (settings[key] != null) unit(settings[key], key, 0, key === "friction" ? 2 : 1);
+          if (settings.mass != null) unit(settings.mass, "mass", 1e-4, 1e6);
+          if (["rigid", "passive", "collider", "cloth"].includes(kind)) {
+            const target = byId(op.target);
+            if (target.primitive === "rig") throw operatorError("effects go on solid objects, not cameras, lights or joints.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+            target.fx = Object.assign({}, target.fx);
+            if (kind === "collider") target.fx.collider = FXKernel.merge(FXKernel.DEFAULTS.collider, settings);
+            else if (kind === "cloth") {
+              const d = target.dimensions.map(v => Math.abs(Number(v) || 1)), longest = Math.max(d[0], d[2]);
+              const res = Math.round(unit(settings.resolution ?? 30, "resolution", 4, 80));
+              const rx = Math.max(4, Math.round(res * d[0] / longest)), rz = Math.max(4, Math.round(res * d[2] / longest));
+              const pin = settings.pin ?? "none";
+              if (!["none", "top", "corners", "left", "right", "back"].includes(pin)) throw operatorError("cloth pin must be none, top, corners, left, right or back.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+              target.primitive = "mesh"; target.mesh = FXKernel.gridMesh(rx, rz); target.mesh_hash = `fx-grid:${rx}x${rz}`;
+              target.dimensions = [d[0], Math.max(1, d[1]), d[2]];
+              target.fx.cloth = FXKernel.merge(FXKernel.DEFAULTS.cloth, Object.assign({}, settings, { pin, resolution: undefined }));
+              delete target.fx.rigid; delete target.fx.collider;
+            } else target.fx.rigid = FXKernel.merge(FXKernel.DEFAULTS.rigid, Object.assign({}, settings, { type: kind === "passive" ? "passive" : "active" }));
+            break;
+          }
+          if (kind === "particles" || kind === "field") {
+            const position = vec3(op.at, "at", kind === "field" ? [0, 80, 0] : [0, 50, 0]);
+            const object = sceneObject({ id: safeId(op.id, kind), name: op.name || (kind === "field" ? "Field" : "Particles"), primitive: "rig", position, dimensions: [10, 10, 10] });
+            if (kind === "field") {
+              const type = settings.type ?? "turbulence";
+              if (!FXKernel.FIELD_TYPES.includes(type)) throw operatorError(`field type must be one of ${FXKernel.FIELD_TYPES.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+              object.rig = Object.assign({ kind: "field" }, FXKernel.merge(FXKernel.DEFAULTS.field, settings));
+            } else {
+              const rig = FXKernel.merge(FXKernel.DEFAULTS.particles, settings);
+              if (op.target) { const surface = byId(op.target); rig.emitter = Object.assign({}, rig.emitter, { shape: "surface", surface: surface.id }); object.position = surface.position.slice(); }
+              if (rig.emitter.rate != null) unit(rig.emitter.rate, "rate", 0, 100000);
+              object.rig = Object.assign({ kind: "particles" }, rig);
+            }
+            addObject(object);
+            break;
+          }
+          // Ropes and hair carry a display mesh of their rest shape.
+          const object = sceneObject({ id: safeId(op.id, kind), name: op.name || (kind === "rope" ? "Rope" : "Hair"), primitive: "mesh", position: [0, 0, 0], dimensions: [1, 1, 1] });
+          if (kind === "rope") {
+            const from = vec3(op.from, "from", [-100, 200, 0]), to = vec3(op.to, "to", [100, 200, 0]);
+            object.fx = { rope: FXKernel.merge(FXKernel.DEFAULTS.rope, Object.assign({}, settings, { points: [from, to] })) };
+            for (const key of ["startTo", "endTo"]) if (object.fx.rope[key]) byId(object.fx.rope[key]);
+          } else {
+            const surface = byId(op.target);
+            object.fx = { hair: FXKernel.merge(FXKernel.DEFAULTS.hair, Object.assign({}, settings, { surface: surface.id })) };
+            unit(object.fx.hair.count, "count", 1, 20000);
+          }
+          const { CSG } = geometryEngines();
+          const meshOf = o => SceneTools.worldMeshOf(o, CSG);
+          const rest = new FXKernel.Simulation(() => scene.concat([object]), { fps: 24, start: 1, meshOf });
+          object.mesh = FXKernel.applyState(scene.concat([object]), rest.stateAt(1), 1, { meshOf }).find(o => o.id === object.id).mesh;
+          object.mesh_hash = `fx-rest:${object.id}`;
+          addObject(object);
+          break;
+        }
         case "shot": {
           // Camera Sequencer: cut to a camera for a range of scene frames.
           // Shots play in the order they are added (or before another shot with `before`).
@@ -657,6 +720,7 @@ const OP_REFERENCE = Object.freeze({
   camera: { op: "camera", id: "hero", at: [160, 120, 160], target_point: [0, 10, 0], fov: 40, f_stop: 2.8, focus_distance: 0 },
   timeline: { op: "timeline", start: 1, end: 48, fps: 24 },
   shot: { op: "shot", id: "wide", name: "Wide", camera: "hero", start: 1, end: 48 },
+  effect: { op: "effect", kind: "rigid", target: "base", settings: { mass: 2, bounce: 0.3 } },
   freeze: { op: "freeze", target: "lip" },
   combine: { op: "combine", id: "bracket-mesh", targets: ["base", "lip"] },
   bind: { op: "bind", target: "body", skeleton: "bot-Hips", max_influences: 4 },
@@ -673,6 +737,7 @@ function sceneSummary(scene) {
   return {
     solids: scene.filter(o => o.primitive !== "rig").length,
     cameras: kinds.camera || 0, lights: kinds.light || 0, joints: kinds.joint || 0, ik_handles: kinds.ik || 0,
+    effects: { rigid_bodies: scene.filter(o => o.fx?.rigid).length, colliders: scene.filter(o => o.fx?.collider).length, cloth: scene.filter(o => o.fx?.cloth).length, ropes: scene.filter(o => o.fx?.rope).length, hair: scene.filter(o => o.fx?.hair).length, particle_systems: kinds.particles || 0, fields: kinds.field || 0 },
     skinned_meshes: scene.filter(o => o.skin).length,
     constrained: scene.filter(o => o.constraints?.length).length,
     animated: scene.filter(AnimationKernel.hasAnimation).length,

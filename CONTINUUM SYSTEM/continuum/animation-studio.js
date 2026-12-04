@@ -43,8 +43,11 @@
     }
     if (autoKeyed) global.setTimeout(() => keyObjects(autoKeyed, { changedOnly: true, label: "Auto Key" }), 0);
     // Rigs (driven keys, constraints, skeletons, IK, skin, blend shapes, clusters).
-    if (global.ContinuumRigKernel) { try { return global.ContinuumRigKernel.evaluateRig(working, out, K).scene; } catch (error) { console.warn("Rig evaluation failed:", error); } }
-    return out;
+    let shown = out;
+    if (global.ContinuumRigKernel) { try { shown = global.ContinuumRigKernel.evaluateRig(working, out, K).scene; } catch (error) { console.warn("Rig evaluation failed:", error); } }
+    // Effects (particles, rigid bodies, cloth, ropes, hair) at this frame.
+    if (global.ContinuumFX) shown = global.ContinuumFX.display(working, shown, time);
+    return shown;
   }
   function settle() { lastSig = new Map(scene().filter(K.hasAnimation).map(o => [o.id, sigOf(o)])); }
   function setTime(t, options = {}) {

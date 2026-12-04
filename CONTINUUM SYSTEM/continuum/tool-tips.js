@@ -172,6 +172,15 @@
     "#renderStop": ["Stop", "Stop rendering and keep the image so far.", "Esc"],
     "#renderSave": ["Save", "PNG saves the pass as shown. OpenEXR keeps full linear light and every pass."],
     '[data-rs="device"]': ["Render On", "Graphics card (fast, WebGL2) or processor (all cores). Automatic picks the graphics card when it can; both make the same image."],
+    '[data-fx-act="add-particles"]': ["Particles", "Add a particle system: a stream of small particles with gravity, collisions and fields."],
+    '[data-fx-act="add-field"]': ["Field", "Add a force: gravity, wind, turbulence, vortex, radial push or pull, or drag."],
+    '[data-fx-act="add-rigid"]': ["Rigid Body", "Selected objects fall, tumble and stack when you press Play."],
+    '[data-fx-act="add-collider"]': ["Collider", "Selected objects stay put but other effects bounce off them."],
+    '[data-fx-act="add-cloth"]': ["Cloth", "Turn the selected plate into fabric that drapes, hangs from pins and moves in wind."],
+    '[data-fx-act="add-rope"]': ["Rope", "A rope between two selected objects, hanging from one, or on its own."],
+    '[data-fx-act="add-hair"]': ["Hair", "Grow hair or fur on the selected object; it sways as the object moves."],
+    '[data-fx-act="bake"]': ["Bake Rigid Bodies", "Turn the rigid-body simulation into keyframes you can edit and export."],
+    '[data-fx-act="reset"]': ["Re-simulate", "Run the simulation again from the first frame."],
     "#csqAdd": ["Add Shot", "Add a shot for the selected camera (or the next unused one), starting after the last shot."],
     "#csqPlay": ["Play Sequence", "Play the shots back to back, cutting between their cameras.", "Space"],
     "#csqPlayblast": ["Sequence Playblast", "Record the viewport through each shot's camera and save it as a WebM video."],
@@ -227,7 +236,7 @@
     "#toolFit": ["Frame All", "Fit the whole design in view."]
   };
 
-  const CONTAINERS = ".toolRail, #drawingStudio, #sketchStudio, #blueprintStudio, #scanStudio, #imageForgePanel, #renderStudio, #materialGraph, #cameraSequencer";
+  const CONTAINERS = ".toolRail, #drawingStudio, #sketchStudio, #blueprintStudio, #scanStudio, #imageForgePanel, #renderStudio, #materialGraph, #cameraSequencer, #fxPanel";
   const PROFILE_FOR = { home: null, model: "main-3d", draw: "drawing", sketch: "sketch", blueprint: "blueprint", scan: "scan", forge: "image-forge" };
   const SELECTORS = Object.keys(TIPS);
 

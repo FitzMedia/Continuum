@@ -135,7 +135,10 @@
       mesh_hash:item.mesh_hash || "",mesh:item.primitive === "mesh" && item.mesh ? item.mesh : null,feature:item.feature || null,
       modifiers:Array.isArray(item.modifiers)?item.modifiers:[],material:item.material&&typeof item.material==="object"?item.material:null,
       source_ids:Array.isArray(item.source_ids)?item.source_ids:[],
-      ...(item.primitive==="rig"&&item.rig?{rig:item.rig}:{}),...(item.curve?{curve:item.curve}:{}),...(item.anim?{anim:item.anim}:{})
+      ...(item.primitive==="rig"&&item.rig?{rig:item.rig}:{}),...(item.curve?{curve:item.curve}:{}),...(item.anim?{anim:item.anim}:{}),
+      // Rigging (constraints, driven keys, skin, blend shapes) and effects (rigid bodies, colliders, cloth, ropes, hair).
+      ...(Array.isArray(item.constraints)&&item.constraints.length?{constraints:item.constraints}:{}),...(Array.isArray(item.drivenKeys)&&item.drivenKeys.length?{drivenKeys:item.drivenKeys}:{}),
+      ...(item.skin?{skin:item.skin}:{}),...(item.blendShape?{blendShape:item.blendShape}:{}),...(item.fx&&typeof item.fx==="object"?{fx:item.fx}:{})
     })));
   }
 
