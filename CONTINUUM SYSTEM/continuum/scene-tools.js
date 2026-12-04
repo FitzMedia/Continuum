@@ -183,7 +183,48 @@
     return studios;
   }
 
-  const PURE = { recomputeNormals, normalizedFromWorld, worldMeshOf, freezeTransforms, centerPivot, combineMeshes, similarIds, cameraFromView, lightRig, documentationModel, hexOf };
+  // ---------- Scene documents (Sentra's scene designs, other Continuum projects) ----------
+  // A scene document is { format: "continuum.scene.v1", title, scene: [objects] } or a bare
+  // array of objects. Merging it into a scene keeps every imported object, renames any id
+  // that is already taken (and every reference to it: targets, surfaces, attachments,
+  // constraints, shot cameras), and returns the timeline, solver and shot settings to merge.
+  const SCENE_SETTINGS_ID = "continuum-scene-settings";
+  const SCENE_PRIMITIVES = ["box", "cylinder", "sphere", "cone", "wedge", "tube", "plate", "mesh", "rig"];
+  function mergeSceneDocument(current, doc, options = {}) {
+    const list = Array.isArray(doc) ? doc : Array.isArray(doc?.scene) ? doc.scene : null;
+    if (!list) throw new Error("This file is not a Continuum scene (expected a scene list).");
+    if (list.length > 5000) throw new Error("This scene has more than 5000 objects.");
+    const taken = new Set((current || []).map(o => o && o.id));
+    let settings = null;
+    const objects = [];
+    for (const raw of list) {
+      if (!raw || typeof raw !== "object") continue;
+      if (raw.id === SCENE_SETTINGS_ID || raw.rig?.kind === "scene-settings") { settings = raw.rig?.animation || null; continue; }
+      if (!SCENE_PRIMITIVES.includes(raw.primitive)) throw new Error(`Object "${raw.name || raw.id}" has an unknown shape type.`);
+      for (const k of ["position", "rotation", "dimensions"]) if (raw[k] != null && !(Array.isArray(raw[k]) && raw[k].length === 3 && raw[k].every(Number.isFinite))) throw new Error(`Object "${raw.name || raw.id}" has an invalid ${k}.`);
+      objects.push(JSON.parse(JSON.stringify(raw)));
+    }
+    // New ids for collisions, then rewrite every reference.
+    const rename = new Map(), used = new Set(taken);
+    const fresh = id => { let n = 2, next = `${id}-${n}`; while (used.has(next)) next = `${id}-${++n}`; return next; };
+    for (const o of objects) {
+      let id = String(o.id || "").trim() || (options.createId ? options.createId() : `imported-${used.size + 1}`);
+      if (used.has(id)) { const next = fresh(id); rename.set(id, next); id = next; }
+      else if (id !== o.id) rename.set(o.id, id);
+      o.id = id; used.add(id);
+    }
+    const remap = v => {
+      if (typeof v === "string") return rename.has(v) ? rename.get(v) : v;
+      if (Array.isArray(v)) return v.map(remap);
+      if (v && typeof v === "object") { const out = {}; for (const [k, x] of Object.entries(v)) out[k] = k === "id" ? x : remap(x); return out; }
+      return v;
+    };
+    const out = objects.map(o => Object.assign(remap(o), { id: o.id }));
+    if (settings) settings = remap(settings);
+    return { objects: out, settings, renamed: Object.fromEntries(rename), title: Array.isArray(doc) ? "" : String(doc.title || "") };
+  }
+
+  const PURE = { recomputeNormals, normalizedFromWorld, worldMeshOf, freezeTransforms, centerPivot, combineMeshes, similarIds, cameraFromView, lightRig, documentationModel, hexOf, mergeSceneDocument };
   if (typeof module !== "undefined" && module.exports) module.exports = PURE;
   if (!global.document) { global.ContinuumSceneTools = PURE; return; }
 

@@ -103,6 +103,115 @@ const GUIDES = Object.freeze([
       "File › Save Project As… makes a copy of the whole project; File › Print… prints the current view with a parts list.",
       "Exports and final saves are the owner's: Sentra prepares drafts, the owner approves."
     ]
+  },
+  {
+    id: "render",
+    title: "Render a finished image (the production renderer)",
+    when: "The owner wants a photoreal still: product shots, portfolio images, client previews.",
+    menu: ["Rendering › Render › Render Current Frame", "Rendering › Render › Interactive Render", "Rendering › Render Setup › Output Settings", "Rendering › Render Setup › Color Management", "Rendering › Render Setup › AOVs / Passes", "Rendering › Cameras › Depth of Field"],
+    steps: [
+      "Switch the menu set to Rendering and choose Render › Render Current Frame. The Render window opens and the image sharpens as samples add up; Stop ends it early.",
+      "Pick the camera at the top (Current view or a scene camera). Output sets the size (HD, Full HD, 4K, custom) and PNG or 32-bit OpenEXR; Transparent background drops the backdrop.",
+      "Quality & lighting: Samples per pixel (64 is a good start, 256 for finals), light bounces, Denoise finished renders (on by default), and Render on: Automatic uses the graphics card when it can, otherwise every processor core. Both give the same image.",
+      "No lights in the scene? It uses a studio three-light setup. Background light: Studio, Sky, a solid colour, or none.",
+      "Color Management: Filmic (ACES) or AgX look like a camera; Standard is plain sRGB. Exposure brightens or darkens without re-rendering.",
+      "Depth of field lives on the camera: a lower f-stop blurs more; focus distance 0 focuses where the camera looks.",
+      "Interactive Render re-renders as you move things. Save writes PNG or EXR (EXR keeps the passes: albedo, normal, depth, object ID)."
+    ],
+    sentra_can: "Sentra places cameras (camera op with f_stop and focus_distance) and lights (light op with radius for soft shadows); the owner presses Render."
+  },
+  {
+    id: "batch-render",
+    title: "Render many images or an animation at once",
+    when: "Turntables, every camera angle, frame sequences, layered passes for compositing.",
+    menu: ["Rendering › Render › Batch Render", "Rendering › Render Setup › Render Layers"],
+    steps: [
+      "Render Setup › Render Layers: add layers that show only some objects, or override materials (clay, glossy) for a quick look-dev pass.",
+      "Render › Batch Render: choose which cameras (current, all scene cameras, or the camera sequence) and, for animation, a frame range and step.",
+      "Everything is saved into one ZIP with a manifest; EXR keeps every pass for compositing."
+    ]
+  },
+  {
+    id: "materials",
+    title: "Make materials and textures (the shader graph)",
+    when: "Wood, marble, painted metal, labels and decals, worn or bumpy surfaces, the owner's own photos as textures.",
+    menu: ["Rendering › Lighting / Shading › Shader Graph", "Rendering › Lighting / Shading › Apply Material", "Rendering › Texturing › Procedural Textures", "Rendering › Texturing › Image Textures", "Rendering › Texturing › Texture Placement", "Rendering › Texturing › UDIM Workflows"],
+    steps: [
+      "Select the object and choose Lighting / Shading › Shader Graph. Start from a preset (checker, marble, wood, rusty metal, bumpy paint, image) and watch the preview ball update.",
+      "Add nodes from the left (Noise, Voronoi, Waves, Gradient, Image, Colour Ramp, Mix, Maths, Bump…). Drag from a dot on the right of one node to a dot on the left of another to connect them; select a wire or node and press Delete to remove it.",
+      "Plug results into the Material Output: base colour, roughness, metalness, emission, alpha (see-through) and normal (bump).",
+      "Texturing › Image Textures uploads a picture. Objects without a UV map (built-in shapes) get it projected from three sides automatically; Texture Placement moves, turns and scales it.",
+      "UDIM Workflows loads a set of tiles named like paint.1001.png, paint.1002.png.",
+      "Simple looks without a graph: Apply Material, or the Metal, Paint and Rubber presets."
+    ],
+    sentra_can: "Sentra sets colour, metalness, roughness and a procedural texture (material op with texture: checker, marble, wood, rustyMetal or bumpyPaint)."
+  },
+  {
+    id: "camera-sequence",
+    title: "Cut between cameras (the camera sequencer)",
+    when: "An animation that switches angles: an intro wide shot, a close-up, an overhead view.",
+    menu: ["Rendering › Cameras › Create Camera", "Rendering › Cameras › Camera Sequencer", "Rendering › Render › Batch Render"],
+    steps: [
+      "Make a camera for each angle (Cameras › Create Camera places one at the current view).",
+      "Cameras › Camera Sequencer opens the shot track. Add shot uses the selected camera; give each shot a name and a start and end frame. Drag shots to reorder; double-click one to look through it.",
+      "Play sequence previews the cut; Playblast records it as video; Save EDL hands the cut to an editing app.",
+      "Render sequence renders every frame of every shot into one ZIP, numbered in order."
+    ],
+    sentra_can: "Sentra adds shots with the shot op (camera, start, end)."
+  },
+  {
+    id: "particles",
+    title: "Particles and forces (sparks, dust, snow, streams)",
+    when: "Lots of small things moving: sparks, spray, falling snow, smoke-like puffs, confetti.",
+    menu: ["FX › Particles › Particle System", "FX › Particles › Emitters", "FX › Particles › Particle Instancer", "FX › Fields / Solvers › Gravity / Turbulence Fields", "FX › Fields / Solvers › Effects Panel…"],
+    steps: [
+      "Switch the menu set to FX. Particles › Particle System adds a stream from a point; select an object first and use Particles › Emitters to emit from its surface.",
+      "In the Effects panel set particles per second, first and last frame, lifetime, speed, spread and size. Press Play (Alt+V) to watch.",
+      "Fields / Solvers › Gravity / Turbulence Fields adds a force; in the Effects panel change it to wind, vortex, radial push/pull or drag, and give it a reach if it should only act nearby.",
+      "Particle Instancer: select a small object and the particle system to put a copy of that object on every particle (pointing along its motion).",
+      "Particles bounce off the ground and any collider (Fields / Solvers › Collision Solver)."
+    ],
+    sentra_can: "Sentra adds particle systems and fields with the effect op (kind particles or field)."
+  },
+  {
+    id: "rigid-bodies",
+    title: "Drop, stack and knock things over (rigid bodies)",
+    when: "Objects falling onto a table, a stack collapsing, dice rolling, packaging drop tests.",
+    menu: ["FX › Fields / Solvers › Rigid Body Solver", "FX › Fields / Solvers › Collision Solver", "FX › Fields / Solvers › Bake Rigid Bodies to Keys", "FX › Fields / Solvers › Effects Panel…"],
+    steps: [
+      "Select the objects that should fall and choose Fields / Solvers › Rigid Body Solver. Select the table, floor or obstacles and choose Collision Solver.",
+      "Press Play. The ground plane is on by default; gravity, steps per frame and the ground height are in the Effects panel under Solver.",
+      "Per object: mass, bounce and friction. Spheres collide as spheres; other shapes as their box.",
+      "Fields / Solvers › Bake Rigid Bodies to Keys turns the motion into keyframes you can edit and export to glTF or USD."
+    ],
+    sentra_can: "Sentra marks objects with the effect op (kind rigid, passive or collider)."
+  },
+  {
+    id: "cloth-hair",
+    title: "Cloth, ropes and hair",
+    when: "A tablecloth or flag, a cover draped over a product, a hanging cable or rope, fur or hair on a character.",
+    menu: ["FX › Cloth / Hair › Cloth", "FX › Cloth / Hair › Ropes / Strands", "FX › Cloth / Hair › Hair / Groom", "FX › Fields / Solvers › Collision Solver", "FX › Fields / Solvers › Effects Panel…"],
+    steps: [
+      "Cloth: select a plate and choose Cloth / Hair › Cloth. Mark what it should rest on with Collision Solver, then press Play. In the Effects panel pin the top edge or corners (a flag or curtain), and set weight, stretch and bend.",
+      "Wind from a field blows cloth; pins can follow another object (a pole that moves).",
+      "Ropes: select two objects and choose Ropes / Strands to hang a rope between them (one object: it hangs from it).",
+      "Hair: select an object and choose Hair / Groom; set count, length, thickness, stiffness and curl. It sways as the object moves and stays outside round heads.",
+      "These render normally but are not solid parts: they never go into booleans, STL or print checks."
+    ],
+    sentra_can: "Sentra sets up cloth, ropes and hair with the effect op (kind cloth, rope or hair)."
+  },
+  {
+    id: "sentra-scenes",
+    title: "Open a scene Sentra set up",
+    when: "Sentra built a scene (props, cameras, lights, materials, animation, effects) on her workbench and the owner approved it.",
+    menu: ["File › Import Model…"],
+    steps: [
+      "Approve the scene in chat (\"approve design <id>\"). Sentra saves scene.continuum.json and scene.glb in her exports folder and tells you where.",
+      "In Continuum choose File › Import Model…, press Import STL, OBJ or scene, and pick scene.continuum.json. Everything is added to the open project in one step; Undo removes it.",
+      "Names that are already used get a number added, and every link (targets, attachments, shot cameras) follows the new name.",
+      "scene.glb opens in Blender, Maya, Unreal or any glTF viewer."
+    ],
+    sentra_can: "Sentra builds scene designs on her workbench when asked to set up a shot, a render, an animation or a simulation."
   }
 ]);
 
