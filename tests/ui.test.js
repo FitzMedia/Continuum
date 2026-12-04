@@ -615,6 +615,53 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Round Edges: exact on a box, rebuilt on a boolean result, one Undo each, drawn rounded", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+    const api = (fn, arg) => page.evaluate(fn, arg);
+    const id = await api(() => { const a = window.ContinuumCreatorAPI.addPrimitive("box", { position: [0, 15, 0], dimensions: [60, 30, 40] }); window.ContinuumCreatorAPI.selectIds([a.id]); return a.id; });
+    const pixels = () => page.evaluate(() => { const v = window.ContinuumCreatorAPI.viewport(); v.setView("front"); v.render?.(); return v.canvas.toDataURL("image/png").length; });
+    const sharp = await pixels();
+    await runMenu("Round Edges…");
+    await page.fill("#stEdgeSize", "8");
+    await page.click("#stEdgeApply");
+    assert.deepEqual(await api(id => window.ContinuumCreatorAPI.objectById(id).edge, id), { kind: "round", size: 8, segments: 8 });
+    assert.notEqual(await pixels(), sharp, "the viewport draws the rounded box");
+    await runMenu("Chamfer Edges…");
+    assert.equal(await page.$eval("#stEdgeKind", n => n.value), "chamfer");
+    assert.equal(await page.$eval("#stEdgeSize", n => n.value), "8", "the panel shows the current size");
+    await page.fill("#stEdgeSize", "3");
+    await page.click("#stEdgeApply");
+    assert.deepEqual(await api(id => window.ContinuumCreatorAPI.objectById(id).edge, id), { kind: "chamfer", size: 3, segments: 8 });
+    await page.click("#undoCreator");
+    assert.equal(await api(id => window.ContinuumCreatorAPI.objectById(id).edge.kind, id), "round");
+
+    // A boolean result is rebuilt with its inside corner filleted.
+    await api(() => { const api = window.ContinuumCreatorAPI; const a = api.addPrimitive("box", { position: [100, 5, 0], dimensions: [40, 10, 30] }); const b = api.addPrimitive("cylinder", { position: [100, 15, 0], dimensions: [14, 20, 14] }); api.selectIds([a.id, b.id]); });
+    await runMenu("Boolean Union");
+    const union = await api(() => window.ContinuumCreatorAPI.selectedObjects()[0]);
+    assert.equal(union.primitive, "mesh");
+    await runMenu("Round Edges…");
+    await page.fill("#stEdgeSize", "2");
+    await page.selectOption("#stEdgeWhich", "inner");
+    await page.selectOption("#stEdgeQuality", "draft");
+    await page.click("#stEdgeApply");
+    const rounded = await api(() => window.ContinuumCreatorAPI.selectedObjects()[0]);
+    assert.equal(rounded.feature.type, "round_edges");
+    assert.ok(rounded.mesh.indices.length > union.mesh.indices.length);
+    const integrity = await api(o => window.ContinuumCSG.meshIntegrity(window.ContinuumCSG.worldTrianglesFromGeometry(o)), rounded);
+    assert.equal(integrity.watertight, true, JSON.stringify(integrity).slice(0, 200));
+    await page.click("#undoCreator");
+    assert.equal(await api(() => window.ContinuumCreatorAPI.selectedObjects()[0].feature?.type || ""), union.feature?.type || "");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("A Sentra scene file opens into the project in one undoable step", async () => {
     const { page, context, errors } = await openPage();
     await page.click('[data-studio-tab="model"]');

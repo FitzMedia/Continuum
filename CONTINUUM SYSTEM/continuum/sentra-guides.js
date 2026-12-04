@@ -20,6 +20,20 @@ const GUIDES = Object.freeze([
     menu_paths_in_studio: { sketch: ["Create › Spline", "Create › Finish Spline", "Dimension › Apply Dimension", "Sketch › Finish Sketch / Create Feature"] }
   },
   {
+    id: "round-edges",
+    title: "Round or chamfer the edges of a part (fillets)",
+    when: "Sharp edges should be softened: a rounded case, a filleted bracket corner, a chamfered lead-in, a part that is nicer to hold or prints without sharp corners.",
+    menu: ["Modeling › Edit Mesh › Round Edges…", "Modeling › Edit Mesh › Chamfer Edges…"],
+    steps: [
+      "Select the part and choose Modeling › Edit Mesh › Round Edges… (or Chamfer Edges… for a 45° cut).",
+      "Type the size in millimetres. For boxes, plates, cylinders, tubes and cones the rounding is exact and stays editable: open the panel again to change it, or set 0 to remove it.",
+      "For anything else (a boolean result, a combined mesh, an imported STL) choose which edges: Outside edges rounds every convex edge, Inside corners fills every concave corner with a fillet, Both does both. The part is rebuilt to about a tenth of a millimetre at Standard quality; use Fine for small radii.",
+      "Round after the booleans are done, because the rounding bakes the part into a mesh. Undo (Ctrl+Z) restores the original.",
+      "A radius larger than half the thinnest wall removes that wall, so keep it below that."
+    ],
+    sentra_can: "Sentra can do this herself: give an add op round: <mm> or chamfer: <mm> for an exact rounded primitive, or use the round op ({ op: \"round\", target, radius, edges: \"outer\" | \"inner\" | \"both\" }) on any solid, such as a boolean result."
+  },
+  {
     id: "freeform-surface",
     title: "Make a freeform or organic surface",
     when: "The shape is curved in 3D rather than a flat profile with depth.",

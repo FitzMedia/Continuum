@@ -787,8 +787,27 @@
         feature: input.feature && typeof input.feature === "object" ? JSON.parse(JSON.stringify(input.feature)) : null,
         modifiers: Array.isArray(input.modifiers) ? JSON.parse(JSON.stringify(input.modifiers)) : [],
         material: input.material && typeof input.material === "object" ? JSON.parse(JSON.stringify(input.material)) : { model:"continuum-standard", metalness:0, roughness:0.45, emission:0 },
-        source_ids: Array.isArray(input.source_ids) ? input.source_ids.map(String) : []
+        source_ids: Array.isArray(input.source_ids) ? input.source_ids.map(String) : [],
+        edge: input.edge && typeof input.edge === "object" && Number(input.edge.size) > 0 ? { kind: input.edge.kind === "chamfer" ? "chamfer" : "round", size: Number(input.edge.size), segments: Number(input.edge.segments) || 8 } : null
       };
+    }
+
+    // Rounded or chamfered primitive: the CSG engine's exact mesh, put in unit space so the
+    // object's own size scales it back (one geometry for view, render, booleans and export).
+    edgedMesh(creator) {
+      const C = global.ContinuumCSG;
+      if (!creator.edge || !C?.edgedPrimitiveMesh || !C.EDGED_PRIMITIVES.includes(creator.primitive)) return null;
+      const key = [creator.primitive, creator.dimensions.join(","), creator.edge.kind, creator.edge.size, creator.edge.segments].join("|");
+      this.edgedMeshCache = this.edgedMeshCache || new Map();
+      const cached = this.edgedMeshCache.get(key);
+      if (cached) return cached;
+      const m = C.edgedPrimitiveMesh(creator.primitive, creator.dimensions, creator.edge);
+      const d = creator.dimensions, data = { positions: m.positions.map((v, i) => v / d[i % 3]), normals: m.normals.map((v, i) => v * d[i % 3]), indices: m.indices };
+      for (let i = 0; i < data.normals.length; i += 3) { const l = Math.hypot(data.normals[i], data.normals[i + 1], data.normals[i + 2]) || 1; data.normals[i] /= l; data.normals[i + 1] /= l; data.normals[i + 2] /= l; }
+      const entry = { mesh: createMesh(this.gl, data), data };
+      if (this.edgedMeshCache.size > 64) { const [k, old] = this.edgedMeshCache.entries().next().value; this.disposeMeshBuffer(old.mesh); this.edgedMeshCache.delete(k); }
+      this.edgedMeshCache.set(key, entry);
+      return entry;
     }
 
     setCreatorScene(scene) {
@@ -1089,6 +1108,8 @@
         let rotation = creator.rotation.map(value=>Number(value||0)*Math.PI/180);
         if (creator.primitive === "tube") mesh = this.tubeMesh(0.62);
         if (creator.primitive === "plate") mesh = this.meshes.box;
+        const edged = creator.edge ? this.edgedMesh(creator) : null;
+        if (edged) mesh = edged.mesh;
         if (!mesh) continue;
         const color = creator.operation === "subtract" ? [0.90,0.30,0.34,0.34] : creator.color;
         const semanticId = "creator." + creator.id;
@@ -1099,7 +1120,7 @@
           alpha:creator.operation === "subtract" ? 0.34 : (color[3] == null ? 1 : color[3]),
           anchor:creator.position.slice(), creatorObject:creator, locked:creator.locked,
           material:creator.material || {metalness:0,roughness:0.45,emission:0},
-          cpuMesh: creator.primitive === "mesh" ? creator.mesh : (creator.primitive === "plate" ? this.meshData.box : this.meshData[creator.primitive] || null)
+          cpuMesh: edged ? edged.data : creator.primitive === "mesh" ? creator.mesh : (creator.primitive === "plate" ? this.meshData.box : this.meshData[creator.primitive] || null)
         });
       }
       this.objects = objects;

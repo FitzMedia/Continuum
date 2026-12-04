@@ -44,6 +44,7 @@ const BROWSER_ASSETS = new Set([
   "surface-reconstruction.js",
   "sketch-kernel.js",
   "csg-engine.js",
+  "fillet-engine.js",
   "adaptive-mount-engine.js",
   "continuum-one.js",
   "studio3d-tools.js",

@@ -322,11 +322,161 @@
   function isRig(object) { return Boolean(object && (object.primitive === "rig" || object.fxDisplay || (object.fx && (object.fx.cloth || object.fx.rope || object.fx.hair)))); }
   function solidObjects(objects) { return (objects || []).filter(object => object && !isRig(object)); }
 
+
+  // ---------- Rounded and chamfered edges on primitives (exact) ----------
+  // object.edge = { kind: "round" | "chamfer", size: mm }. Built at the object's real size
+  // (so a 3 mm round stays 3 mm on any box), centred, with analytic normals.
+  const EDGED_PRIMITIVES = ["box", "plate", "cylinder", "tube", "cone"];
+  function edgeSpec(object) {
+    const e = object && object.edge;
+    if (!e || !EDGED_PRIMITIVES.includes(object.primitive)) return null;
+    const size = Number(e.size);
+    if (!(size > 0)) return null;
+    return { kind: e.kind === "chamfer" ? "chamfer" : "round", size, segments: Math.max(1, Math.min(24, Math.round(Number(e.segments) || 8))) };
+  }
+  // Largest edge size a shape can take (keeps faces from inverting).
+  function maxEdgeSize(primitive, dims) {
+    const d = dims.map(v => Math.abs(Number(v) || 1));
+    if (primitive === "box" || primitive === "plate") return Math.min(d[0], d[1], d[2]) / 2 * 0.999;
+    const R = Math.min(d[0], d[2]) / 2;
+    if (primitive === "tube") return Math.min(R * 0.38 / 2, d[1] / 2) * 0.999;
+    if (primitive === "cone") return Math.min(R, d[1]) * 0.45;
+    return Math.min(R, d[1] / 2) * 0.999;
+  }
+  function roundedBoxMesh(dims, size, chamfer, segs) {
+    const h = dims.map(v => Math.abs(Number(v) || 1) / 2);
+    const r = Math.min(size, Math.min(h[0], h[1], h[2]) * 0.999);
+    const e = h.map(v => v - r), s = chamfer ? 1 : segs;
+    const P = [], N = [], I = [];
+    // Rings from the top pole to the bottom pole, each quarter arc with its own end rows,
+    // so the rows between quarters become the flat faces of the box.
+    const rows = [];
+    for (let half = 0; half < 2; half++) for (let i = 0; i <= s; i++) { const t = (half * 90 + (i / s) * 90) * Math.PI / 180; rows.push({ t, sy: half === 0 ? 1 : -1 }); }
+    const cols = [];
+    for (let q = 0; q < 4; q++) for (let j = 0; j <= s; j++) { const ph = (q * 90 + (j / s) * 90) * Math.PI / 180; cols.push({ ph, sx: q === 0 || q === 3 ? 1 : -1, sz: q < 2 ? 1 : -1 }); }
+    const W = cols.length;
+    for (const row of rows) for (const c of cols) {
+      const n = [Math.sin(row.t) * Math.cos(c.ph), Math.cos(row.t), Math.sin(row.t) * Math.sin(c.ph)];
+      P.push(n[0] * r + c.sx * e[0], n[1] * r + row.sy * e[1], n[2] * r + c.sz * e[2]); N.push(n[0], n[1], n[2]);
+    }
+    const at = (i, j) => i * W + (j % W);
+    for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < W; j++) {
+      const a = at(i, j), b = at(i, j + 1), c = at(i + 1, j), d = at(i + 1, j + 1);
+      I.push(a, b, d, a, d, c); // outward: rows go down, columns go round counter-clockwise seen from above
+    }
+    // Flat top and bottom caps between the four corner points of the polar rows.
+    const corner = (i, q) => at(i, q * (s + 1));
+    const top = [0, 1, 2, 3].map(q => corner(0, q)), bot = [0, 1, 2, 3].map(q => corner(rows.length - 1, q));
+    I.push(top[0], top[2], top[1], top[0], top[3], top[2]);
+    I.push(bot[0], bot[1], bot[2], bot[0], bot[2], bot[3]);
+    return finishEdged(P, N, I, chamfer);
+  }
+  // Fillet the corners of a 2D profile (rho, y) where rho ≥ 0. corners: indices to round.
+  function filletPolyline(points, corners, size, segs, chamfer) {
+    const out = [];
+    for (let i = 0; i < points.length; i++) {
+      if (!corners.includes(i)) { out.push(points[i].slice()); continue; }
+      const p = points[i], a = points[i - 1], b = points[i + 1];
+      const da = [a[0] - p[0], a[1] - p[1]], db = [b[0] - p[0], b[1] - p[1]];
+      const la = Math.hypot(da[0], da[1]), lb = Math.hypot(db[0], db[1]);
+      const ua = [da[0] / la, da[1] / la], ub = [db[0] / lb, db[1] / lb];
+      const ang = Math.acos(Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1])));
+      let t = size / Math.tan(ang / 2);
+      t = Math.min(t, la * 0.499, lb * 0.499);
+      const r = t * Math.tan(ang / 2);
+      const pa = [p[0] + ua[0] * t, p[1] + ua[1] * t], pb = [p[0] + ub[0] * t, p[1] + ub[1] * t];
+      if (chamfer) { out.push(pa, pb); continue; }
+      const bis = [ua[0] + ub[0], ua[1] + ub[1]], bl = Math.hypot(bis[0], bis[1]);
+      const c = [p[0] + bis[0] / bl * (r / Math.sin(ang / 2)), p[1] + bis[1] / bl * (r / Math.sin(ang / 2))];
+      const a0 = Math.atan2(pa[1] - c[1], pa[0] - c[0]);
+      let a1 = Math.atan2(pb[1] - c[1], pb[0] - c[0]);
+      let sweep = a1 - a0; while (sweep > Math.PI) sweep -= 2 * Math.PI; while (sweep < -Math.PI) sweep += 2 * Math.PI;
+      for (let k = 0; k <= segs; k++) { const an = a0 + sweep * (k / segs); out.push([c[0] + Math.cos(an) * r, c[1] + Math.sin(an) * r]); }
+    }
+    return out;
+  }
+  // Revolve a profile around Y. closed = profile is a loop (tube); otherwise it runs
+  // from the axis (bottom) to the axis (top). Elliptical sections scale X and Z.
+  function revolveProfile(profile, dims, closed, around = 48) {
+    const sx = 1, sz = (Math.abs(dims[2]) || 1) / (Math.abs(dims[0]) || 1);
+    const P = [], N = [], I = [], n = profile.length;
+    const tang = i => { const a = profile[Math.max(0, i - 1)], b = profile[Math.min(n - 1, i + 1)]; if (closed) { const pa = profile[(i - 1 + n) % n], pb = profile[(i + 1) % n]; return [pb[0] - pa[0], pb[1] - pa[1]]; } return [b[0] - a[0], b[1] - a[1]]; };
+    for (let j = 0; j < around; j++) {
+      const ph = j / around * Math.PI * 2, c = Math.cos(ph), s = Math.sin(ph);
+      for (let i = 0; i < n; i++) {
+        const [rho, y] = profile[i], t = tang(i), nl = Math.hypot(t[0], t[1]) || 1;
+        // Outward normal of the profile (rotate the tangent by -90°).
+        const nr = t[1] / nl, ny = -t[0] / nl;
+        P.push(rho * c * sx, y, rho * s * sz); N.push(nr * c, ny, nr * s / sz);
+      }
+    }
+    const at = (j, i) => (j % around) * n + i;
+    const segCount = closed ? n : n - 1;
+    for (let j = 0; j < around; j++) for (let i = 0; i < segCount; i++) {
+      const i2 = (i + 1) % n, a = at(j, i), b = at(j, i2), c = at(j + 1, i), d = at(j + 1, i2);
+      if (!closed && profile[i][0] === 0) { I.push(a, b, d); continue; }
+      if (!closed && profile[i2][0] === 0) { I.push(a, b, c); continue; }
+      I.push(a, b, d, a, d, c);
+    }
+    return { P, N, I };
+  }
+  function finishEdged(P, N, I, flatShade) {
+    // Drop degenerate triangles (poles), then optionally split for flat (chamfer) shading.
+    const tri = [];
+    for (let k = 0; k < I.length; k += 3) {
+      const a = I[k] * 3, b = I[k + 1] * 3, c = I[k + 2] * 3;
+      const u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], v = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+      const cx = u[1] * v[2] - u[2] * v[1], cy = u[2] * v[0] - u[0] * v[2], cz = u[0] * v[1] - u[1] * v[0];
+      if (Math.hypot(cx, cy, cz) > 1e-9) tri.push(I[k], I[k + 1], I[k + 2]);
+    }
+    if (!flatShade) return { positions: P, normals: N, indices: tri };
+    const positions = [], normals = [], indices = [];
+    for (let k = 0; k < tri.length; k += 3) {
+      const ids = [tri[k], tri[k + 1], tri[k + 2]].map(i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+      const u = ids[1].map((x, q) => x - ids[0][q]), v = ids[2].map((x, q) => x - ids[0][q]);
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n);
+      for (const p of ids) { positions.push(...p); normals.push(n[0] / l, n[1] / l, n[2] / l); indices.push(indices.length); }
+    }
+    return { positions, normals, indices };
+  }
+  function edgedPrimitiveMesh(primitive, dims, edge) {
+    const d = dims.map(v => Math.abs(Number(v) || 1));
+    const size = Math.min(edge.size, maxEdgeSize(primitive, d)), chamfer = edge.kind === "chamfer", segs = edge.segments || 8;
+    if (primitive === "box" || primitive === "plate") return roundedBoxMesh(d, size, chamfer, segs);
+    const R = d[0] / 2, H = d[1] / 2;
+    let out;
+    if (primitive === "tube") {
+      // Wall cross-section (inner radius 62 % of outer, as the tube primitive), all four corners rounded.
+      const Ri = R * 0.62, loop = [[Ri, -H], [R, -H], [R, H], [Ri, H]];
+      const wrapped = [loop[3]].concat(loop, [loop[0]]);
+      const prof = filletPolyline(wrapped, [1, 2, 3, 4], size, Math.max(2, Math.round(segs / 2)), chamfer).slice(1, -1);
+      out = revolveProfile(prof, d, true);
+    } else if (primitive === "cone") {
+      const prof = filletPolyline([[0, -H], [R, -H], [0, H]], [1], size, segs, chamfer);
+      out = revolveProfile(prof, d, false);
+    } else {
+      const prof = filletPolyline([[0, -H], [R, -H], [R, H], [0, H]], [1, 2], size, segs, chamfer);
+      out = revolveProfile(prof, d, false);
+    }
+    return finishEdged(out.P, out.N, out.I, chamfer);
+  }
+  function edgedSolid(object) {
+    const spec = edgeSpec(object);
+    const mesh = edgedPrimitiveMesh(object.primitive, object.dimensions || [1, 1, 1], spec);
+    const polygons = [];
+    for (let k = 0; k < mesh.indices.length; k += 3) {
+      const pts = [0, 1, 2].map(q => { const i = mesh.indices[k + q] * 3; return [mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 2]]; });
+      polygons.push(polygon(pts));
+    }
+    return transformSolid(new Solid(polygons), { position: object.position || [0, 0, 0], rotation: object.rotation || [0, 0, 0], dimensions: [1, 1, 1] });
+  }
+
   function solidFromObject(object) {
     if (!object || object.visible === false) throw new Error("The selected object is hidden.");
     if (isRig(object)) throw new Error(object.primitive === "rig" ? "Cameras and lights have no solid geometry." : "Cloth, ropes, hair and particles are not solid geometry.");
     const transform = { position:object.position || [0,0,0], rotation:object.rotation || [0,0,0], dimensions:object.dimensions || [1,1,1] };
     if (object.primitive === "mesh") return meshSolid(object.mesh, transform);
+    if (edgeSpec(object)) return edgedSolid(object);
     return transformSolid(primitiveSolid(object.primitive === "plate" ? "box" : object.primitive), transform);
   }
 
@@ -1177,7 +1327,7 @@
     return lines.join("\n") + "\n";
   }
 
-  const API={worldPoint:(point,transform)=>transformPoint(Vector.from(point),transform).toArray(),solidFromLoops,loopsGeometry,isRig,solidObjects,repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
+  const API={edgedPrimitiveMesh,maxEdgeSize,edgeSpec,EDGED_PRIMITIVES,worldPoint:(point,transform)=>transformPoint(Vector.from(point),transform).toArray(),solidFromLoops,loopsGeometry,isRig,solidObjects,repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
   global.ContinuumCSG=API;
   if(typeof module!=="undefined"&&module.exports)module.exports=API;
 })(typeof window!=="undefined"?window:globalThis);

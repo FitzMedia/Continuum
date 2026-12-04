@@ -349,6 +349,7 @@ function continuumCanvasHtml(options = {}) {
 <script src="/api/sentra/continuum/assets/sketch-kernel.js"></script>
 <script src="/api/sentra/continuum/assets/sketch-ops.js"></script>
 <script src="/api/sentra/continuum/assets/csg-engine.js"></script>
+<script src="/api/sentra/continuum/assets/fillet-engine.js"></script>
 <script src="/api/sentra/continuum/assets/adaptive-mount-engine.js"></script>
 <script src="/api/sentra/continuum/assets/studio3d-tools.js"></script>
 <script src="/api/sentra/continuum/assets/geometry-core.js"></script>
