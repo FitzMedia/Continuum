@@ -2,6 +2,26 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased — Rendering (batch 11, part 1)
+
+### Render window (Rendering › Render)
+- Path-traced production renderer: progressive (the image sharpens as you watch), runs on every CPU core in background workers, and gives the same pixels however the work is split.
+- Materials from the existing editor: colour, metalness, roughness, emission; colours with transparency render as glass (refraction, Fresnel reflection). Soft shadows from light size; spot cones; sun-disc directional lights.
+- Scenes with no lights get an automatic three-light studio setup. Background light: Studio, Sky, solid colour or none.
+- Interactive render: re-renders whenever the scene or camera changes.
+- Passes (AOVs): albedo, normal, depth, object ID, shown in the window and saved as EXR channels.
+- Colour management: Standard (sRGB), Filmic (ACES), AgX, raw; exposure and a contrast look. Rendering happens in linear light; EXR keeps it.
+- Depth of field: f-stop and focus distance, saved on each camera; "focus on target" button.
+- Output: size presets up to 4K and custom sizes, transparent background, PNG or 32-bit float OpenEXR.
+- Render layers: object subsets and clay/glossy overrides.
+- Batch render: every enabled layer × chosen cameras × optional frame range, saved as one ZIP with a manifest.
+
+### Sentra
+- Camera operations accept `f_stop` and `focus_distance`; light operations accept `radius` for soft shadows.
+
+### Testing
+- 20 new tests, including physics checks (energy conservation, Lambert's cosine law, inverse-square falloff, unbiased light picking), BVH against brute force, EXR checked against FFmpeg's decoder, and an in-browser render, EXR and batch ZIP test.
+
 ## v4.0.0 — PROFESSIONAL TOOLSET
 
 Built on the v3.9.6 desktop baseline, the watertight-export fix, and the Sentra operator link. Every studio gained Adobe- and Autodesk-class tools, and a full automated test suite now guards the whole application. Menu capability coverage rose from 51% to 59% (410 of 693 commands); every remaining PLANNED item stays honestly labeled.

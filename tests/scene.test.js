@@ -138,6 +138,21 @@ test("documentation is generated from the live menus and every Help docs item wo
   assert.deepEqual(docItems.filter(i => i.status !== "implemented").map(i => i.label), []);
 });
 
+test("Sentra sets render depth of field on cameras and soft-shadow size on lights", () => {
+  const { scene } = applyPlan([], { units: "mm", ops: [
+    { op: "add", id: "base", primitive: "plate", size: [60, 4, 40], at: [0, 2, 0] },
+    { op: "camera", id: "hero", at: [120, 90, 120], target_point: [0, 2, 0], f_stop: 2.8, focus_distance: 180 },
+    { op: "light", id: "key", type: "point", at: [40, 120, 40], radius: 15 }
+  ] });
+  const cam = scene.find(o => o.id === "hero"), lamp = scene.find(o => o.id === "key");
+  assert.equal(cam.rig.fStop, 2.8);
+  assert.equal(cam.rig.focusDistance, 180);
+  assert.equal(lamp.rig.radius, 15);
+  for (const bad of [{ op: "camera", f_stop: -1 }, { op: "camera", f_stop: 99 }, { op: "camera", focus_distance: -5 }, { op: "light", radius: 900 }]) {
+    assert.throws(() => applyPlan([], { units: "mm", ops: [{ op: "add", id: "b", primitive: "plate", size: [10, 2, 10] }, Object.assign({ id: "x" }, bad)] }), /must/);
+  }
+});
+
 test("Sentra's operator places cameras and lights, validated", () => {
   const { scene } = applyPlan([], { units: "mm", ops: [
     { op: "add", id: "base", primitive: "plate", size: [60, 4, 40], at: [0, 2, 0] },

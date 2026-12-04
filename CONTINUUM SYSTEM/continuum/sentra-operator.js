@@ -413,6 +413,17 @@ function applyPlan(baseScene, plan) {
             const fov = op.fov == null ? 45 : num(op.fov, "fov");
             if (!(fov >= 5 && fov <= 150)) throw operatorError("fov must be 5–150 degrees.", "CONTINUUM_OPERATOR_PLAN_INVALID");
             object.rig = { kind: "camera", target, fov };
+            // Depth of field for renders (Render window): f-stop 0 = everything sharp.
+            if (op.f_stop != null) {
+              const fStop = num(op.f_stop, "f_stop");
+              if (!(fStop >= 0 && fStop <= 64)) throw operatorError("f_stop must be 0–64 (0 turns depth of field off).", "CONTINUUM_OPERATOR_PLAN_INVALID");
+              object.rig.fStop = fStop;
+            }
+            if (op.focus_distance != null) {
+              const focus = num(op.focus_distance, "focus_distance");
+              if (!(focus >= 0)) throw operatorError("focus_distance must be 0 or more millimetres (0 focuses on target_point).", "CONTINUUM_OPERATOR_PLAN_INVALID");
+              object.rig.focusDistance = focus;
+            }
           } else {
             const type = op.type == null ? "point" : String(op.type);
             if (!LIGHT_TYPES.includes(type)) throw operatorError(`type must be one of ${LIGHT_TYPES.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
@@ -423,6 +434,12 @@ function applyPlan(baseScene, plan) {
             const cone = op.cone == null ? 40 : num(op.cone, "cone");
             if (!(cone >= 1 && cone <= 170)) throw operatorError("cone must be 1–170 degrees.", "CONTINUUM_OPERATOR_PLAN_INVALID");
             object.rig = { kind: "light", type, target, intensity, color: rgb, cone };
+            // Light size for soft shadows in renders (mm; 0 = hard shadows).
+            if (op.radius != null) {
+              const radius = num(op.radius, "radius");
+              if (!(radius >= 0 && radius <= 500)) throw operatorError("radius must be 0–500 mm.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+              object.rig.radius = radius;
+            }
             object.color = rgba;
           }
           addObject(object);
@@ -603,7 +620,7 @@ const OP_REFERENCE = Object.freeze({
   mirror: { op: "mirror", target: "lip", axis: "z" },
   printer: { op: "printer", profile: "printer-one" },
   check: { op: "check" },
-  camera: { op: "camera", id: "hero", at: [160, 120, 160], target_point: [0, 10, 0], fov: 40 },
+  camera: { op: "camera", id: "hero", at: [160, 120, 160], target_point: [0, 10, 0], fov: 40, f_stop: 2.8, focus_distance: 0 },
   timeline: { op: "timeline", start: 1, end: 48, fps: 24 },
   freeze: { op: "freeze", target: "lip" },
   combine: { op: "combine", id: "bracket-mesh", targets: ["base", "lip"] },
@@ -611,7 +628,7 @@ const OP_REFERENCE = Object.freeze({
   skeleton: { op: "skeleton", id: "bot", kind: "humanoid", fit: "body" },
   constrain: { op: "constrain", type: "aim", target: "hero", targets: ["base"] },
   key: { op: "key", target: "base", frame: 24, at: [0, 30, 0], rotate: [0, 180, 0], tangent: "auto" },
-  light: { op: "light", id: "key", type: "spot", at: [90, 160, 70], target_point: [0, 0, 0], color: "#fff2dd", intensity: 1.2, cone: 50 }
+  light: { op: "light", id: "key", type: "spot", at: [90, 160, 70], target_point: [0, 0, 0], color: "#fff2dd", intensity: 1.2, cone: 50, radius: 12 }
 });
 
 // What a plan built besides solids: rigs, animation, constraints.

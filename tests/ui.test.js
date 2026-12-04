@@ -373,6 +373,60 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Render: progressive path-traced render, passes, EXR, batch ZIP and camera depth of field", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="model"]');
+    await page.evaluate(() => {
+      const A = window.ContinuumCreatorAPI;
+      const make = (name, primitive, position, dimensions, color, material) => ({ id: A.createId(), name, primitive, position, rotation: [0, 0, 0], dimensions, color, visible: true, locked: false, operation: "add", group_id: null, created_from: "test", mesh_hash: "", mesh: null, feature: null, modifiers: [], material: Object.assign({ model: "continuum-standard", metalness: 0, roughness: 0.5, emission: 0 }, material), source_ids: [] });
+      A.mutateScene(list => {
+        list.push(make("Floor", "plate", [0, 1.5, 0], [300, 3, 300], [0.8, 0.8, 0.8, 1], {}));
+        list.push(make("Ball", "sphere", [0, 30, 0], [50, 50, 50], [0.9, 0.2, 0.1, 1], { roughness: 0.3 }));
+      }, { message: "render test scene" });
+      window.ContinuumRender.update({ width: 64, height: 40, samples: 4, cameraId: "view", layers: [{ id: "beauty", name: "Beauty", enabled: true, objectIds: null, override: "none" }] });
+    });
+    // Menu: Rendering › Render › Render Current Frame.
+    await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Rendering");
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Render")');
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Render Current Frame/ }).first().click();
+    await page.waitForFunction(() => document.querySelector("#renderStudio")?.dataset.renderState === "done", null, { timeout: 60000 });
+    assert.match(await page.textContent("#renderStatus"), /Done · 4 samples/);
+    // The image is lit: the centre (the red ball) is reddish and not black.
+    const centre = await page.evaluate(() => Array.from(document.querySelector("#renderCanvas").getContext("2d").getImageData(32, 20, 1, 1).data));
+    assert.ok(centre[0] > 60 && centre[0] > centre[2], `centre pixel ${centre}`);
+    for (const pass of ["albedo", "normal", "depth", "objectId"]) assert.equal(await page.isEnabled(`[data-rs-pass="${pass}"]`), true, `${pass} pass available`);
+    await page.click('[data-rs-pass="depth"]');
+    // OpenEXR: linear float with passes, readable by the kernel's own decoder.
+    await page.click("#renderSave");
+    const [exr] = await Promise.all([page.waitForEvent("download"), page.click('[data-save="exr"]')]);
+    const exrBytes = require("node:fs").readFileSync(await exr.path());
+    const decoded = require("../CONTINUUM SYSTEM/continuum/render-kernel.js").decodeExr(new Uint8Array(exrBytes));
+    assert.equal(decoded.width, 64);
+    for (const ch of ["R", "G", "B", "A", "Z", "N.X", "albedo.R", "id.R"]) assert.ok(decoded.channels[ch], `EXR has ${ch}`);
+    assert.ok(decoded.channels.Z[20 * 64 + 32] > 10, "depth is in millimetres");
+    // Batch: two layers into one ZIP.
+    await page.evaluate(() => window.ContinuumRender.update({ batch: { cameras: "current", frames: false, start: 1, end: 1, step: 1, format: "png" }, layers: [{ id: "a", name: "Beauty", enabled: true, objectIds: null, override: "none" }, { id: "b", name: "Clay", enabled: true, objectIds: null, override: "clay" }] }));
+    const [zip] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click("#renderBatch")]);
+    assert.match(zip.suggestedFilename(), /-batch\.zip$/);
+    const zipBytes = require("node:fs").readFileSync(await zip.path());
+    const names = [];
+    for (let i = 0; i + 4 <= zipBytes.length; i++) if (zipBytes.readUInt32LE(i) === 0x02014b50) { const n = zipBytes.readUInt16LE(i + 28); names.push(zipBytes.slice(i + 46, i + 46 + n).toString()); }
+    assert.ok(names.includes("Beauty_Current-view.png") && names.includes("Clay_Current-view.png"), names.join(", "));
+    assert.ok(names.includes("manifest.json") && names.some(n => n.startsWith("passes/")), names.join(", "));
+    // Depth of field typed for a scene camera is saved on that camera.
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Cameras")');
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Create Camera/ }).first().click();
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Cameras")');
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Depth of Field/ }).first().click();
+    const camId = await page.evaluate(() => window.ContinuumCreatorAPI.scene().find(o => o.rig?.kind === "camera").id);
+    await page.selectOption("#renderCamera", camId);
+    await page.fill('[data-rs="dof.fStop"]', "2.8");
+    await page.dispatchEvent('[data-rs="dof.fStop"]', "change");
+    assert.equal(await page.evaluate(id => window.ContinuumCreatorAPI.scene().find(o => o.id === id).rig.fStop, camId), 2.8);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");

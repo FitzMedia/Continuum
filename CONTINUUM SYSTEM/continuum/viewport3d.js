@@ -1412,6 +1412,58 @@
       }
       return {count,pos,color,spot};
     }
+    // World-space triangles, lights and camera for the path tracer (render-kernel.js).
+    // Ghost (subtract) bodies, rig markers and hidden objects are left out.
+    renderSnapshot(options = {}) {
+      const objects = [];
+      const only = options.objectIds ? new Set(options.objectIds.map(String)) : null;
+      for (const o of this.objects || []) {
+        if (o.rigObject || !o.mesh || o.alpha === 0) continue;
+        const creator = o.creatorObject;
+        if (creator && (creator.operation === "subtract" || creator.visible === false)) continue;
+        if (only && !only.has(String(creator ? creator.id : o.objectId))) continue;
+        const data = o.cpuMesh || o.mesh.source;
+        if (!data || !data.positions || !data.indices) continue;
+        const m = o.model;
+        // Normals use the inverse transpose of the upper 3x3 (column-major), so scaled parts shade correctly.
+        const a = [m[0], m[1], m[2]], b = [m[4], m[5], m[6]], c = [m[8], m[9], m[10]];
+        const det = a[0] * (b[1] * c[2] - b[2] * c[1]) - b[0] * (a[1] * c[2] - a[2] * c[1]) + c[0] * (a[1] * b[2] - a[2] * b[1]);
+        const inv = Math.abs(det) > 1e-12 ? 1 / det : 0;
+        const nm = [ // rows of (M^-1)^T
+          [(b[1] * c[2] - b[2] * c[1]) * inv, (c[1] * a[2] - c[2] * a[1]) * inv, (a[1] * b[2] - a[2] * b[1]) * inv],
+          [(b[2] * c[0] - b[0] * c[2]) * inv, (c[2] * a[0] - c[0] * a[2]) * inv, (a[2] * b[0] - a[0] * b[2]) * inv],
+          [(b[0] * c[1] - b[1] * c[0]) * inv, (c[0] * a[1] - c[1] * a[0]) * inv, (a[0] * b[1] - a[1] * b[0]) * inv]
+        ];
+        const p = data.positions, n = data.normals || [];
+        const positions = new Array(p.length), normals = new Array(p.length);
+        for (let i = 0; i < p.length; i += 3) {
+          const x = p[i], y = p[i + 1], z = p[i + 2];
+          positions[i] = m[0] * x + m[4] * y + m[8] * z + m[12];
+          positions[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+          positions[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+          const nx = n[i] || 0, ny = n[i + 1] || 0, nz = n[i + 2] || 0;
+          normals[i] = nm[0][0] * nx + nm[0][1] * ny + nm[0][2] * nz;
+          normals[i + 1] = nm[1][0] * nx + nm[1][1] * ny + nm[1][2] * nz;
+          normals[i + 2] = nm[2][0] * nx + nm[2][1] * ny + nm[2][2] * nz;
+        }
+        const material = Object.assign({}, o.material || {});
+        objects.push({ id: creator ? creator.id : (o.objectId || o.label), name: o.label || (creator && creator.name) || "", positions, normals, indices: Array.from(data.indices), material: Object.assign(material, { color: (o.color || [0.8, 0.8, 0.8, 1]).slice(0, 4) }) });
+      }
+      const lights = (this.creatorScene || []).filter(item => item.primitive === "rig" && item.visible !== false && item.rig?.kind === "light").map(item => ({
+        id: item.id, type: item.rig.type || "point", position: item.position.slice(), target: (item.rig.target || [0, 0, 0]).slice(),
+        color: (item.rig.color || [1, 1, 1]).slice(0, 3), intensity: Number(item.rig.intensity ?? 1), cone: Number(item.rig.cone) || 40,
+        radius: item.rig.radius == null ? undefined : Number(item.rig.radius)
+      }));
+      const cp = Math.cos(this.camera.pitch), sp = Math.sin(this.camera.pitch), sy = Math.sin(this.camera.yaw), cy = Math.cos(this.camera.yaw);
+      const eye = add(this.camera.target, [this.camera.distance * cp * sy, this.camera.distance * sp, this.camera.distance * cp * cy]);
+      const cameras = (this.creatorScene || []).filter(item => item.primitive === "rig" && item.rig?.kind === "camera").map(item => ({
+        id: item.id, name: item.name, eye: item.position.slice(), target: (item.rig.target || [0, 0, 0]).slice(), up: [0, 1, 0],
+        fov: Math.max(5, Math.min(150, Number(item.rig.fov) || 45)) * Math.PI / 180,
+        fStop: Number(item.rig.fStop) || 0, focusDistance: Number(item.rig.focusDistance) || 0
+      }));
+      return { objects, lights, cameras, camera: { id: "view", name: "Current view", eye, target: this.camera.target.slice(), up: [0, 1, 0], fov: Number(this.camera.fov) || Math.PI / 4 } };
+    }
+
     // Look through a camera rig: orbit target, distance, angles, and field of view.
     lookThrough(item) {
       if(!item||item.primitive!=="rig"||item.rig?.kind!=="camera")return false;

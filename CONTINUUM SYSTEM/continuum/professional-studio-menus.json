@@ -2310,19 +2310,35 @@
             "items": [
               {
                 "label": "Production Renderer",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"production\"]"
+                }
               },
               {
                 "label": "Interactive Render",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"interactive\"]"
+                }
               },
               {
                 "label": "Render Current Frame",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"current-frame\"]"
+                }
               },
               {
                 "label": "Batch Render",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"batch\"]"
+                }
               }
             ]
           },
@@ -2331,19 +2347,35 @@
             "items": [
               {
                 "label": "Render Layers",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"layers\"]"
+                }
               },
               {
                 "label": "AOVs / Passes",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"aovs\"]"
+                }
               },
               {
                 "label": "Color Management",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"color\"]"
+                }
               },
               {
                 "label": "Output Settings",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"output\"]"
+                }
               }
             ]
           },
@@ -2364,7 +2396,11 @@
               },
               {
                 "label": "Depth of Field",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-render-command=\"dof\"]"
+                }
               },
               {
                 "label": "Save View Image",
