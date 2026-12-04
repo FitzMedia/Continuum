@@ -27,6 +27,7 @@ const BROWSER_ASSETS = new Set([
   "shell.js",
   "tool-tips.js",
   "forge-steps.js",
+  "plain-words.js",
   "universal-intake.js",
   "image-forge.js",
   "intelligent-reconstruction.js",
