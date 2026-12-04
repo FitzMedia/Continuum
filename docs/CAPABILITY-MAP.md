@@ -60,7 +60,7 @@ commands, 534 implemented (73%).**
 | Animated glTF (TRS samplers) and USD (.usda time samples) | Animation › Cache | ✅ Batch 9 (Alembic ⬜) |
 | Joints (Joint Tool, humanoid skeleton, Orient Joint), IK handles with pole vectors, Bind Skin with automatic weights, Paint / Mirror / Copy / Prune weights, blend shapes, clusters, parent/point/orient/aim/scale constraints, control curves, Set Driven Key, rig hierarchy, character sets | Maya Rigging | ✅ Batch 10 |
 | Particles, fluids, cloth, hair | FX / Bifrost | ⬜ (large) |
-| Production renderer, render layers, AOVs | Arnold / Rendering | ⬜ (large) |
+| Path-traced production renderer (progressive, multi-core), interactive render, render layers with material overrides, AOVs (albedo, normal, depth, object ID), colour management (Standard, ACES, AgX, exposure), depth of field, output sizes, PNG and multi-channel OpenEXR, batch render to ZIP | Rendering | ✅ Batch 11. Shader graph, image/procedural textures, UDIM and camera sequencer still ⬜ |
 
 ## Sketch vs Fusion and Inventor sketching
 

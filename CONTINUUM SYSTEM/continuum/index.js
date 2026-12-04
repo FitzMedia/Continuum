@@ -24,6 +24,9 @@ const ASSET_ROUTE_PREFIX = "/api/sentra/continuum/assets/";
 // served, so the asset route can never be used to read other files.
 const BROWSER_ASSETS = new Set([
   "continuum.css",
+  "render-kernel.js",
+  "render-worker.js",
+  "render-studio.js",
   "viewport3d.js",
   "shell.js",
   "tool-tips.js",
@@ -100,7 +103,7 @@ function sendJavaScript(res, file) {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
-    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"
+    "Content-Security-Policy": file.endsWith("-worker.js") ? "default-src 'none'; script-src 'self'; frame-ancestors 'none'" : "default-src 'none'; frame-ancestors 'none'"
   });
   res.end(bytes);
 }

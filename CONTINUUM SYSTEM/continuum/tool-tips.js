@@ -167,6 +167,21 @@
     "#imageForgeResetMask": ["Reset Mask", "Undo every mask correction on this view."],
     "#imageForgeReferenceReset": ["Reset Reference", "Undo every edit to this image."],
 
+    // Render window
+    "#renderStart": ["Render", "Make a realistic image of the chosen camera. It sharpens as samples add up."],
+    "#renderStop": ["Stop", "Stop rendering and keep the image so far.", "Esc"],
+    "#renderSave": ["Save", "PNG saves the pass as shown. OpenEXR keeps full linear light and every pass."],
+    "#renderBatch": ["Batch Render", "Render each enabled layer from each chosen camera (and frame range) into one ZIP."],
+    "#renderClose": ["Close", "Close the render window. Your settings are kept."],
+    "#renderFocusTarget": ["Focus on Target", "Set the focus distance to the point the camera looks at."],
+    "#renderAddLayer": ["Layer From Selection", "New render layer containing only the selected objects."],
+    "#renderAddAll": ["Layer: Everything", "New render layer with every object, in clay material."],
+    '[data-rs-pass="beauty"]': ["Beauty", "The final lit image."],
+    '[data-rs-pass="albedo"]': ["Albedo", "Surface colour without any lighting."],
+    '[data-rs-pass="normal"]': ["Normal", "Which way each surface faces. Useful for relighting in compositing."],
+    '[data-rs-pass="depth"]': ["Depth", "Distance from the camera: near is white, far is black."],
+    '[data-rs-pass="objectId"]': ["Object ID", "A flat colour per object, for making masks."],
+
     // Model
     "#toolSelect": ["Select", "Click a part. Shift-click to select several."],
     "#toolAdd": ["Add Shape", "Add a box, cylinder, sphere or other building block."],
@@ -184,7 +199,7 @@
     "#toolFit": ["Frame All", "Fit the whole design in view."]
   };
 
-  const CONTAINERS = ".toolRail, #drawingStudio, #sketchStudio, #blueprintStudio, #scanStudio, #imageForgePanel";
+  const CONTAINERS = ".toolRail, #drawingStudio, #sketchStudio, #blueprintStudio, #scanStudio, #imageForgePanel, #renderStudio";
   const PROFILE_FOR = { home: null, model: "main-3d", draw: "drawing", sketch: "sketch", blueprint: "blueprint", scan: "scan", forge: "image-forge" };
   const SELECTORS = Object.keys(TIPS);
 
