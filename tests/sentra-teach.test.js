@@ -59,3 +59,24 @@ test("Sentra freezes, combines, and binds", () => {
   assert.throws(() => applyPlan([], { units: "mm", ops: [{ op: "add", id: "b", primitive: "plate", size: [10, 2, 10] }, { op: "bind", target: "b", skeleton: "b" }] }), /joint id/);
   assert.throws(() => applyPlan([], { units: "mm", ops: [{ op: "add", id: "b", primitive: "plate", size: [10, 2, 10] }, { op: "combine", targets: ["b"] }] }), /at least two/);
 });
+
+test("scene documents merge into a project: ids that clash are renamed along with every reference", () => {
+  const T = require(path.join(DIR, "scene-tools.js"));
+  const current = [{ id: "cam", primitive: "rig", position: [0, 0, 0], rig: { kind: "camera" } }, { id: "box", primitive: "box", position: [0, 0, 0] }];
+  const doc = { format: "continuum.scene.v1", title: "Drop test", scene: [
+    { id: "box", name: "Crate", primitive: "box", position: [0, 100, 0], rotation: [0, 0, 0], dimensions: [40, 40, 40], fx: { rigid: { type: "active" } } },
+    { id: "cam", name: "Hero", primitive: "rig", position: [200, 100, 200], rig: { kind: "camera", target: [0, 0, 0] } },
+    { id: "ps", name: "Dust", primitive: "rig", position: [0, 0, 0], rig: { kind: "particles", look: { instance: "box" }, emitter: { surface: "box" } } },
+    { id: "continuum-scene-settings", primitive: "rig", rig: { kind: "scene-settings", animation: { start: 1, end: 96, fps: 24, shots: [{ id: "s1", cameraId: "cam", start: 1, end: 48 }] } } }
+  ] };
+  const m = T.mergeSceneDocument(current, doc);
+  assert.deepEqual(m.objects.map(o => o.id), ["box-2", "cam-2", "ps"]);
+  assert.deepEqual(m.renamed, { box: "box-2", cam: "cam-2" });
+  const ps = m.objects.find(o => o.id === "ps");
+  assert.equal(ps.rig.look.instance, "box-2"); assert.equal(ps.rig.emitter.surface, "box-2");
+  assert.equal(m.settings.shots[0].cameraId, "cam-2");
+  assert.equal(m.settings.end, 96); assert.equal(m.title, "Drop test");
+  assert.throws(() => T.mergeSceneDocument([], { scene: [{ id: "x", primitive: "teapot" }] }), /unknown shape/);
+  assert.throws(() => T.mergeSceneDocument([], { nope: 1 }), /not a Continuum scene/);
+  assert.throws(() => T.mergeSceneDocument([], [{ id: "x", primitive: "box", position: [0, "a", 0] }]), /invalid position/);
+});

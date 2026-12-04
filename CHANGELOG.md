@@ -2,6 +2,12 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased — Sentra knows Continuum
+
+- **Guides for Sentra:** eight new how-to guides (rendering, batch rendering, materials and the shader graph, the camera sequencer, particles and fields, rigid bodies, cloth/ropes/hair, opening Sentra's scenes). Every menu path in them is checked against the live menus by the tests. Sentra answers "how do I…" questions from them.
+- **Open Sentra's scenes:** File › Import Model… now also opens `scene.continuum.json` scene files: objects, cameras, lights, materials, animation, effects, timeline and shots are added to the open project in one undoable step. Names already in use get a number, and every reference follows.
+- **Fix:** glTF export no longer fails on scenes containing cloth, ropes or hair; they export as plain meshes.
+
 ## Unreleased — Effects (batch 12, part 1)
 
 ### FX menus (3D › FX menu set)

@@ -17,6 +17,19 @@
 
   // World-space triangles for one object, with flat per-face normals.
   function objectTriangles(CSG, object, scale = MM_TO_M) {
+    // Cloth, ropes and hair are open meshes, not solids: export their triangles as they are.
+    if (object.primitive === "mesh" && object.mesh?.positions?.length && CSG.isRig?.(object)) {
+      const P = object.mesh.positions, I = object.mesh.indices || [], t = { position: object.position || [0, 0, 0], rotation: object.rotation || [0, 0, 0], dimensions: object.dimensions || [1, 1, 1] };
+      const W = i => CSG.worldPoint([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], t);
+      const positions = [], normals = [];
+      for (let k = 0; k + 2 < I.length; k += 3) {
+        const a = W(I[k]), b = W(I[k + 1]), c = W(I[k + 2]);
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]) || 1;
+        for (const p of [a, b, c]) { positions.push(p[0] * scale, p[1] * scale, p[2] * scale); normals.push(n[0] / l, n[1] / l, n[2] / l); }
+      }
+      return { positions, normals };
+    }
     const solid = CSG.solidFromObject(object);
     const positions = [], normals = [];
     for (const polygon of solid.polygons || []) {

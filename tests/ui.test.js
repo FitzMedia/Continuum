@@ -615,6 +615,30 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("A Sentra scene file opens into the project in one undoable step", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="model"]');
+    const { applyPlan } = require("../CONTINUUM SYSTEM/continuum/sentra-operator.js");
+    const { scene } = applyPlan([], { units: "mm", ops: [
+      { op: "add", id: "table", primitive: "plate", size: [300, 20, 200], at: [0, 10, 0] },
+      { op: "add", id: "crate", primitive: "plate", size: [40, 40, 40], at: [0, 200, 0] },
+      { op: "effect", kind: "rigid", target: "crate" },
+      { op: "camera", id: "hero", at: [300, 200, 300], target_point: [0, 50, 0] },
+      { op: "timeline", start: 1, end: 48, fps: 24 },
+      { op: "shot", id: "s1", camera: "hero", start: 1, end: 48 }
+    ] });
+    const before = await page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
+    await page.setInputFiles("#modelImportInput", { name: "scene.continuum.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "continuum.scene.v1", title: "Crate drop", scene })) });
+    await page.waitForFunction(n => window.ContinuumCreatorAPI.scene().length > n, before);
+    const after = await page.evaluate(() => { const s = window.ContinuumCreatorAPI.scene(); const st = window.ContinuumAnimationKernel.settingsOf(s); return { ids: s.map(o => o.id), rigid: Boolean(s.find(o => o.id === "crate")?.fx?.rigid), end: st.end, shots: (st.shots || []).map(x => x.cameraId) }; });
+    for (const id of ["table", "crate", "hero"]) assert.ok(after.ids.includes(id), id);
+    assert.equal(after.rigid, true); assert.equal(after.end, 48); assert.deepEqual(after.shots, ["hero"]);
+    await page.evaluate(() => document.querySelector("#undoCreator").click());
+    assert.equal(await page.evaluate(() => window.ContinuumCreatorAPI.scene().filter(o => ["table", "crate", "hero"].includes(o.id)).length), 0, "undo removes the whole scene");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");

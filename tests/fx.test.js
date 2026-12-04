@@ -232,3 +232,18 @@ test("Sentra sets up effects: rigid bodies, cloth, fields, particles, ropes and 
     assert.throws(() => applyPlan([], { units: "mm", ops: [{ op: "add", id: "crate", primitive: "plate", size: [30, 30, 30] }, Object.assign({ op: "effect" }, bad)] }), /must|No object/);
   }
 });
+
+test("glTF export includes cloth, ropes and hair as plain meshes", () => {
+  const CSG = require("../CONTINUUM SYSTEM/continuum/csg-engine.js");
+  const G = require("../CONTINUUM SYSTEM/continuum/gltf-export.js");
+  const { applyPlan } = require("../CONTINUUM SYSTEM/continuum/sentra-operator.js");
+  const { scene } = applyPlan([], { units: "mm", ops: [
+    { op: "add", id: "ball", primitive: "sphere", size: [80, 80, 80], at: [0, 40, 0] },
+    { op: "add", id: "sheet", primitive: "plate", size: [200, 2, 200], at: [0, 120, 0] },
+    { op: "effect", kind: "cloth", target: "sheet", settings: { resolution: 8 } },
+    { op: "effect", kind: "rope", id: "line", from: [0, 200, 0], to: [100, 200, 0], settings: { segments: 6 } }
+  ] });
+  const { json } = G.buildGltf(scene, { CSG });
+  const names = json.nodes.map(n => n.name);
+  for (const n of ["ball", "sheet", "rope"]) assert.ok(names.some(x => String(x).toLowerCase().includes(n)), `${n} exported (${names})`);
+});

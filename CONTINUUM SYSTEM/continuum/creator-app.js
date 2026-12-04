@@ -669,7 +669,31 @@
     byId("modelIoSelection").innerHTML=`Selected: <strong>${selected.length}</strong> · Visible: <strong>${workingCreatorScene.filter(item=>item.visible!==false).length}</strong>`;
   }
 
+  // A Continuum scene file (Sentra's scene designs): objects, cameras, lights, materials,
+  // animation and effects added to this project as one undoable step.
+  async function importSceneFile(file){
+    try{
+      const doc=JSON.parse(await file.text());
+      const T=window.ContinuumSceneTools,AK=window.ContinuumAnimationKernel;
+      const merged=T.mergeSceneDocument(workingCreatorScene,doc,{createId:creatorId});
+      if(!merged.objects.length&&!merged.settings)throw new Error("The scene file is empty.");
+      mutateCreatorScene(scene=>{
+        scene.push(...merged.objects);
+        if(merged.settings&&AK){
+          const s=AK.settingsOf(scene),inc=merged.settings;
+          for(const k of ["start","end","fps"])if(Number.isFinite(Number(inc[k])))s[k]=Number(inc[k]);
+          s.min=Math.min(s.min,s.start);s.max=Math.max(s.max,s.end);
+          if(inc.fx)s.fx=Object.assign({},s.fx||{},inc.fx);
+          if(Array.isArray(inc.shots))s.shots=(s.shots||[]).concat(inc.shots);
+          const i=scene.findIndex(AK.isSettings),node=AK.settingsObject(s);if(i>=0)scene[i]=node;else scene.push(node);
+        }
+      },{selection:merged.objects.filter(o=>o.primitive!=="rig").map(o=>o.id),message:`Opened ${merged.title||file.name}: ${merged.objects.length} object${merged.objects.length===1?"":"s"} added.`});
+      const renamed=Object.keys(merged.renamed).length;
+      notify(`Added ${merged.objects.length} object${merged.objects.length===1?"":"s"} from ${merged.title||file.name}${renamed?` (${renamed} renamed because the names were taken)`:""}. Undo removes them.`);
+    }catch(error){notify(error.message||"The scene file could not be opened.",true);}
+  }
   async function importModelFile(file) {
+    if(file&&/\.json$/i.test(file.name))return importSceneFile(file);
     try {
       if(!file)throw new Error("Choose an STL or OBJ model.");
       const sourceUpAxis=String(byId("modelImportUpAxis")?.value||"auto"),ground=String(byId("modelImportGround")?.value||"yes")!=="no";
