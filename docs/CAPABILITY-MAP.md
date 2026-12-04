@@ -63,6 +63,7 @@ commands, 534 implemented (73%).**
 | Path-traced production renderer (progressive, multi-core), interactive render, render layers with material overrides, AOVs (albedo, normal, depth, object ID), colour management (Standard, ACES, AgX, exposure), depth of field, output sizes, PNG and multi-channel OpenEXR, batch render to ZIP | Rendering | ✅ Batch 11 |
 | Shader graph (procedural and image textures, texture placement, bump), UDIM tiles, box projection, edge-aware denoiser | Rendering | ✅ Batch 11 part 2 |
 | Camera Sequencer (shots, cut playback, sequence playblast, EDL, sequence render), graphics-card path tracing (WebGL2, shader graphs compiled to GPU code, automatic device choice) | Rendering | ✅ Batch 11 part 3 |
+| Particles (emitters, instancer), fields (gravity, wind, turbulence, vortex, radial, drag), rigid bodies with bake to keys, colliders, cloth, ropes, hair | FX | ✅ Batch 12 part 1. Liquids, smoke/fire, aero and procedural graphs still ⬜ |
 
 ## Sketch vs Fusion and Inventor sketching
 

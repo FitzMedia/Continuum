@@ -58,6 +58,7 @@
   function sceneFor(options = {}) {
     const vp = viewport();
     if (!vp?.renderSnapshot) throw new Error("The 3D view is not ready.");
+    global.ContinuumFX?.ensure?.(); // simulations caught up to this frame
     const snap = vp.renderSnapshot();
     const cams = cameraList(snap);
     const cam = cams.find(c => c.id === (options.cameraId || settings.cameraId)) || snap.camera;

@@ -317,12 +317,14 @@
   }
 
   // Cameras and lights ("rig" objects) live in the scene but carry no solid geometry.
-  function isRig(object) { return Boolean(object && object.primitive === "rig"); }
+  // Not solid geometry: cameras, lights and other rigs, and effects that are open surfaces or
+  // strands (cloth, ropes, hair, particles). They render, but never join booleans, STL or print checks.
+  function isRig(object) { return Boolean(object && (object.primitive === "rig" || object.fxDisplay || (object.fx && (object.fx.cloth || object.fx.rope || object.fx.hair)))); }
   function solidObjects(objects) { return (objects || []).filter(object => object && !isRig(object)); }
 
   function solidFromObject(object) {
     if (!object || object.visible === false) throw new Error("The selected object is hidden.");
-    if (isRig(object)) throw new Error("Cameras and lights have no solid geometry.");
+    if (isRig(object)) throw new Error(object.primitive === "rig" ? "Cameras and lights have no solid geometry." : "Cloth, ropes, hair and particles are not solid geometry.");
     const transform = { position:object.position || [0,0,0], rotation:object.rotation || [0,0,0], dimensions:object.dimensions || [1,1,1] };
     if (object.primitive === "mesh") return meshSolid(object.mesh, transform);
     return transformSolid(primitiveSolid(object.primitive === "plate" ? "box" : object.primitive), transform);

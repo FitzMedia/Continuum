@@ -2099,15 +2099,27 @@
             "items": [
               {
                 "label": "Particle System",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"particles\"]"
+                }
               },
               {
                 "label": "Emitters",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"emitter\"]"
+                }
               },
               {
                 "label": "Particle Instancer",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"instancer\"]"
+                }
               }
             ]
           },
@@ -2116,15 +2128,43 @@
             "items": [
               {
                 "label": "Gravity / Turbulence Fields",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"field\"]"
+                }
               },
               {
                 "label": "Rigid Body Solver",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"rigid\"]"
+                }
               },
               {
                 "label": "Collision Solver",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"collider\"]"
+                }
+              },
+              {
+                "label": "Effects Panel…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"panel\"]"
+                }
+              },
+              {
+                "label": "Bake Rigid Bodies to Keys",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"bake\"]"
+                }
               }
             ]
           },
@@ -2150,15 +2190,27 @@
             "items": [
               {
                 "label": "Cloth",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"cloth\"]"
+                }
               },
               {
                 "label": "Ropes / Strands",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"rope\"]"
+                }
               },
               {
                 "label": "Hair / Groom",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"hair\"]"
+                }
               }
             ]
           },

@@ -2,6 +2,28 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased — Effects (batch 12, part 1)
+
+### FX menus (3D › FX menu set)
+- **Particles:** particle systems emitting from a point, inside a sphere or box, or from any object's surface; rate, lifetime, speed, spread, size and their variation, seed, and a particle limit. Particles fall, feel fields, bounce off the ground and colliders, and can carry copies of any object (Particle Instancer), pointing along their motion.
+- **Fields:** gravity, wind, turbulence (swirling, divergence-free noise), vortex, radial push or pull, and drag, each with an optional reach.
+- **Rigid bodies:** active bodies fall, tumble, collide, stack and come to rest; passive bodies collide and follow their animation. Spheres stay spheres; other shapes use their oriented box. Bounce, friction and mass per body. **Bake Rigid Bodies to Keys** turns the simulation into ordinary keyframes (editable, exportable to glTF and USD).
+- **Colliders:** any object can make particles, cloth, ropes, hair and rigid bodies bounce off it.
+- **Cloth:** turns a plate into fabric (a grid sized to it) that drapes, hangs from pinned edges or corners (pins can follow another object), stretches and bends as set, and is pushed by wind. Weight in kg/m².
+- **Ropes:** between two objects (both ends attached), hanging from one, or on their own.
+- **Hair:** grown on any object's surface; roots follow the object, strands sway, curl and keep out of round heads.
+- **Effects panel:** every effect's settings, the solver's gravity, steps per frame and ground plane, Re-simulate and Bake.
+- Effects play with the Time Slider and appear in renders, playblasts and the camera sequencer. They are worked out again from the scene each time (the same scene always gives the same result), so only their settings are saved. Cloth, ropes, hair and particles are not solid geometry: they never join booleans, STL or print checks.
+
+### Sentra
+- New `effect` operation: rigid, passive, collider, cloth, particles, field, rope and hair, with validated settings.
+
+### Fixes
+- Saving a project now keeps rigging data (constraints, driven keys, skin weights, blend shapes) and effects; before, those were dropped on save.
+
+### Testing
+- 13 new kernel tests with physical checks (free fall against ½gt², resting heights, landing flat, stacking, bounce decay, cloth stretch under 3%, no penetration of colliders, wind drift, rope and hair length within 4%, divergence-free turbulence, pins and attachments that follow animation), a Sentra test, and a browser test that drives the FX menus, plays, renders and bakes.
+
 ## Unreleased — Rendering (batch 11, part 3)
 
 ### Camera Sequencer (Rendering › Cameras › Camera Sequencer)

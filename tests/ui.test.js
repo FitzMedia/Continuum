@@ -562,6 +562,59 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("FX: rigid bodies, colliders, cloth and particles from the menus play on the timeline, render, and bake to keys", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="model"]');
+    const ids = await page.evaluate(() => {
+      const A = window.ContinuumCreatorAPI;
+      const mk = (name, primitive, position, dimensions) => ({ id: A.createId(), name, primitive, position, rotation: [0, 0, 0], dimensions, color: [0.7, 0.6, 0.4, 1], visible: true, locked: false, operation: "add", group_id: null, created_from: "test", mesh_hash: "", mesh: null, feature: null, modifiers: [], material: { model: "continuum-standard", metalness: 0, roughness: 0.5, emission: 0 }, source_ids: [] });
+      const crate = mk("Crate", "box", [150, 200, 0], [40, 40, 40]), ball = mk("Ball", "sphere", [0, 50, 0], [100, 100, 100]), sheet = mk("Sheet", "plate", [0, 180, 0], [200, 2, 200]);
+      A.mutateScene(l => l.push(crate, ball, sheet), { message: "fx scene" });
+      return { crate: crate.id, ball: ball.id, sheet: sheet.id };
+    });
+    const menu = async (set, label, item) => {
+      await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", set);
+      await page.click(`.continuumStudioMenuBar.main .csm-menuLabel:text-is("${label}")`);
+      await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: new RegExp("^" + item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
+    };
+    const select = id => page.evaluate(i => window.ContinuumCreatorAPI.selectIds([i]), id);
+    await select(ids.crate); await menu("FX", "Fields / Solvers", "Rigid Body Solver");
+    await select(ids.ball); await menu("FX", "Fields / Solvers", "Collision Solver");
+    await select(ids.sheet); await menu("FX", "Cloth / Hair", "Cloth");
+    await menu("FX", "Particles", "Particle System");
+    await menu("FX", "Fields / Solvers", "Gravity / Turbulence Fields");
+    const fx = await page.evaluate(i => { const s = window.ContinuumCreatorAPI.scene(); return { crate: s.find(o => o.id === i.crate).fx, ball: s.find(o => o.id === i.ball).fx, sheet: [s.find(o => o.id === i.sheet).primitive, Boolean(s.find(o => o.id === i.sheet).fx?.cloth)], particles: s.filter(o => o.rig?.kind === "particles").length, fields: s.filter(o => o.rig?.kind === "field").length }; }, ids);
+    assert.equal(fx.crate.rigid.type, "active"); assert.ok(fx.ball.collider); assert.deepEqual(fx.sheet, ["mesh", true]);
+    assert.equal(fx.particles, 1); assert.equal(fx.fields, 1);
+    assert.ok(await page.isVisible("#fxPanel"), "the Effects panel opens on the new effect");
+    // Frame 30: the viewport shows the simulated state.
+    await page.evaluate(() => window.ContinuumAnimation.setTime(30));
+    const shown = await page.evaluate(i => { const vs = window.ContinuumCreatorAPI.viewport().creatorScene; return { crateY: vs.find(o => o.id === i.crate).position[1], cloth: vs.find(o => o.id === i.sheet).mesh_hash, points: vs.some(o => /--particles$/.test(o.id)) }; }, ids);
+    assert.ok(shown.crateY < 25, `crate landed (y ${shown.crateY})`);
+    assert.match(shown.cloth, /^fx:/); assert.ok(shown.points, "particles shown");
+    // The renderer sees the same frame.
+    await page.evaluate(() => window.ContinuumRender.update({ width: 32, height: 20, samples: 1, device: "cpu", denoise: { enabled: false, strength: 1 } }));
+    await page.evaluate(() => window.ContinuumRender.renderNow());
+    await page.waitForFunction(() => document.querySelector("#renderStudio")?.dataset.renderState === "done", null, { timeout: 60000 });
+    const snapCrate = await page.evaluate(i => window.ContinuumRender.scene({}).objects.find(o => o.id === i.crate)?.position?.[1] ?? null, ids);
+    if (snapCrate != null) assert.ok(snapCrate < 25);
+    await page.evaluate(() => window.ContinuumRender.close());
+    // Solver settings live in the Effects panel.
+    await menu("FX", "Fields / Solvers", "Effects Panel");
+    await page.fill('[data-fx-group="solver"][data-fx-path="gravity"]', "4000");
+    await page.dispatchEvent('[data-fx-group="solver"][data-fx-path="gravity"]', "change");
+    assert.equal(await page.evaluate(() => window.ContinuumAnimationKernel.settingsOf(window.ContinuumCreatorAPI.scene()).fx.gravity), 4000);
+    // Bake: the crate gets keyframes and stops being simulated.
+    await menu("FX", "Fields / Solvers", "Bake Rigid Bodies to Keys");
+    const baked = await page.evaluate(i => { const o = window.ContinuumCreatorAPI.scene().find(x => x.id === i.crate); return { keys: o.anim?.layers?.base?.ty?.length || 0, rigid: Boolean(o.fx?.rigid) }; }, ids);
+    assert.ok(baked.keys >= 100, `${baked.keys} keys`); assert.equal(baked.rigid, false);
+    // Undo brings the rigid body back.
+    await page.evaluate(() => document.querySelector("#undoCreator").click());
+    assert.equal(await page.evaluate(i => Boolean(window.ContinuumCreatorAPI.scene().find(x => x.id === i.crate).fx?.rigid), ids), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");
