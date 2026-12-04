@@ -1,39 +1,194 @@
-CONTINUUM v4.0.0 — PROFESSIONAL TOOLSET
+# Continuum changelog
+
+Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
+
+## v4.0.0 — PROFESSIONAL TOOLSET
 
 Built on the v3.9.6 desktop baseline, the watertight-export fix, and the Sentra operator link. Every studio gained Adobe- and Autodesk-class tools, and a full automated test suite now guards the whole application. Menu capability coverage rose from 51% to 59% (410 of 693 commands); every remaining PLANNED item stays honestly labeled.
 
-DRAWING (PHOTOSHOP PARITY)
+### Drawing
+
 - Non-destructive per-layer adjustments: Levels (RGB + per channel), Curves with a live histogram editor, Color Balance (midtones), Black & White, Invert, Posterize, Threshold, Auto Tone, Auto Color.
 - Adjustments render live and are kept in SVG, PNG, JPEG, and WebP export; source pixels are never rewritten.
 - Merge Visible and Flatten Image bake every effect with full undo.
 
-3D MODEL (MAYA / FUSION PARITY)
+### 3D Model
+
 - File › Export glTF (GLB): one named node per part, PBR materials, meters. Opens in Blender, Maya, Unity, Unreal, and web viewers.
 - Display › Shaded, Wireframe, Shaded Wireframe (keys 5 / 4 / 6).
 - UV › Planar, Cylindrical, Spherical projection. Booleans, Grow/Shrink, Lattice, Auto UV, world mirror, Drop to Floor, Center, Reset Rotation all reachable from the menus.
 - Boolean results are watertight in the scene (T-junctions resolved), complementing the watertight STL/OBJ export repair.
 
-SKETCH (FUSION PARITY)
+### Sketch
+
 - Polygon, Slot, Ellipse, Point; Trim, Extend, Offset (keeps corners joined), Mirror, Move/Copy/Rotate/Scale; construction geometry.
 - Concentric, Midpoint, Collinear constraints. Undo/Redo. DXF export (R12, mm). Keys: L R C T E P O X.
 
-BLUEPRINT (AUTOCAD PARITY)
+### Blueprint
+
 - Linear, Aligned, Angular, Radius, Diameter dimensions; Text and Leader; Measure Distance. Points snap to model edges; values are true model units.
 - Vector PDF and Plot / Print (Ctrl+P) on the 420 × 270 mm sheet, with a monochrome plot style. Zoom Extents, pan, Undo/Redo.
 
-ACROSS THE APP
+### Across The App
+
 - Menu keyboard shortcuts now work (Ctrl+L, Ctrl+M, Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+S, Ctrl+P, …) for whichever studio is in front.
 - Fixed: Delete and Ctrl+Z inside Drawing or Sketch also deleted or undid the hidden 3D scene.
 - Fixed: Image Forge could reopen almost entirely off-screen; its footer actions were clipped.
 - Fixed: home surface icons, Drawing zoom-bar overlap, a dead Drawing menu command.
 - One product version (continuum/release.js) feeds the runtime, launcher, kernel, and interface.
 
-TESTING
+### Testing
+
 - npm test runs 70 automated tests: server, menus, geometry engines, adjustments, sketch, PDF, the desktop regression and Sentra operator suites, and browser tests that open every studio and run every implemented menu command.
 
-TRUTH BOUNDARY
+### Truth Boundary
+
 Unchanged: digital checks are not physical certification, scale stays unresolved until a trusted measurement is supplied, and no printer, machine, upload, or purchasing control is exposed.
 
+## v3.4.0 — PROFESSIONAL GEOMETRY INTEGRATION
+
+This release is built additively on the verified working v3.3.5 production baseline. The existing ADD primitive implementation, seven primitive buttons, Image Forge, Drawing, Sketch, Scan, Blueprint, project data, and Sentra bridge are preserved while a new Professional Geometry Core is added around them.
+
+WHAT IS ACTIVE IN v3.4.0
+- Protected v3.3.5 ADD → Box/Cylinder/Sphere/Cone/Plate/Tube/Wedge path remains unchanged.
+- Face / edge / vertex component picking and component transforms.
+- Extrude, inset, coplanar bevel-region, multi-cut, target weld, duplicate/detach faces.
+- Subdivision surfaces, retopology, bridge/fill, normals, UV foundation, lattice and mesh analysis.
+- NURBS curves, planar/NURBS surfaces, Loft, Revolve, Sweep, four-boundary/Coons surfaces, Trim, Project Curve, and G0/G1/G2 boundary matching.
+- Professional Geometry Core self-test creates a primitive through the protected ADD engine plus a lofted surface through the new geometry kernel.
+- Existing v3.3.5 Image Forge remains byte-for-byte unchanged in this release. Automatic Image Forge → Geometry Core handoff is deliberately NOT enabled until the new geometry layer is proven in the live application.
+
+### Truth Boundary
+
+This is not full Maya parity. Rigging, skinning, animation, FX, production rendering, full UV editing/unfolding, interactive Quad Draw, and complete external DCC interchange remain future capability families.
+
+## v1.7.0 — CREATION INTELLIGENCE
+
+Start with:  Start SENTRA Continuum.cmd
+Open:        http://127.0.0.1:4319/continuum
+
+WHAT CHANGED IN v1.7.0
+- Draw a closed profile, choose its depth and scale, and turn it into editable 3D geometry.
+- Import local STL and OBJ models. Disconnected mesh components are separated when the source geometry permits it.
+- Export the current project as STL for mesh workflows or OBJ for broadly compatible geometry exchange.
+- Repeat selected geometry with editable linear or circular patterns.
+- Capture or load six exterior object views and inspect them as an orbitable, zoomable projection.
+- Convert scan views into an editable visual-hull draft, then add the result to the persistent Continuum project.
+- Create a nondestructive exploded view of modeled components and receive local, confidence-labeled explanations of likely part functions.
+- Generate an orthographic blueprint sheet from the current 3D scene and export editable SVG or DXF linework.
+- Record measurement and scale evidence so proportional concepts cannot be mistaken for dimensionally grounded plans.
+- The release identity, runtime, installer, interface, and integrity manifest agree on v1.7.0.
+- The default Windows installation target remains E:\CONTINUUM.
+
+### Core Workflow
+
+Concept Drawing → Editable 3D Draft → Scan / Compare → Exploded View → Blueprint → Export
+
+### Product Surfaces
+
+- Project Hub: local projects, recent history, protected revisions, and project switching
+- Drawing: editable vector geometry, layers, grid, snapping, SVG/PNG export, and profile-to-3D creation
+- 3D Model: interactive parametric workspace, feature history, measurement, solid operations, patterns, and STL/OBJ exchange
+- Object Scan: six-view local photo capture with an orbitable projection and measured-size evidence
+- Visual Capture: image and silhouette interpretation into explicitly truth-labeled 3D drafts
+- Exploded Intelligence: component separation, nondestructive spatial explosion, and confidence-labeled likely roles
+- Blueprints: front/top/right orthographic views, overall dimensions, a parts summary, SVG export, and DXF linework
+- Project Truth: purpose, constraints, ripple, proof, history, and inference limits kept with the work
+
+### Accuracy And Truth Boundaries
+
+- A blueprint is accurate to the geometry currently in the project. It is dimensionally grounded only when the model or scan has verified measurements.
+- A concept drawing without a known dimension produces a proportional draft, not a fabrication-ready drawing.
+- Exterior photographs reveal visible surfaces. They do not reveal sealed interiors, hidden fasteners, internal wiring, wall thickness, material grade, or tolerances.
+- Continuum never invents a hidden interior. Internal parts must be supplied by disassembly photos, internal scans such as CT/X-ray where appropriate, an existing CAD model, or direct modeling.
+- Part roles are local, rule-based inferences from names, feature history, position, and geometry. LIKELY and POSSIBLE are not proof; UNKNOWN is used when evidence is insufficient.
+- Scan projection is a manipulable visual-hull draft, not calibrated metrology or full photogrammetry.
+- STL normally carries no unit metadata. Continuum therefore asks the user to choose the assumed import unit.
+- SVG and DXF exports are editable 2D linework. Production drawings still require verified tolerances, materials, fits, standards, and manufacturing review.
+
+### Supported Modeling Foundation
+
+- Parametric 2D sketches and drawing-profile extrusion
+- Planar-face selection
+- Extrude, join, cut, intersect, and dimensioned holes
+- Linear and circular repeat patterns
+- Reversible feature sources and working branches
+- Exact dimensions, constraint state, validation results, and recorded local events
+- STL/OBJ import and STL/OBJ export
+- Orthographic SVG and DXF blueprint export
+
+### Not Yet Full Cad / Metrology / Engineering
+
+- Calibrated multi-camera photogrammetry, laser/LiDAR reconstruction, CT/X-ray reconstruction, or automatic internal imaging
+- General assembly mates and joints
+- Fillet, chamfer, shell, sweep, loft, revolve, and a general spline/constraint solver
+- Certified GD&T, tolerance-stack, material, structural, thermal, electrical, fluid, medical, or vehicle analysis
+- Dedicated electronics schematic and PCB editing
+- Universal proprietary-format conversion
+- Printer discovery, slicing, connection, monitoring, CNC control, firmware control, purchasing, or external deployment
+
+### Local And Protected
+
+- Runtime: 127.0.0.1:4319
+- Project data: local and persistent
+- Sentra Core bridge: SEALED
+- Existing Sentra build, Neural Core, identity, memory, Teach, PM2, NGINX, databases, secrets, Hook'D Live, and port 4190: NOT MODIFIED
+- Printer and machine authority: UNAVAILABLE
+- External upload and purchasing: UNAVAILABLE
+
+### Engineering Truth
+
+Continuum contains deterministic local sketch, geometry, history, validation, projection, and drawing operations. Digital analysis is not physical certification. Safety-critical and production decisions require verified measurements, testing, and appropriate independent professional review.
+
+## v1.8.1 ONLINE INTELLIGENCE LINK
+
+Continuum now actively searches for the protected local Sentra endpoint whenever it is running. If authenticated read-only counsel is configured, the user can ask Sentra about the current project and selected geometry from inside Continuum. The bridge does not grant Sentra project mutation, memory write, identity change, hardware, or external action authority. Raw source images remain local in this release.
+
+## v1.8.1 ONLINE LINK
+
+- Fixes v1.8.0 local-only Sentra discovery.
+- Continuum launches a secure SSH tunnel to the configured online Sentra VPS and checks the local tunnel endpoint at 127.0.0.1:14190.
+- 127.0.0.1:14190 is only the Windows end of the tunnel; the target is Sentra Online.
+- No public exposure of remote port 4190 is required.
+- Optional VPS link: copy CONTINUUM SYSTEM\sentra-online-link.example.json to sentra-online-link.json and enter your own SSH host and account. No host, username, or password is included in source control.
+- No password is stored. Windows SSH may prompt in a separate SENTRA ONLINE LINK window.
+
+PROFESSIONAL 2D STUDIO v3.1.0
+The Drawing workspace now follows a professional image-editor architecture rather than a simple vector sketcher. Imported images are preserved as smart sources; layer opacity, blend modes, masks, adjustments, drop shadows, transforms, gradients, typography, brush/pencil/path strokes, and multi-format export are reversible. A capability map tracks the broader Photoshop-class target without claiming unfinished features are already implemented.
+
+PROFESSIONAL STUDIO MENU SYSTEM v3.2.0
+--------------------------------------
+Each studio now has its own professional application menu bar instead of relying only on tool buttons.
+
+3D Model: File, Edit, Create, Select, Modify, Display, Windows plus Modeling/Rigging/Animation/FX/Rendering menu sets.
+Drawing: File, Edit, Image, Layer, Type, Select, Filter, View, Window, Sentra, Help.
+Sketch: File, Edit, Sketch, Create, Modify, Constrain, Dimension, Inspect, View, Window, Sentra, Help.
+Blueprint: File, Edit, View, Insert, Draw, Modify, Annotate, Dimension, Parametric, Inspect, Output, Window, Sentra, Help.
+Object Scan: File, Edit, Capture, Register, Reconstruct, Mesh, Measure, Inspect, View, Export, Window, Sentra, Help.
+2D→3D: File, Edit, Image, Mask, Size, Reconstruct, Analyze, View, Export, Sentra, Help.
+
+Implemented menu commands route to real current Continuum controls. Commands for professional capability families that are still under development are clearly marked PLANNED; they do not execute fake operations.
+
+## v3.3.0 IMAGE FORGE
+
+Image Forge is now an evidence-first multi-view reconstruction workspace. Load front, side, and top references together, refine each mask independently, calibrate the views, then run Analyze + Segment. Review the colored component boundaries on the source references before choosing Build 3D. This separation is intentional: a bad segmentation must be visible before it becomes geometry.
+
+## v3.4.0 IMAGE FORGE LOCAL STRUCTURAL SEGMENTATION
+
+Before registration, classify each reference by scope, covered region, and projection. A cropped torso/top image is evidence for that region only; Continuum no longer compares it against missing legs or full-body height. Scale begins UNRESOLVED. Enable Trusted Measurement and enter one known real-world axis only when you have real evidence.
+
+v3.3.5 Image Forge Local Structural Segmentation: structural core/limb placement and anatomical coordinates are local/deterministic. Sentra component JSON is no longer a build-readiness dependency.
+
+## v3.3.5 IMAGE FORGE LOCAL STRUCTURAL SEGMENTATION
+
+- Analyze + Segment first creates a 22-part anatomical structural base locally.
+- Core, left/right arm, and left/right leg geometry no longer depends on Sentra returning parseable bounding-box JSON.
+- Sentra remains available for later semantic/detail interpretation but cannot block the structural segmentation stage with malformed or anatomically impossible limb responses.
+- Side depth remains derived from the side reference mask.
+
+---
+
+# Detailed runtime notes
 
 PROFESSIONAL CREATION STUDIO v3.9.6
 - Maya-class capability breadth is now the explicit 3D Studio target: modeling, rigging, animation, look development, procedural FX, and production pipeline.
@@ -102,7 +257,6 @@ IMAGE FORGE STRUCTURAL RECOVERY v3.8.5
 - If Sentra component JSON remains unusable after bounded retries, the last rescan may recover Front/Back component regions from two independent mask thresholds plus the pose scaffold. These regions are labeled CALCULATED, never OBSERVED.
 - If Side/Top component identities remain unresolved, two independent mask thresholds may contribute global shape envelopes only. They do not synthesize component identities, bilateral anatomy, or hidden parts.
 
-
 IMAGE FORGE TWO-PASS STRUCTURAL VISION v3.8.5
 - Sentra supplies bounded visual component detections only after the owner explicitly chooses Analyze Structure.
 - Two independent pose/component scans must agree; a deterministic local mask scaffold is used only for crop guidance when a pose landmark is not confirmed.
@@ -113,7 +267,9 @@ IMAGE FORGE TWO-PASS STRUCTURAL VISION v3.8.5
 - Side/Top component identity comes from two-pass visibility consensus. Depth remains a deterministic local mask measurement clipped to the accepted component box; Sentra never supplies geometry.
 
 INTELLIGENT RECONSTRUCTION v2
-REGIONAL RESPONSE REPAIR
+
+### Regional Response Repair
+
 - Full-body front analysis is split into core, arms, and legs passes to avoid provider-response truncation.
 - Malformed/truncated JSON is recovered when complete component objects are available, otherwise the affected region is retried once.
 - Incomplete front analysis is blocked rather than presented as a finished reconstruction.
@@ -126,7 +282,8 @@ REGIONAL RESPONSE REPAIR
 - Raw source files are not persisted by Sentra; only the selected downscaled reference thumbnail is sent per explicit analysis request
 - No internal frame, mechanics, electronics, or hidden geometry is claimed unless separately engineered
 
-ACTIVE LOCAL ABILITIES
+### Active Local Abilities
+
 - Drawing profiles converted into editable extruded 3D geometry
 - STL and OBJ mesh import with disconnected-component separation where detectable
 - STL and OBJ geometry export
@@ -144,7 +301,8 @@ ACTIVE LOCAL ABILITIES
 - Semantic shape fallback only when the source pixels cannot isolate a reliable component contour
 - Semantic component names recovered from stable IDs instead of generic Component labels
 
-MECHANICAL MODELING FOUNDATION
+### Mechanical Modeling Foundation
+
 - Direct 3D object movement
 - Solid Union / Cut / Intersect and dimensioned Hole features
 - Direct planar-face selection by ray/triangle surface picking
@@ -154,14 +312,16 @@ MECHANICAL MODELING FOUNDATION
 - Fully constrained / under-constrained status before feature creation
 - Stored feature sources that can be reopened and regenerated
 
-TRUTH BOUNDARIES
+### Truth Boundaries
+
 - Exterior imaging cannot reveal or validate sealed internal parts.
 - Scan reconstruction is an editable visual-hull draft, not calibrated photogrammetry or metrology.
 - Part-role analysis is an inference from available model evidence, not verified identification.
 - Blueprints are accurate to current project geometry; real-world dimensional accuracy requires verified scale evidence.
 - SVG/DXF output is editable linework and does not supply manufacturing tolerances, materials, or certification.
 
-NOT IMPLEMENTED AS COMPLETE PROFESSIONAL CAD / DCC / ENGINEERING OPERATIONS
+### Not Implemented As Complete Professional Cad / Dcc / Engineering Operations
+
 - automatic hidden-interior reconstruction
 - calibrated photogrammetry, laser/LiDAR, CT, or X-ray reconstruction
 - complete parametric multi-entity spline/constraint solving across all geometry domains
@@ -173,27 +333,29 @@ NOT IMPLEMENTED AS COMPLETE PROFESSIONAL CAD / DCC / ENGINEERING OPERATIONS
 
 All modeling runs locally. Continuum may detect the protected local Sentra endpoint and, when explicitly authenticated, send bounded structured project context for read-only counsel. No printer, machine, remote Sentra memory/model-weight write, Sentra identity change, PM2, NGINX, database, or Hook'D Live control is exposed by this release. Owner-approved Image Forge corrections are persisted only in protected local Continuum data and are supplied as bounded learning context during later analyses.
 
+### V1.8 Intelligence Link
 
-V1.8 INTELLIGENCE LINK
 - Continuum actively checks for the protected Sentra endpoint while running.
 - Sentra status is visible in the top bar and a dedicated counsel panel.
 - Authenticated live_readonly mode is honored when configured; default remains sealed.
 - Sentra receives bounded structured project/selection context only; raw source images and files remain local.
 - Continuum retains all geometry, validation, revision, and execution authority.
 
-ONLINE SENTRA LINK
+### Online Sentra Link
+
 - Continuum remains local on 127.0.0.1:4319.
 - Online Sentra discovery terminates on 127.0.0.1:14190 only as the local end of an SSH tunnel to the Sentra VPS.
 - Remote Sentra port 4190 is not exposed publicly by this build.
 - The tunnel transports the existing read-only HMAC counsel protocol; it does not grant Sentra mutation authority.
 
-V1.8.2 WINDOWS ONLINE-LINK FIX
+### V1.8.2 Windows Online-Link Fix
+
 - Removed nested cmd.exe / start process spawning from the SSH tunnel launcher.
 - OpenSSH now authenticates directly in the Continuum console, avoiding the Windows CreateProcess resource failure.
 - Continuum does not start its browser until the forwarded Sentra endpoint is reachable or SSH exits.
 
+### V1.9 Source Intake
 
-V1.9 SOURCE INTAKE
 - The visible Drop source material here surface is now a real click/drag/drop target.
 - Inspected source metadata is attached to the active event-sourced Continuum project.
 - Image sources are automatically routed into Image Forge as front/side/top references where possible.
@@ -206,16 +368,13 @@ HUMANOID SCAFFOLD v2.2.1
 - Left/right separation and head/torso/pelvis/limb ordering are sanity-checked.
 - Uncertain component coordinates no longer default to a shared stack.
 
-
 Continuum v3.1.0 adds the Professional 2D Studio foundation: smart image imports, reversible layer compositing, masks, blend modes, non-destructive filter stacks, brush/pencil/path tools, gradients, typography controls, layer effects, color-profile metadata, and PNG/JPEG/WebP/SVG/project export. The full Photoshop-class capability map is tracked explicitly; advanced pixel selections, healing/clone, native PSD/PSB, Camera Raw parity, native OCIO/HDR processing, animation/video, actions/batch, and generative fill remain staged capabilities rather than falsely reported as complete.
-
 
 PROFESSIONAL STUDIO MENUS v3.2.0
 -------------------------------
 Continuum now uses a traditional professional command bar in each creation surface. The main 3D world uses persistent File/Edit/Create/Select/Modify/Display/Windows menus plus Modeling, Rigging, Animation, FX, and Rendering menu sets. Drawing uses File/Edit/Image/Layer/Type/Select/Filter/View/Window/Sentra/Help. Sketch, Blueprint, Object Scan, and 2D→3D each receive domain-specific menus based on their professional workflows.
 
 Every menu item reports one of two truths: implemented commands route to an existing Continuum control; PLANNED commands are visible capability targets and do not pretend an unfinished subsystem exists. The menu architecture uses Continuum styling and code and does not copy another product's interface assets.
-
 
 IMAGE FORGE v3.3.0
 - three simultaneous front / side / top evidence canvases
@@ -229,7 +388,6 @@ IMAGE FORGE v3.3.0
 - no semantic assembly is built until the segmentation review stage is complete
 - hidden geometry remains inferred unless supported by evidence or measurement
 
-
 IMAGE FORGE v3.3.3 — EVIDENCE REGISTRATION & SCOPE
 - every reference declares Full Object / Region / Detail / Supporting Angle
 - every reference declares covered region and projection class
@@ -240,7 +398,6 @@ IMAGE FORGE v3.3.3 — EVIDENCE REGISTRATION & SCOPE
 - real scale is unresolved by default; pixels are never silently converted to millimeters
 - one trusted measurement can anchor scale; only full-object references may derive whole-object axes
 - manufacturing STL export remains blocked until width / height / depth are scale-resolved
-
 
 IMAGE FORGE v3.3.3 — REFERENCE VIEWPORT CORRECTION
 - FIT now displays the complete source image at its native aspect ratio; portrait and landscape references are never stretched to the viewport.
@@ -285,7 +442,6 @@ IMAGE FORGE DISTAL-LIMB RECOVERY REPAIR v3.8.5
 - Connection failures now identify the exact missing parent or child component in each Front/Back view.
 - BUILD 3D remains blocked below 100% digital registration. No recovered component is mislabeled OBSERVED, and no Side/Top component identity is fabricated.
 
-
 IMAGE FORGE CROSS-VIEW MULTI-SECTION SURFACE RECONSTRUCTION v3.4.2
 - Intelligent BUILD 3D uses 13 section curves per accepted component.
 - Side reference masks provide multiple depth samples inside each confirmed visible component box.
@@ -296,7 +452,6 @@ IMAGE FORGE CROSS-VIEW MULTI-SECTION SURFACE RECONSTRUCTION v3.4.2
 - Internal front-reference linework can be extracted locally and projected onto generated surfaces as raised seam preview geometry.
 - Intelligent BUILD 3D still has no silent legacy prism fallback.
 - Observed linework, cross-view evidence, and inferred hidden geometry remain explicitly distinguished.
-
 
 PROFESSIONAL WORKSPACE MANAGER v3.6.1
 - Global WORKSPACE control in the production shell.
@@ -309,7 +464,6 @@ PROFESSIONAL WORKSPACE MANAGER v3.6.1
 - Live canvas coordinate readout and quick navigation controls.
 - Existing 3D Geometry Core, Image Forge reconstruction, project data, and Sentra bridge are preserved.
 
-
 PROFESSIONAL DRAWING UX v3.6.1
 - Real layer deletion with undoable Delete Layer and per-layer trash controls.
 - Duplicate Layer and Merge Down operate on layers rather than selected objects.
@@ -317,7 +471,6 @@ PROFESSIONAL DRAWING UX v3.6.1
 - Wider grouped tool rail with visible SELECT / PAINT / ERASE / RETOUCH / CREATE / HISTORY sections.
 - Drawing controls use clearer raised, hover, pressed, and active states instead of flat text-button styling.
 - Existing 3D Geometry Core, Image Forge reconstruction, project data, and Sentra bridge remain outside this change.
-
 
 CONTINUUM ONE · ADAPTIVE MOUNT v3.7.0
 - One continuous Seed → Ripple → Proof → Make → Reality → Time interaction model.
@@ -334,7 +487,6 @@ CONTINUUM ONE · ADAPTIVE MOUNT v3.7.0
 - Modeled/observed conflicts propose project-only reversible reconciliation patches; modeled truth is never silently overwritten.
 - Professional studio menus, workspace manager, Drawing, Geometry Core, Image Forge, Sentra counsel bridge, and existing project history are preserved.
 
-
 IMAGE FORGE OWNER-LABELED EVIDENCE EDITOR v3.8.6
 - ADD + LABEL POINTS is available on Front, Back, Side, and Top references.
 - Every point carries a component label, axis role, view, and user-confirmed truth state.
@@ -348,7 +500,6 @@ IMAGE FORGE OWNER-LABELED EVIDENCE EDITOR v3.8.6
 - The live_readonly Sentra bridge can receive correction context but cannot mutate remote Sentra model weights.
 - Millimeter scale remains unresolved until the owner supplies one trusted measurement; relative X/Y/Z shape is reported separately.
 - Pending corrections invalidate Build 3D readiness until they are taught and reanalyzed.
-
 
 IMAGE FORGE OWNER CONNECTION-PROOF + EXTERIOR ASSEMBLY v3.8.7
 - CONFIRM CONNECTIONS lists every failed parent/child link by exact exterior component names and shows the validator's complete failure reason.
@@ -368,7 +519,6 @@ IMAGE FORGE OWNER CONNECTION-PROOF + EXTERIOR ASSEMBLY v3.8.7
 - Front/Back/Side/Top reference contours and explicit owner evidence remain the geometry authority.
 - Existing v3.8.6 owner-labeled extent points, relative X/Y/Z interpretation, movable Forge window, permanent learning, menus, Drawing, Workspace, Continuum One, and project data are preserved.
 
-
 IMAGE FORGE ANCHOR-BOUNDED RESPONSE RECOVERY v3.8.8
 - Sentra answer objects, nested results, fenced JSON, JSON-encoded strings, and complete objects salvaged from a truncated component array are normalized before a response is rejected.
 - A structured Sentra answer is never converted to the unusable text "[object Object]".
@@ -380,7 +530,6 @@ IMAGE FORGE ANCHOR-BOUNDED RESPONSE RECOVERY v3.8.8
 - Front and Back must still independently contain the component, and their parent/child connection and shared-axis placement must still agree.
 - Exact v3.8.7 connection proof, occupant-aware reasoning, permanent local learning, Side/Top shape authority, menus, Drawing, Workspace, Continuum One, and project data are preserved.
 
-
 IMAGE FORGE SOLID CROSS-VIEW COMPONENT VOLUMES v3.8.9
 - Replaces repeated Front-contour depth stacks with 17 component-local height stations.
 - Front and matched Back contours determine each station's width and lateral center.
@@ -391,7 +540,6 @@ IMAGE FORGE SOLID CROSS-VIEW COMPONENT VOLUMES v3.8.9
 - BUILD 3D rejects open edges, non-manifold edges, unsafe collapsed faces, inward winding, and non-positive enclosed volume before preview.
 - Registered linework remains refinement evidence but is not emitted as unvalidated raised-seam tubes that obscure the base solid.
 - The 100% structural gate, scale-unresolved truth state, exterior-only geometry authority, non-geometric human-fit reasoning, permanent local learning, and all v3.8.8 recovery protections are preserved.
-
 
 IMAGE FORGE REFERENCE-FAITHFUL HARD-SURFACE RECONSTRUCTION v3.9.0
 - Corrects the v3.8.9 result that was closed and solid but visually reduced armor components to rounded mannequin-like envelopes.
@@ -406,7 +554,6 @@ IMAGE FORGE REFERENCE-FAITHFUL HARD-SURFACE RECONSTRUCTION v3.9.0
 - Every base component and emitted detail rail remains closed, outward-facing, positive-volume, and independently validated before preview.
 - The v3.8.9 manifold safeguards, v3.8.8 response recovery, v3.8.7 owner connection proof, v3.8.6 permanent correction evidence, non-geometric human-fit reasoning, menus, Drawing, Workspace, Continuum One, and project data are preserved.
 
-
 IMAGE FORGE PANEL-RAIL VOLUME REPAIR v3.9.1
 - Corrects the owner-reported BUILD 3D stop on upper-arm, thigh, and shin panel-detail rails whose steep Front-surface slope made a closed thin rail fail the base component's axis-aligned bounding-volume heuristic.
 - Panel rails now use an oriented expected-volume check based on segment length, rail width, and actual relief thickness while retaining closed-edge, non-manifold, winding, positive-volume, and collapsed-face checks.
@@ -414,7 +561,6 @@ IMAGE FORGE PANEL-RAIL VOLUME REPAIR v3.9.1
 - A failed merged-detail validation restores the already validated base component and records every omitted rail instead of stopping the entire reference-faithful assembly.
 - Base armor validation is unchanged and remains strict: open, non-manifold, collapsed, inward, or non-positive-volume component geometry is still blocked.
 - v3.9.0 contour fidelity, broad Front/Back faces, bevels, generic-mannequin block, four-view depth, learning data, menus, movable Forge window, Drawing, Workspace, Continuum One, and project data are preserved.
-
 
 OBJ / STL SOURCE-AXIS NORMALIZATION v3.9.1
 - Corrects the owner-confirmed Halo Spartan OBJ import that placed the model's source Z height onto Continuum's Z depth axis and left the complete assembly lying on its back.
@@ -424,7 +570,6 @@ OBJ / STL SOURCE-AXIS NORMALIZATION v3.9.1
 - Stand on Work Plane grounds the entire imported assembly once after axis conversion. Disconnected parts retain their positions relative to one another and are not individually collapsed onto the floor.
 - Every imported object records source-axis choice, resolved source axis, workspace Y-up, transform status, grounding status, detection reason, and confidence in its reversible feature metadata.
 - Units, materials, tolerances, object identity, and part function remain unproven unless separately supplied; OBJ and STL have no universal up-axis standard.
-
 
 IMAGE FORGE LOCAL-DEPTH + STABLE HARD-SURFACE FACES v3.9.2
 - Corrects the owner-confirmed v3.9.1 result whose chest, head, arms, and leg plates displayed diagonal folded sheets even after all 22 components passed the structural gate.
@@ -436,7 +581,6 @@ IMAGE FORGE LOCAL-DEPTH + STABLE HARD-SURFACE FACES v3.9.2
 - Panel-detail rails are projected onto the stable Front face plane. A varying per-point depth field can no longer fold a broad plate or float its rail segments across diagonal cap triangles.
 - Base components remain closed, manifold, outward-wound, positive-volume solids. The v3.9.1 optional-detail repair, OBJ/STL axis normalization, v3.9.0 contour fidelity, learning data, menus, movable Forge window, Drawing, Workspace, Continuum One, and project data are preserved.
 
-
 IMAGE FORGE DEPTH-CALIBRATED FACETED HARD-SURFACE v3.9.3
 - Corrects the owner-confirmed v3.9.2 preview whose inspector reported 0.469 width × 1.000 height × 0.273 depth while the generated mesh measured only about 0.410 width × 1.000 height × 0.105 depth.
 - The one-plane-per-component construction is replaced with 17 registered height stations. Each station carries the observed Front width, matched Back width, Side/Top depth, center offset, and a controlled eight-edge armor cross-section.
@@ -445,7 +589,6 @@ IMAGE FORGE DEPTH-CALIBRATED FACETED HARD-SURFACE v3.9.3
 - Scale-unresolved builds preserve relative proportions only; this calibration does not invent millimeters. Resolved-scale builds preserve the owner-supplied physical dimensions.
 - Depth calibration rescales the component meshes and panel rails together, then reruns closed-volume, manifold, outward-winding, and positive-volume validation on every component and on the final preview.
 - Existing v3.9.2 analyses remain compatible. Rebuild 3D is sufficient after installation; a structural rescan is not required solely for this repair.
-
 
 IMAGE FORGE REFERENCE-CONTOUR + UNBOUNDED SCENE v3.9.4
 - World size, image-derived Width/Height/Depth/Base fields, camera distance, far clipping, and grid extent have no fixed product maximum.

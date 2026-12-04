@@ -135,4 +135,4 @@ Blueprints are exact to the current geometry, but they only become
 dimensionally real once a trusted measurement is supplied. Exterior images
 cannot reveal hidden interiors, and digital checks are not physical
 certification. No printer, machine, upload, or purchasing control is exposed.
-See `READ ME FIRST.txt` for the full release history.
+See `CHANGELOG.md` for the full release history.
