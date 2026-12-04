@@ -344,6 +344,35 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Image Forge builds a rough shape from one front image", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="forge"]');
+    await page.waitForTimeout(400);
+    const dataUrl = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 300;
+      canvas.height = 400;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#4a8cc8";
+      ctx.beginPath();
+      ctx.roundRect(90, 60, 120, 300, 30);
+      ctx.fill();
+      return canvas.toDataURL("image/png");
+    });
+    await page.setInputFiles("#imageFrontInput", { name: "front.png", mimeType: "image/png", buffer: Buffer.from(dataUrl.split(",")[1], "base64") });
+    await page.waitForTimeout(1500);
+    // Loading a front image builds the first draft; Rough Shape rebuilds it.
+    await page.click('.forgeStep[data-forge-step="5"]');
+    await page.click("#imageForgeGenerate");
+    await page.waitForTimeout(1500);
+    const failures = await page.$$eval(".notice.error", nodes => nodes.map(node => node.textContent));
+    assert.deepEqual(failures, [], "no build error notice");
+    assert.equal(await page.isEnabled("#imageForgeCommit"), true, "a draft exists to add to the project");
+    assert.equal(await page.isEnabled("#imageForgeInspect3D"), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");

@@ -23,12 +23,15 @@ const ASSET_ROUTE_PREFIX = "/api/sentra/continuum/assets/";
 // Browser modules the canvas page may load. Only names in this allowlist are
 // served, so the asset route can never be used to read other files.
 const BROWSER_ASSETS = new Set([
+  "continuum.css",
   "viewport3d.js",
   "shell.js",
   "tool-tips.js",
   "forge-steps.js",
   "plain-words.js",
   "universal-intake.js",
+  "image-forge-analysis.js",
+  "image-forge-mesh.js",
   "image-forge.js",
   "intelligent-reconstruction.js",
   "image-forge-structural-engine.js",
@@ -92,7 +95,7 @@ function sendHtml(res, html) {
 function sendJavaScript(res, file) {
   const bytes = fs.readFileSync(file);
   res.writeHead(200, {
-    "Content-Type": "text/javascript; charset=utf-8",
+    "Content-Type": file.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8",
     "Content-Length": bytes.length,
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
