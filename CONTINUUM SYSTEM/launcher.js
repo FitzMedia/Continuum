@@ -4,7 +4,7 @@ const fs = require("fs");
 const http = require("http");
 const path = require("path");
 const { spawn } = require("child_process");
-const { createContinuumServer } = require("./server");
+const { createContinuumServer, RUNTIME_VERSION } = require("./server");
 
 const systemDir = __dirname;
 const dataDir = path.join(systemDir, "data");
@@ -81,7 +81,7 @@ function explain(error) {
   const code = String(error?.code || "");
   const message = String(error?.message || error || "Unknown startup failure.");
   console.error("");
-  console.error("SENTRA Continuum did not start.");
+  console.error("Continuum did not start.");
   console.error(`Error: ${message}`);
   if (code) console.error(`Code: ${code}`);
   console.error("");
@@ -128,15 +128,17 @@ async function main() {
     }
 
     console.log("");
-    console.log("SENTRA Continuum Local Production v3.9.6 is running.");
-    console.log("Continuum One: Adaptive Mount · Seed → Ripple → Proof → Make → Reality → Time");
+    console.log(`Continuum v${RUNTIME_VERSION} is running.`);
     console.log(`Open: ${url}`);
     console.log(`Project data: ${health.data_dir}`);
+    // Sentra is an optional add-on: only mention it when it is set up.
     const bridge = health.sentra_core_bridge || {};
-    console.log(bridge.mode === "live_readonly" && bridge.configured
-      ? `Sentra Core bridge: LIVE READ-ONLY · ${bridge.remote_target || "online target"}`
-      : `Sentra discovery: ACTIVE · ${bridge.remote_target || "online target"} · ${bridge.transport || "protected transport"}`);
-    console.log("Existing Sentra build: UNTOUCHED");
+    const sentraConfigured = Boolean(process.env.SENTRA_CONTINUUM_CORE_BRIDGE_HOST || process.env.SENTRA_CONTINUUM_CORE_BRIDGE_MODE || bridge.configured);
+    if (sentraConfigured) {
+      console.log(bridge.mode === "live_readonly" && bridge.configured
+        ? `Sentra link (optional add-on): LIVE READ-ONLY · ${bridge.remote_target || "online target"}`
+        : `Sentra link (optional add-on): discovery active · ${bridge.remote_target || "online target"} · ${bridge.transport || "protected transport"}`);
+    }
     console.log("Press Ctrl+C to stop Continuum.");
     console.log("");
     openBrowser(url);

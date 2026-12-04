@@ -1916,9 +1916,14 @@
     captureWindowLayout() {
       const panel=byId("imageForgePanel");
       if(!panel||panel.classList.contains("forgeWindowMinimized")||panel.classList.contains("forgeWindowMaximized"))return;
-      const rect=panel.getBoundingClientRect();
-      if(!(rect.width>0&&rect.height>0))return;
-      this.windowLayout=normalizeForgeWindowLayout({left:rect.left,top:rect.top,width:rect.width,height:rect.height});
+      // A closed window is parked off-screen by its slide-in transform. Measuring it
+      // then (e.g. from the initial ResizeObserver callback) would persist an
+      // off-screen position, so only capture an open, settled window and use
+      // layout offsets, which ignore transforms.
+      if(!panel.classList.contains("open"))return;
+      const left=panel.offsetLeft,top=panel.offsetTop,width=panel.offsetWidth,height=panel.offsetHeight;
+      if(!(width>0&&height>0))return;
+      this.windowLayout=normalizeForgeWindowLayout({left,top,width,height});
       this.saveWindowLayout();
     }
 

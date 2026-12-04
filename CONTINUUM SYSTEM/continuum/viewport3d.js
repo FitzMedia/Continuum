@@ -387,6 +387,40 @@
     } };
   }
 
+  // Feature edges for wireframe display: boundary edges plus edges whose two
+  // faces meet at more than `angleDegrees`. Coplanar triangles inside a flat
+  // polygon are hidden, so CSG solids read as clean polygons while curved
+  // surfaces still show their full tessellation.
+  function featureEdgePositions(source, angleDegrees = 0.75) {
+    const positions = source?.positions || [], indices = source?.indices || [];
+    const keyOf = i => `${positions[i * 3].toFixed(4)},${positions[i * 3 + 1].toFixed(4)},${positions[i * 3 + 2].toFixed(4)}`;
+    const weld = new Map(), welded = [];
+    for (let i = 0; i < positions.length / 3; i += 1) { const key = keyOf(i); if (!weld.has(key)) weld.set(key, i); welded.push(weld.get(key)); }
+    const edges = new Map(), cosLimit = Math.cos(angleDegrees * Math.PI / 180);
+    for (let t = 0; t < indices.length; t += 3) {
+      const tri = [welded[indices[t]], welded[indices[t + 1]], welded[indices[t + 2]]];
+      if (tri[0] === tri[1] || tri[1] === tri[2] || tri[0] === tri[2]) continue;
+      const p = tri.map(i => [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]]);
+      const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-12) continue;
+      const normal = n.map(value => value / len);
+      for (const [a, b] of [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]]) {
+        const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+        if (!edges.has(key)) edges.set(key, { a, b, normals: [] });
+        edges.get(key).normals.push(normal);
+      }
+    }
+    const out = [];
+    for (const edge of edges.values()) {
+      const [n0, n1] = edge.normals;
+      const crease = edge.normals.length !== 2 || (n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2]) < cosLimit;
+      if (!crease) continue;
+      out.push(positions[edge.a * 3], positions[edge.a * 3 + 1], positions[edge.a * 3 + 2], positions[edge.b * 3], positions[edge.b * 3 + 1], positions[edge.b * 3 + 2]);
+    }
+    return out;
+  }
+
   function createLineMesh(gl, positions) {
     const position = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, position);
@@ -504,6 +538,11 @@
       this.showGrid = true;
       this.showConstraints = true;
       this.xray = false;
+      this.displayMode = "shaded";
+      this.lightingMode = "default";
+      this.showFaceNormals = false;
+      this.lineCache = new Map();
+      this.edgeMeshes = new WeakMap();
       this.camera = { yaw: 0.82, pitch: 0.48, distance: 155, target: [18, 24, 0] };
       this.pointer = null;
       this.viewProj = mat4Identity();
@@ -554,21 +593,49 @@
         uniform float uRoughness;
         uniform float uEmission;
         uniform vec3 uEye;
+        uniform float uLightMode;
+        uniform float uLightCount;
+        uniform vec4 uLightPos[4];
+        uniform vec3 uLightColor[4];
+        uniform vec4 uLightSpot[4];
         varying vec3 vNormal;
         varying vec3 vWorld;
-        void main(){
-          vec3 N=normalize(vNormal);
-          vec3 L=normalize(vec3(0.35,0.82,0.42));
-          vec3 V=normalize(uEye-vWorld);
+        vec3 shade(vec3 N,vec3 V,vec3 L,vec3 radiance,float rough,float metal,vec3 f0){
           vec3 H=normalize(L+V);
           float diffuse=max(dot(N,L),0.0);
+          float spec=pow(max(dot(N,H),0.0),mix(110.0,7.0,rough))*(1.0-rough*0.72);
+          return radiance*(uColor.rgb*diffuse*(0.86-0.30*metal) + f0*spec*1.8*step(0.0001,diffuse));
+        }
+        void main(){
+          vec3 N=normalize(vNormal);
+          vec3 V=normalize(uEye-vWorld);
           float rough=clamp(uRoughness,0.03,1.0);
           float metal=clamp(uMetalness,0.0,1.0);
-          float specPower=mix(110.0,7.0,rough);
-          float spec=pow(max(dot(N,H),0.0),specPower)*(1.0-rough*0.72);
           vec3 f0=mix(vec3(0.04),uColor.rgb,metal);
           float rim=pow(1.0-max(dot(N,V),0.0),2.0);
-          vec3 base=uColor.rgb*(0.20+diffuse*(0.86-0.30*metal)) + f0*spec*1.8 + vec3(0.05,0.13,0.15)*rim + uColor.rgb*uEmission;
+          vec3 lit;
+          if(uLightMode>2.5){
+            // Flat: unlit color, for silhouettes and color checks.
+            lit=uColor.rgb;
+          } else if(uLightMode>1.5){
+            // Scene lights: the project's light rigs (point, spot, directional).
+            lit=uColor.rgb*0.06;
+            for(int i=0;i<4;i++){
+              if(float(i)>=uLightCount)break;
+              vec3 L;float atten=1.0;
+              if(uLightPos[i].w>0.5){vec3 d=uLightPos[i].xyz-vWorld;float dist=length(d);L=d/max(dist,0.0001);atten=1.0/(1.0+dist*dist*0.00008);}
+              else L=normalize(-uLightPos[i].xyz);
+              if(uLightSpot[i].w>-1.5){float c=dot(-L,normalize(uLightSpot[i].xyz));atten*=smoothstep(uLightSpot[i].w,uLightSpot[i].w+0.06,c);}
+              lit+=shade(N,V,L,uLightColor[i]*atten,rough,metal,f0);
+            }
+          } else if(uLightMode>0.5){
+            // Studio three-point: key, fill, and back light.
+            lit=uColor.rgb*0.10+shade(N,V,normalize(vec3(0.55,0.75,0.45)),vec3(0.95),rough,metal,f0)+shade(N,V,normalize(vec3(-0.7,0.25,0.35)),vec3(0.38,0.42,0.48),rough,metal,f0)+shade(N,V,normalize(vec3(-0.1,0.45,-0.9)),vec3(0.55),rough,metal,f0);
+          } else {
+            vec3 L=normalize(vec3(0.35,0.82,0.42));
+            lit=uColor.rgb*0.20+shade(N,V,L,vec3(1.0),rough,metal,f0)+vec3(0.05,0.13,0.15)*rim;
+          }
+          vec3 base=lit + uColor.rgb*uEmission;
           base=mix(base,vec3(0.49,0.91,0.81),uSelected*0.48);
           float alpha=uXray>0.5?min(uColor.a,0.34):uColor.a;
           gl_FragColor=vec4(base,alpha);
@@ -585,7 +652,12 @@
         metalness: gl.getUniformLocation(this.solidProgram, "uMetalness"),
         roughness: gl.getUniformLocation(this.solidProgram, "uRoughness"),
         emission: gl.getUniformLocation(this.solidProgram, "uEmission"),
-        eye: gl.getUniformLocation(this.solidProgram, "uEye")
+        eye: gl.getUniformLocation(this.solidProgram, "uEye"),
+        lightMode: gl.getUniformLocation(this.solidProgram, "uLightMode"),
+        lightCount: gl.getUniformLocation(this.solidProgram, "uLightCount"),
+        lightPos: gl.getUniformLocation(this.solidProgram, "uLightPos"),
+        lightColor: gl.getUniformLocation(this.solidProgram, "uLightColor"),
+        lightSpot: gl.getUniformLocation(this.solidProgram, "uLightSpot")
       };
       this.lineProgram = createProgram(gl, `
         attribute vec3 aPosition;
@@ -688,8 +760,9 @@
 
     normalizeCreatorObject(input) {
       if (!input || typeof input !== "object") return null;
+      if (input.primitive === "rig" && input.rig?.kind === "scene-settings") return null; // timeline/layer settings: not drawable
       const id = String(input.id || ("object-" + Math.random().toString(36).slice(2,10))).replace(/[^a-zA-Z0-9_.-]/g,"-");
-      const primitive = ["box","cylinder","sphere","cone","wedge","tube","plate","mesh"].includes(String(input.primitive)) ? String(input.primitive) : "box";
+      const primitive = ["box","cylinder","sphere","cone","wedge","tube","plate","mesh","rig"].includes(String(input.primitive)) ? String(input.primitive) : "box";
       const numberArray = (value, fallback) => [0,1,2].map(index => Number.isFinite(Number(value?.[index])) ? Number(value[index]) : fallback[index]);
       return {
         id,
@@ -704,6 +777,7 @@
         operation: input.operation === "subtract" ? "subtract" : "add",
         group_id: input.group_id ? String(input.group_id) : null,
         created_from: String(input.created_from || "creator-tool"),
+        rig: primitive === "rig" && input.rig && typeof input.rig === "object" ? JSON.parse(JSON.stringify(input.rig)) : null,
         mesh: primitive === "mesh" && input.mesh && Array.isArray(input.mesh.positions) && Array.isArray(input.mesh.normals) && Array.isArray(input.mesh.indices) ? {
           positions: input.mesh.positions.map(Number), normals: input.mesh.normals.map(Number), indices: input.mesh.indices.map(Number),
           bounds: input.mesh.bounds && Array.isArray(input.mesh.bounds.min) && Array.isArray(input.mesh.bounds.max) ? { min:input.mesh.bounds.min.map(Number), max:input.mesh.bounds.max.map(Number) } : { min:[-.5,-.5,-.5],max:[.5,.5,.5] }
@@ -1000,6 +1074,16 @@
       this.baseObjects = objects.slice();
       for (const creator of this.creatorScene) {
         if (!creator.visible) continue;
+        if (creator.primitive === "rig") {
+          // Cameras and lights: a small pickable marker; the gizmo is drawn as lines.
+          const rigColor = creator.rig?.kind === "joint" ? [0.9,0.6,0.95,0.6] : creator.rig?.kind === "control" ? [0.35,0.75,1,0.35] : creator.rig?.kind === "ik" ? [0.95,0.45,0.45,0.6] : creator.rig?.kind === "light" ? [...(creator.rig.color || [1, 0.85, 0.4]).slice(0, 3), 0.55] : [0.38, 0.86, 0.75, 0.55];
+          const markerSize = ["joint","control","ik","cluster"].includes(creator.rig?.kind) ? 3.5 : 6;
+          addObject({ objectId:creator.id, semanticId:"creator."+creator.id, label:creator.name, mesh:["light","joint"].includes(creator.rig?.kind) ? this.meshes.sphere : this.meshes.box,
+            position:creator.position.slice(), rotation:[0,0,0], dimensions:[markerSize,markerSize,markerSize], model:compose(creator.position,[0,0,0],[markerSize,markerSize,markerSize]), color:rigColor, alpha:0.55,
+            anchor:creator.position.slice(), creatorObject:creator, locked:creator.locked, rigObject:true, material:{metalness:0,roughness:0.6,emission:0.4},
+            cpuMesh:creator.rig?.kind === "light" ? this.meshData.sphere : this.meshData.box });
+          continue;
+        }
         let mesh = creator.primitive === "mesh" ? this.creatorMesh(creator) : (this.meshes[creator.primitive] || this.meshes.box);
         let rotation = creator.rotation.map(value=>Number(value||0)*Math.PI/180);
         if (creator.primitive === "tube") mesh = this.tubeMesh(0.62);
@@ -1026,7 +1110,7 @@
       const boundsMin = legacyModel ? [-82, -28, -82] : [-40, -4, -40];
       const boundsMax = legacyModel ? [Math.max(82, cameraX + 34), Math.max(82, cameraY + 30), 82] : [40, 76, 40];
       for (const creator of this.creatorScene) {
-        if (creator.visible === false) continue;
+        if (creator.visible === false || creator.primitive === "rig") continue;
         for (let axis = 0; axis < 3; axis += 1) {
           const half = Math.max(0.1, Number(creator.dimensions[axis]) || 0.1) / 2;
           boundsMin[axis] = Math.min(boundsMin[axis], Number(creator.position[axis] || 0) - half);
@@ -1311,8 +1395,119 @@
     setGrid(value) { this.showGrid=Boolean(value); this.requestRender(); }
     setConstraints(value) { this.showConstraints=Boolean(value); this.requestRender(); }
     setXray(value) { this.xray=Boolean(value); this.requestRender(); }
+    // Viewport lighting: "default" headlight, "studio" three-point, "scene"
+    // (the project's light rigs), or "flat" (unlit).
+    setLightingMode(mode) { this.lightingMode=["default","studio","scene","flat"].includes(mode)?mode:"default"; this.requestRender(); return this.lightingMode; }
+    setFaceNormals(value) { this.showFaceNormals=Boolean(value); this.requestRender(); return this.showFaceNormals; }
+    sceneLightUniforms() {
+      const pos=new Float32Array(16),color=new Float32Array(12),spot=new Float32Array(16).fill(0);let count=0;
+      for(const item of this.creatorScene||[]){
+        if(count>=4||item.primitive!=="rig"||item.visible===false||item.rig?.kind!=="light")continue;
+        const rig=item.rig,type=rig.type||"point",intensity=Math.max(0,Number(rig.intensity)||1),c=(rig.color||[1,1,1]).slice(0,3);
+        const dir=normalize(sub(rig.target||[0,0,0],item.position));
+        if(type==="directional"){pos.set([dir[0],dir[1],dir[2],0],count*4);}else pos.set([item.position[0],item.position[1],item.position[2],1],count*4);
+        color.set(c.map(v=>v*intensity),count*3);
+        spot.set(type==="spot"?[dir[0],dir[1],dir[2],Math.cos((Number(rig.cone)||40)*Math.PI/360)]:[0,0,0,-2],count*4);
+        count+=1;
+      }
+      return {count,pos,color,spot};
+    }
+    // Look through a camera rig: orbit target, distance, angles, and field of view.
+    lookThrough(item) {
+      if(!item||item.primitive!=="rig"||item.rig?.kind!=="camera")return false;
+      const target=(item.rig.target||[0,0,0]).map(Number),v=sub(item.position,target),d=Math.max(1e-3,Math.hypot(v[0],v[1],v[2]));
+      this.camera.target=target.slice();this.camera.distance=d;this.camera.pitch=Math.asin(Math.max(-1,Math.min(1,v[1]/d)));this.camera.yaw=Math.atan2(v[0],v[2]);
+      this.camera.fov=Math.max(5,Math.min(150,Number(item.rig.fov)||45))*Math.PI/180;
+      this.requestRender();return true;
+    }
+    cachedLines(key,build){let mesh=this.lineCache.get(key);if(!mesh){mesh=createLineMesh(this.gl,build());this.lineCache.set(key,mesh);if(this.lineCache.size>400){const first=this.lineCache.keys().next().value;const old=this.lineCache.get(first);try{this.gl.deleteBuffer(old.position);}catch(_){}this.lineCache.delete(first);}}return mesh;}
+    drawRigGizmos() {
+      if(this.showRigs===false)return;
+      for(const item of this.creatorScene||[]){
+        if(item.primitive!=="rig"||item.visible===false)continue;
+        const rig=item.rig||{},target=rig.target||[0,0,0],selected=this.selectedCreatorIds.has(item.id);
+        if(["joint","ik","control","cluster"].includes(rig.kind)){this.drawRigControlGizmo(item,selected);continue;}
+        const key=JSON.stringify([item.position,target,rig.kind,rig.type,rig.fov,rig.cone]);
+        const mesh=this.cachedLines(key,()=>{
+          const p=item.position,d=normalize(sub(target,p)),up=Math.abs(d[1])>0.95?[1,0,0]:[0,1,0],r=normalize(cross(d,up)),u=normalize(cross(r,d)),out=[];
+          const seg=(a,b)=>out.push(a[0],a[1],a[2],b[0],b[1],b[2]),at=(t,x,y)=>[p[0]+d[0]*t+r[0]*x+u[0]*y,p[1]+d[1]*t+r[1]*x+u[1]*y,p[2]+d[2]*t+r[2]*x+u[2]*y];
+          if(rig.kind==="camera"){const L=24,h=Math.tan((Number(rig.fov)||45)*Math.PI/360)*L,w=h*1.5,c=[at(L,-w,-h),at(L,w,-h),at(L,w,h),at(L,-w,h)];for(let i=0;i<4;i++){seg(p,c[i]);seg(c[i],c[(i+1)%4]);}seg(at(L,-w*0.4,h*1.15),at(L,0,h*1.5));seg(at(L,0,h*1.5),at(L,w*0.4,h*1.15));}
+          else if(rig.type==="directional"){for(const [x,y] of [[0,0],[4,0],[-4,0],[0,4],[0,-4]])seg(at(0,x,y),at(18,x,y));}
+          else if(rig.type==="spot"){const L=22,R=Math.tan((Number(rig.cone)||40)*Math.PI/360)*L;for(let i=0;i<8;i++){const a=i/8*Math.PI*2,b=(i+1)/8*Math.PI*2;seg(p,at(L,Math.cos(a)*R,Math.sin(a)*R));seg(at(L,Math.cos(a)*R,Math.sin(a)*R),at(L,Math.cos(b)*R,Math.sin(b)*R));}}
+          else{for(const v of [[1,0,0],[0,1,0],[0,0,1],[.7,.7,0],[.7,-.7,0],[0,.7,.7],[0,.7,-.7],[.7,0,.7],[-.7,0,.7]]){seg([p[0]-v[0]*8,p[1]-v[1]*8,p[2]-v[2]*8],[p[0]+v[0]*8,p[1]+v[1]*8,p[2]+v[2]*8]);}}
+          return out;
+        });
+        this.drawLineMesh(mesh,mat4Identity(),selected?[0.98,0.78,0.35,1]:rig.kind==="camera"?[0.38,0.86,0.75,0.9]:[1,0.85,0.4,0.9],1);
+      }
+    }
+    // Joints (bones to parents), IK handles (goal + chain line), control
+    // curves (oriented circles/squares), and cluster handles.
+    drawRigControlGizmo(item,selected) {
+      const rig=item.rig,p=item.position,R=rig._worldR||null,out=[];
+      const seg=(a,b)=>out.push(a[0],a[1],a[2],b[0],b[1],b[2]);
+      const rot=v=>{if(!R){const r=item.rotation||[0,0,0];const m=compose([0,0,0],r.map(x=>x*Math.PI/180),[1,1,1]);return [m[0]*v[0]+m[4]*v[1]+m[8]*v[2],m[1]*v[0]+m[5]*v[1]+m[9]*v[2],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]];}return [R[0]*v[0]+R[1]*v[1]+R[2]*v[2],R[3]*v[0]+R[4]*v[1]+R[5]*v[2],R[6]*v[0]+R[7]*v[1]+R[8]*v[2]];};
+      let color=selected?[0.98,0.78,0.35,1]:[0.95,0.72,0.3,0.95];
+      if(rig.kind==="joint"){
+        const r=Math.max(1.2,(this.modelRadius||40)*0.012);
+        for(const [a,b] of [[[r,0,0],[0,r,0]],[[0,r,0],[-r,0,0]],[[-r,0,0],[0,-r,0]],[[0,-r,0],[r,0,0]],[[r,0,0],[0,0,r]],[[0,0,r],[-r,0,0]],[[-r,0,0],[0,0,-r]],[[0,0,-r],[r,0,0]],[[0,r,0],[0,0,r]],[[0,0,r],[0,-r,0]],[[0,-r,0],[0,0,-r]],[[0,0,-r],[0,r,0]]])seg([p[0]+a[0],p[1]+a[1],p[2]+a[2]],[p[0]+b[0],p[1]+b[1],p[2]+b[2]]);
+        const q=rig._parentP;if(q){const d=sub(p,q),L=Math.hypot(...d);if(L>1e-6){const n=normalize(d),u=normalize(Math.abs(n[1])<0.9?cross(n,[0,1,0]):cross(n,[1,0,0])),v=cross(n,u),w=Math.min(L*0.12,r*1.4),m=[q[0]+n[0]*L*0.2,q[1]+n[1]*L*0.2,q[2]+n[2]*L*0.2];const ring=[add(m,scale(u,w)),add(m,scale(v,w)),add(m,scale(u,-w)),add(m,scale(v,-w))];for(let i=0;i<4;i++){seg(q,ring[i]);seg(ring[i],p);seg(ring[i],ring[(i+1)%4]);}}}
+        if(!selected)color=[0.9,0.6,0.95,0.95];
+      } else if(rig.kind==="ik"){
+        const r=Math.max(2,(this.modelRadius||40)*0.02);seg([p[0]-r,p[1],p[2]],[p[0]+r,p[1],p[2]]);seg([p[0],p[1]-r,p[2]],[p[0],p[1]+r,p[2]]);seg([p[0],p[1],p[2]-r],[p[0],p[1],p[2]+r]);
+        const start=(this.creatorScene||[]).find(o=>o.id===rig.start);if(start)seg(start.position,p);
+        if(rig.pole){seg(p,rig.pole);const q=rig.pole;seg([q[0]-r/2,q[1],q[2]],[q[0]+r/2,q[1],q[2]]);seg([q[0],q[1]-r/2,q[2]],[q[0],q[1]+r/2,q[2]]);}
+        if(!selected)color=[0.95,0.45,0.45,0.95];
+      } else if(rig.kind==="control"){
+        const radius=Number(rig.radius)||12,shape=rig.shape||"circle",pts=[];
+        if(shape==="square")for(const [x,z] of [[1,1],[1,-1],[-1,-1],[-1,1]])pts.push(rot([x*radius,0,z*radius]));
+        else if(shape==="arrow")for(const [x,z] of [[0,1.2],[0.7,0.3],[0.3,0.3],[0.3,-1],[-0.3,-1],[-0.3,0.3],[-0.7,0.3]])pts.push(rot([x*radius,0,z*radius]));
+        else for(let i=0;i<32;i++){const a=i/32*Math.PI*2;pts.push(rot([Math.cos(a)*radius,0,Math.sin(a)*radius]));}
+        for(let i=0;i<pts.length;i++)seg(add(p,pts[i]),add(p,pts[(i+1)%pts.length]));
+        if(!selected)color=[0.35,0.75,1,0.95];
+      } else {
+        const r=Math.max(2,(this.modelRadius||40)*0.018);for(const [a,b] of [[[-r,-r,-r],[r,-r,-r]],[[r,-r,-r],[r,r,-r]],[[r,r,-r],[-r,r,-r]],[[-r,r,-r],[-r,-r,-r]],[[-r,-r,r],[r,-r,r]],[[r,-r,r],[r,r,r]],[[r,r,r],[-r,r,r]],[[-r,r,r],[-r,-r,r]],[[-r,-r,-r],[-r,-r,r]],[[r,-r,-r],[r,-r,r]],[[r,r,-r],[r,r,r]],[[-r,r,-r],[-r,r,r]]])seg(add(p,rot(a)),add(p,rot(b)));
+        if(!selected)color=[0.6,0.95,0.55,0.95];
+      }
+      const mesh=this.cachedLines("rigc:"+JSON.stringify([item.id,p,rig._parentP,R,item.rotation,rig.radius,rig.shape,rig.pole,this.modelRadius|0]),()=>out);
+      this.drawLineMesh(mesh,mat4Identity(),color,1);
+    }
+    drawFaceNormals() {
+      const targets=this.objects.filter(o=>o.creatorObject&&!o.rigObject&&o.mesh?.source&&(this.selectedCreatorIds.size?this.selectedCreatorIds.has(o.creatorObject.id):true));
+      for(const object of targets){
+        const key="normals:"+object.creatorObject.id+":"+JSON.stringify(object.model.map(v=>+v.toFixed(4)))+":"+object.mesh.count;
+        const mesh=this.cachedLines(key,()=>{
+          const src=object.mesh.source,m=object.model,out=[],idx=src.indices,P=src.positions,len=Math.max(1.5,Math.min(6,(this.modelRadius||20)*0.04));
+          const tp=(x,y,z)=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
+          for(let t=0;t<idx.length&&out.length<6*6000;t+=3){const a=tp(P[idx[t]*3],P[idx[t]*3+1],P[idx[t]*3+2]),b=tp(P[idx[t+1]*3],P[idx[t+1]*3+1],P[idx[t+1]*3+2]),c=tp(P[idx[t+2]*3],P[idx[t+2]*3+1],P[idx[t+2]*3+2]);const n=normalize(cross(sub(b,a),sub(c,a)));if(!Number.isFinite(n[0]))continue;const ctr=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3];out.push(...ctr,ctr[0]+n[0]*len,ctr[1]+n[1]*len,ctr[2]+n[2]*len);}
+          return out;
+        });
+        this.drawLineMesh(mesh,mat4Identity(),[0.95,0.42,0.85,0.9],1);
+      }
+    }
+
+    // Maya-style display modes: "shaded", "wireframe", or "shaded-wireframe".
+    setDisplayMode(mode) {
+      this.displayMode=["shaded","wireframe","shaded-wireframe"].includes(mode)?mode:"shaded";
+      this.wrapper?.setAttribute?.("data-display-mode",this.displayMode);
+      this.requestRender();
+      return this.displayMode;
+    }
+    edgeMeshFor(mesh) {
+      if(!mesh?.source)return null;
+      let edges=this.edgeMeshes.get(mesh);
+      if(!edges){edges=createLineMesh(this.gl,featureEdgePositions(mesh.source));this.edgeMeshes.set(mesh,edges);}
+      return edges.count?edges:null;
+    }
+    drawObjectEdges(object,shaded) {
+      const edges=this.edgeMeshFor(object.mesh);if(!edges)return;
+      const selected=(object.semanticId===this.selectedSemanticId)||(object.creatorObject&&this.selectedCreatorIds.has(object.creatorObject.id));
+      const base=object.color||[0.6,0.8,0.8];
+      const color=selected?[0.98,0.78,0.35,1]:shaded?[0.02,0.06,0.07,0.78]:[Math.min(1,base[0]*0.6+0.4),Math.min(1,base[1]*0.6+0.4),Math.min(1,base[2]*0.6+0.4),0.95];
+      this.drawLineMesh(edges,object.model,color,1);
+    }
 
     setView(name) {
+      this.camera.fov = Math.PI / 4;
       const target = this.modelCenter || [15,20,0];
       this.camera.target = target.slice();
       if (name === "front") { this.camera.yaw=0; this.camera.pitch=0; }
@@ -1324,6 +1519,7 @@
     }
 
     fit() {
+      this.camera.fov = Math.PI / 4;
       this.camera.target=(this.modelCenter||[15,20,0]).slice();
       this.camera.distance=this.fitDistance || 155;
       this.requestRender();
@@ -1350,7 +1546,7 @@
       const view=mat4LookAt(this.eye,this.camera.target,[0,1,0]);
       const radius=Math.max(EPS,positiveFinite(this.modelRadius,1)),distance=Math.max(radius*1e-9,positiveFinite(this.camera.distance,radius));
       const {near,far}=clipPlanes(distance,radius);
-      const projection=mat4Perspective(Math.PI/4,Math.max(.05,size.width/size.height),near,far);
+      const projection=mat4Perspective(Number(this.camera.fov)||Math.PI/4,Math.max(.05,size.width/size.height),near,far);
       this.viewProj=mat4Multiply(projection,view);
     }
 
@@ -1363,8 +1559,21 @@
       if(this.showGrid)this.drawGrid();
       const opaque=this.objects.filter(o=>o.alpha>=0.99);
       const translucent=this.objects.filter(o=>o.alpha<0.99);
-      opaque.forEach(o=>this.drawObject(o));
-      translucent.forEach(o=>this.drawObject(o));
+      const mode=this.displayMode||"shaded";
+      if(mode==="wireframe"){
+        // Pure wireframe shows hidden edges too, like Maya's default wireframe.
+        gl.disable(gl.DEPTH_TEST);
+        this.objects.forEach(o=>this.drawObjectEdges(o,false));
+        gl.enable(gl.DEPTH_TEST);
+      } else {
+        // Push filled triangles back slightly so overlaid edges never z-fight.
+        if(mode==="shaded-wireframe"){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);}
+        opaque.forEach(o=>this.drawObject(o));
+        translucent.forEach(o=>this.drawObject(o));
+        if(mode==="shaded-wireframe"){gl.disable(gl.POLYGON_OFFSET_FILL);this.objects.forEach(o=>this.drawObjectEdges(o,true));}
+      }
+      this.drawRigGizmos();
+      if(this.showFaceNormals)this.drawFaceNormals();
       if(this.showConstraints && this.clearance)this.drawClearance();
       this.drawAxes();
       this.updateGizmo();
@@ -1392,6 +1601,10 @@
       gl.uniform1f(loc.roughness,Math.max(0.03,Math.min(1,Number(material.roughness)||0.45)));
       gl.uniform1f(loc.emission,Math.max(0,Math.min(2,Number(material.emission)||0)));
       gl.uniform3fv(loc.eye,new Float32Array(this.eye));
+      const lights=this.sceneLightUniforms();
+      gl.uniform1f(loc.lightMode,{default:0,studio:1,scene:2,flat:3}[this.lightingMode]||0);
+      gl.uniform1f(loc.lightCount,lights.count);
+      gl.uniform4fv(loc.lightPos,lights.pos);gl.uniform3fv(loc.lightColor,lights.color);gl.uniform4fv(loc.lightSpot,lights.spot);
       if(this.xray)gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
       gl.drawElements(gl.TRIANGLES,object.mesh.count,object.mesh.indexType||gl.UNSIGNED_SHORT,0);
     }

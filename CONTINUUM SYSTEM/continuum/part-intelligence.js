@@ -57,7 +57,7 @@
   }
 
   function analyzeScene(scene, options = {}) {
-    const visible=(scene||[]).filter(object=>object&&object.visible!==false);
+    const visible=(scene||[]).filter(object=>object&&object.visible!==false&&object.primitive!=="rig");
     const largest=visible.slice().sort((left,right)=>volumeOf(right)-volumeOf(left))[0] || null;
     const parts=visible.map((object,index)=>{
       const name=String(object.name||("Part "+(index+1)));

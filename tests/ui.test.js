@@ -1,0 +1,624 @@
+"use strict";
+// Browser smoke tests. Requires Playwright (`npm install`) and a Chromium-family
+// browser: the system Chrome or Edge is used when present, otherwise run
+// `npx playwright install chromium`. Skips cleanly when Playwright is missing.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { startServer, loadPlaywright, launchBrowser } = require("./helpers");
+const { readEmbeddedProfiles, listCommands } = require("../scripts/menu-profiles");
+
+const playwright = loadPlaywright();
+const VIEWPORT = { width: 1600, height: 1000 };
+const OPEN_STUDIO = {
+  "main-3d": ["model"],
+  drawing: ["draw"],
+  sketch: ["model", "#toolSketch"],
+  blueprint: ["model", "#toolBlueprint"],
+  scan: ["model", "#toolScan"],
+  "image-forge": ["model", "#toolImage3D"]
+};
+
+test("Continuum UI", { skip: !playwright && "Playwright is not installed (run npm install)" }, async t => {
+  const server = await startServer();
+  const browser = await launchBrowser(playwright);
+  t.after(async () => { await browser.close(); await server.stop(); });
+
+  async function openPage() {
+    const context = await browser.newContext({ viewport: VIEWPORT, acceptDownloads: true });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(`exception: ${error.message}`));
+    page.on("console", message => { if (message.type() === "error") errors.push(`console: ${message.text()}`); });
+    page.on("filechooser", () => {});
+    await page.addInitScript(() => { window.open = () => null; window.confirm = () => true; window.alert = () => {}; window.prompt = () => null; });
+    await page.goto(`${server.baseUrl}/continuum`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(800);
+    return { page, context, errors };
+  }
+
+  async function openStudio(page, profile) {
+    for (const step of OPEN_STUDIO[profile]) {
+      if (step === "model") await page.locator('strong:text-is("Model")').first().click();
+      else if (step === "draw") await page.locator('strong:text-is("Draw")').first().click();
+      else await page.click(step);
+      await page.waitForTimeout(700);
+    }
+  }
+
+  await t.test("home loads without errors and shows the surface icons", async () => {
+    const { page, context, errors } = await openPage();
+    const iconSize = await page.$eval(".homeChoiceIcon", node => parseFloat(getComputedStyle(node).fontSize));
+    assert.ok(iconSize >= 14, `surface icon glyph is ${iconSize}px`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  const commands = listCommands(readEmbeddedProfiles());
+  for (const profile of Object.keys(OPEN_STUDIO)) {
+    await t.test(`${profile}: every implemented menu command runs without errors`, async () => {
+      const { page, context, errors } = await openPage();
+      await openStudio(page, profile);
+      const seen = new Set(), missing = [];
+      for (const { path, item } of commands.filter(entry => entry.profile === profile && entry.item.status === "implemented")) {
+        const { type, selector } = item.action;
+        if (!selector || seen.has(selector)) continue;
+        seen.add(selector);
+        const before = errors.length;
+        const found = await page.evaluate(([css, kind]) => {
+          const target = document.querySelector(css);
+          if (!target) return false;
+          if (kind === "click" && !target.disabled) target.click();
+          if (kind === "focus") target.focus?.();
+          return true;
+        }, [selector, type]);
+        if (!found) missing.push(`${path} → ${selector}`);
+        await page.waitForTimeout(120);
+        await page.keyboard.press("Escape");
+        for (const error of errors.slice(before)) errors[errors.indexOf(error)] = `${path}: ${error}`;
+      }
+      assert.deepEqual(missing, [], "menu targets missing from the page");
+      assert.deepEqual(errors, [], "errors while running menu commands");
+      await context.close();
+    });
+  }
+
+  await t.test("Image Forge opens fully on-screen with every footer action visible", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "image-forge");
+    await page.waitForTimeout(500);
+    const rect = await page.$eval("#imageForgePanel", node => node.getBoundingClientRect().toJSON());
+    assert.ok(rect.top >= 0 && rect.bottom <= VIEWPORT.height, `forge window spans ${rect.top}..${rect.bottom}`);
+    const clipped = await page.$$eval(".imageForgeFooter button", (buttons) => {
+      const footer = buttons[0]?.closest(".imageForgeFooter")?.getBoundingClientRect();
+      return buttons.filter(b => b.offsetParent !== null).filter(b => { const r = b.getBoundingClientRect(); return r.bottom > footer.bottom + 1 || r.top < footer.top - 1; }).map(b => b.textContent.trim());
+    });
+    assert.deepEqual(clipped, [], "footer actions clipped");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  // Paint a 16x16 test card into the active Drawing layer and return its pixels.
+  async function drawingWithTestCard(page) {
+    await openStudio(page, "drawing");
+    return page.evaluate(() => {
+      const studio = window.ContinuumDrawingStudio.instance;
+      const canvas = document.createElement("canvas"); canvas.width = 16; canvas.height = 16;
+      const context = canvas.getContext("2d");
+      for (let i = 0; i < 256; i += 1) { context.fillStyle = `rgb(${i},${(i * 7) % 256},${255 - i})`; context.fillRect(i % 16, Math.floor(i / 16), 1, 1); }
+      const href = canvas.toDataURL();
+      studio.record();
+      studio.document.width = 16; studio.document.height = 16;
+      const layer = studio.activeLayer();
+      studio.document.elements = [{ id: "card", layerId: layer.id, type: "image", x1: 0, y1: 0, x2: 16, y2: 16, href, sourceDataUrl: href, opacity: 1, rotation: 0, flipX: false, flipY: false }];
+      studio.renderAll();
+      return true;
+    });
+  }
+
+  await t.test("Drawing adjustments render live exactly as the kernel computes", async () => {
+    const { page, context, errors } = await openPage();
+    await drawingWithTestCard(page);
+    const worst = await page.evaluate(async () => {
+      const studio = window.ContinuumDrawingStudio.instance, A = window.ContinuumStudio2D.Adjustments, layer = studio.activeLayer();
+      const render = async () => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">${studio.documentSvg(false)}</svg>`;
+        const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+        const image = await studio.loadImageElement(url);
+        const canvas = document.createElement("canvas"); canvas.width = 16; canvas.height = 16;
+        const ctx = canvas.getContext("2d"); ctx.drawImage(image, 0, 0); URL.revokeObjectURL(url);
+        return ctx.getImageData(0, 0, 16, 16).data;
+      };
+      const source = await render();
+      const cases = [
+        { levels: { enabled: true, master: { inBlack: 30, inWhite: 220, gamma: 1.4, outBlack: 10, outWhite: 240 } } },
+        { curves: { enabled: true, points: [[0, 0], [64, 40], [192, 220], [255, 255]] } },
+        { colorBalance: { enabled: true, cyanRed: 60, magentaGreen: -40, yellowBlue: 20 } },
+        { blackWhite: { enabled: true } }, { invert: { enabled: true } },
+        { posterize: { enabled: true, levels: 4 } }, { threshold: { enabled: true, level: 100 } },
+        { levels: { enabled: true, master: { inBlack: 20, inWhite: 235, gamma: 0.8 } }, curves: { enabled: true, points: [[0, 0], [128, 150], [255, 255]] }, invert: { enabled: true } }
+      ];
+      let worst = 0;
+      for (const adjustments of cases) {
+        layer.adjustments = A.normalizeAdjustments(adjustments);
+        const got = await render(), want = A.applyAdjustmentsToPixels(source, adjustments);
+        for (let i = 0; i < got.length; i += 4) for (let c = 0; c < 3; c += 1) worst = Math.max(worst, Math.abs(got[i + c] - want[i + c]));
+      }
+      return worst;
+    });
+    assert.ok(worst <= 2, `SVG render differs from the kernel by up to ${worst}/255`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Drawing shortcuts open adjustments; Flatten Image bakes and undo restores", async () => {
+    const { page, context, errors } = await openPage();
+    await drawingWithTestCard(page);
+    await page.evaluate(() => { const s = window.ContinuumDrawingStudio.instance; s.addLayer("Top"); s.renderAll(); });
+    await page.keyboard.press("Control+i");
+    await page.keyboard.press("Control+m");
+    const enabled = await page.evaluate(() => { const a = window.ContinuumDrawingStudio.instance.activeLayer().adjustments; return [a.invert.enabled, a.curves.enabled]; });
+    assert.deepEqual(enabled, [true, true], "Ctrl+I and Ctrl+M enable Invert and Curves");
+    const layersBefore = await page.evaluate(() => window.ContinuumDrawingStudio.instance.document.layers.length);
+    assert.ok(layersBefore >= 2);
+    await page.click("#drawingFlattenImage");
+    await page.waitForFunction(() => window.ContinuumDrawingStudio.instance.document.layers.length === 1);
+    const flat = await page.evaluate(() => { const d = window.ContinuumDrawingStudio.instance.document; return { layers: d.layers.length, elements: d.elements.length, type: d.elements[0]?.type }; });
+    assert.deepEqual(flat, { layers: 1, elements: 1, type: "image" });
+    await page.keyboard.press("Control+z");
+    const restored = await page.evaluate(() => window.ContinuumDrawingStudio.instance.document.layers.length);
+    assert.equal(restored, layersBefore, "undo restores every layer");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("3D: display modes, world mirror, booleans, and glTF export from the menus", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    const ids = await page.evaluate(() => {
+      const api = window.ContinuumCreatorAPI;
+      const a = api.addPrimitive("box", { position: [10, 10, 0], dimensions: [20, 20, 20] });
+      const b = api.addPrimitive("box", { position: [20, 10, 0], dimensions: [20, 20, 20] });
+      return [a.id, b.id];
+    });
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+
+    for (const [key, mode] of [["4", "wireframe"], ["6", "shaded-wireframe"], ["5", "shaded"]]) {
+      await page.keyboard.press(key);
+      assert.equal(await page.evaluate(() => window.ContinuumCreatorAPI.viewport().displayMode), mode, `key ${key}`);
+    }
+    await runMenu("Wireframe");
+    assert.equal(await page.evaluate(() => window.ContinuumCreatorAPI.viewport().displayMode), "wireframe");
+
+    await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), ids[0]);
+    await runMenu("Mirror Across World X");
+    assert.equal(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).position[0], ids[0]), -10);
+
+    await page.evaluate(([a, b]) => { const api = window.ContinuumCreatorAPI; api.replaceObject(a, { ...api.objectById(a), position: [10, 10, 0] }); api.selectIds([a, b]); }, ids);
+    const before = await page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
+    await runMenu("Boolean Union");
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => window.ContinuumCreatorAPI.scene().filter(o => o.visible !== false).length);
+    assert.ok(after < before, `union combined the selection (${before} → ${after} visible)`);
+
+    const download = page.waitForEvent("download");
+    await runMenu("Export glTF (GLB)");
+    const file = await download;
+    assert.match(file.suggestedFilename(), /\.glb$/);
+    const bytes = await require("fs").promises.readFile(await file.path());
+    const parsed = require("../CONTINUUM SYSTEM/continuum/gltf-export.js").parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    assert.ok(parsed.json.meshes.length >= 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", {}); api.selectIds([o.id]); });
+    const count = () => page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
+    const before = await count();
+    await page.click("#toolDrawing");
+    await page.waitForTimeout(400);
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Control+z");
+    assert.equal(await count(), before, "the 3D object survived keys pressed in Drawing");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Sketch: polygon, slot, ellipse by clicking; trim; offset; undo; DXF", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.evaluate(() => window.ContinuumSketchStudio.instance.open({ center: [0, 0, 0], normal: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1], label: "Test face" }));
+    await page.waitForTimeout(300);
+    const click = async (x, y) => {
+      const [sx, sy] = await page.evaluate(([wx, wy]) => { const s = window.ContinuumSketchStudio.instance, p = s.worldToScreen([wx, wy]), r = s.canvas.getBoundingClientRect(); return [r.left + p[0], r.top + p[1]]; }, [x, y]);
+      await page.mouse.click(sx, sy);
+    };
+    await page.click('[data-studio-tool="polygon"]'); await click(-40, 0); await click(-40, 20);
+    await page.click('[data-studio-tool="slot"]'); await click(10, 10); await click(50, 10); await click(30, 16);
+    await page.click('[data-studio-tool="ellipse"]'); await click(20, -30); await click(40, -30); await click(20, -20);
+    const solved = await page.evaluate(() => window.ContinuumSketchKernel.solveSketch(window.ContinuumSketchStudio.instance.sketch));
+    assert.equal(solved.closed_profiles, 3, "hexagon, slot, and ellipse are closed profiles");
+
+    await page.click('[data-studio-tool="line"]'); await click(-70, -50); await click(70, -50);
+    await page.click('[data-studio-tool="line"]'); await click(0, -60); await click(0, -40);
+    await page.click('[data-studio-tool="trim"]'); await click(-30, -50);
+    const horizontal = await page.evaluate(() => window.ContinuumSketchStudio.instance.sketch.entities.filter(e => e.type === "line" && Math.abs(e.p1[1] + 50) < 1e-6 && Math.abs(e.p2[1] + 50) < 1e-6).map(e => [e.p1[0], e.p2[0]]));
+    assert.deepEqual(horizontal, [[0, 70]], "trim removed the left span at the crossing");
+
+    const entities = () => page.evaluate(() => window.ContinuumSketchStudio.instance.sketch.entities.length);
+    const n = await entities();
+    await page.evaluate(() => { const s = window.ContinuumSketchStudio.instance; s.selected.clear(); s.sketch.entities.filter(e => e.type === "ellipse").forEach(e => s.selected.add(e.id)); });
+    await page.click("#studioOffset");
+    assert.equal(await entities(), n + 1, "offset added a concentric ellipse");
+    await page.keyboard.press("Control+z");
+    assert.equal(await entities(), n, "Ctrl+Z undoes the offset");
+    await page.keyboard.press("Control+Shift+z");
+    assert.equal(await entities(), n + 1, "Ctrl+Shift+Z redoes it");
+
+    const download = page.waitForEvent("download");
+    await page.click("#studioExportDxf");
+    const text = await require("fs").promises.readFile(await (await download).path(), "utf8");
+    assert.match(text, /AC1009/); assert.match(text, /\nARC\n/); assert.match(text, /\nPOLYLINE\n/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Blueprint: snapped dimensions measure model units; undo; vector PDF export", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const a = api.addPrimitive("box", { position: [0, 10, 0], dimensions: [60, 20, 40] }); api.selectIds([a.id]); });
+    await page.click("#toolBlueprint");
+    await page.selectOption("#blueprintScope", { index: 1 });
+    await page.waitForTimeout(300);
+    const box = await page.evaluate(() => {
+      const lines = [...document.querySelectorAll("#blueprintSheet svg g[stroke='#d9f1ff'] > line")].map(l => ["x1", "y1", "x2", "y2"].map(k => +l.getAttribute(k)));
+      const front = lines.filter(l => l[0] > 45 && l[0] < 655 && l[1] > 45 && l[1] < 360);
+      const xs = front.flatMap(l => [l[0], l[2]]), ys = front.flatMap(l => [l[1], l[3]]);
+      return { minX: Math.min(...xs), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+    });
+    const click = async (x, y) => {
+      const [sx, sy] = await page.evaluate(([px, py]) => { const svg = document.querySelector("#blueprintSheet svg"), p = svg.createSVGPoint(); p.x = px; p.y = py; const q = p.matrixTransform(svg.getScreenCTM()); return [q.x, q.y]; }, [x, y]);
+      await page.mouse.click(sx, sy);
+    };
+    await page.click('[data-blueprint-tool="linear"]');
+    // Click slightly off the corners: snapping must land exactly on them.
+    await click(box.minX + 1.5, box.maxY - 1.5); await click(box.maxX - 1.5, box.maxY + 1.5); await click((box.minX + box.maxX) / 2, box.maxY + 40);
+    const labels = await page.$$eval("#blueprintAnnotations text", nodes => nodes.map(n => n.textContent));
+    assert.deepEqual(labels, ["60 model units"], "a 60 mm part measures 60 (scale not yet confirmed)");
+    await page.click("#blueprintUndo");
+    assert.equal(await page.$$eval("#blueprintAnnotations text", n => n.length), 0);
+    await page.click("#blueprintRedo");
+    assert.equal(await page.$$eval("#blueprintAnnotations text", n => n.length), 1);
+    const download = page.waitForEvent("download");
+    await page.click("#blueprintExportPdf");
+    const pdf = await require("fs").promises.readFile(await (await download).path(), "latin1");
+    assert.ok(pdf.startsWith("%PDF-1.4"));
+    assert.match(pdf, /\(60 model units\) Tj/, "the dimension is in the plotted PDF");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Drawing: selections, adjustment/fill/clipped layers composite correctly", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "drawing");
+    // 100x60 document: mid-gray background image, a 40x40 white square on its own layer.
+    await page.evaluate(() => {
+      const s = window.ContinuumDrawingStudio.instance;
+      const paint = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c.toDataURL(); };
+      const gray = paint(100, 60, x => { x.fillStyle = "rgb(100,100,100)"; x.fillRect(0, 0, 100, 60); });
+      const square = paint(100, 60, x => { x.fillStyle = "#fff"; x.fillRect(10, 10, 40, 40); });
+      s.record(); s.document.width = 100; s.document.height = 60;
+      const base = s.activeLayer();
+      const top = window.ContinuumStudio2D.normalizeLayer({ id: "sq", name: "Square" }, 1);
+      s.document.layers = [base, top];
+      const img = (id, layerId, href) => ({ id, layerId, type: "image", x1: 0, y1: 0, x2: 100, y2: 60, href, sourceDataUrl: href, opacity: 1, rotation: 0, flipX: false, flipY: false });
+      s.document.elements = [img("bg", base.id, gray), img("sq-img", "sq", square)];
+      s.document.activeLayerId = "sq"; s.renderAll();
+    });
+    const sample = () => page.evaluate(async () => {
+      const s = window.ContinuumDrawingStudio.instance;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">${s.documentSvg(false)}</svg>`;
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), image = await s.loadImageElement(url);
+      const c = document.createElement("canvas"); c.width = 100; c.height = 60; const x = c.getContext("2d"); x.drawImage(image, 0, 0);
+      const at = (px, py) => [...x.getImageData(px, py, 1, 1).data].slice(0, 3);
+      return { inside: at(30, 30), outside: at(80, 30) };
+    });
+    // Fill layer (red, foreground) clipped to the square: red only inside the square.
+    await page.evaluate(() => { document.getElementById("drawingFill").value = "#ff0000"; const s = window.ContinuumDrawingStudio.instance; s.runDrawingCommand("fill-layer"); s.runDrawingCommand("clipping-mask"); });
+    let px = await sample();
+    assert.deepEqual(px.inside, [255, 0, 0], "clipped fill shows inside its base");
+    assert.deepEqual(px.outside, [100, 100, 100], "clipped fill is hidden outside its base");
+    // Invert adjustment layer on top inverts everything below.
+    await page.evaluate(() => { const s = window.ContinuumDrawingStudio.instance; s.runDrawingCommand("adjustment-layer"); const l = s.activeLayer(); l.adjustments.curves.enabled = false; l.adjustments.invert.enabled = true; s.renderAll(); });
+    px = await sample();
+    assert.deepEqual(px.inside, [0, 255, 255], "adjustment layer inverts the clipped red");
+    assert.deepEqual(px.outside, [155, 155, 155], "adjustment layer inverts the background");
+    // Pixel selection + Delete clears through the active layer's mask.
+    await page.evaluate(() => { const s = window.ContinuumDrawingStudio.instance; s.document.layers = s.document.layers.filter(l => l.kind === "content"); s.document.activeLayerId = "sq"; s.renderAll(); const S = window.ContinuumStudio2D.Selection; s.setPixelSelection(S.rectSelection(100, 60, 10, 10, 30, 50)); });
+    await page.locator("#drawingStudio").click({ position: { x: 5, y: 5 }, trial: true }).catch(() => {});
+    await page.evaluate(() => window.ContinuumDrawingStudio.instance.runDrawingCommand("clear-selection-pixels"));
+    await page.waitForFunction(() => window.ContinuumDrawingStudio.instance.document.layers.find(l => l.id === "sq").mask.raster);
+    const cleared = await page.evaluate(async () => {
+      const s = window.ContinuumDrawingStudio.instance;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">${s.documentSvg(false)}</svg>`;
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), image = await s.loadImageElement(url);
+      const c = document.createElement("canvas"); c.width = 100; c.height = 60; const x = c.getContext("2d"); x.drawImage(image, 0, 0);
+      return [[...x.getImageData(20, 30, 1, 1).data].slice(0, 3), [...x.getImageData(40, 30, 1, 1).data].slice(0, 3)];
+    });
+    assert.deepEqual(cleared[0], [100, 100, 100], "selected part of the square is cleared");
+    assert.deepEqual(cleared[1], [255, 255, 255], "unselected part of the square remains");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("3D scene: cameras, lights, Outliner, Attribute Editor, combine, sets, shortcuts, Save As", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+    const api = (fn, arg) => page.evaluate(fn, arg);
+    const ids = await api(() => { const a = window.ContinuumCreatorAPI.addPrimitive("box", { position: [-20, 10, 0], dimensions: [20, 20, 20] }); const b = window.ContinuumCreatorAPI.addPrimitive("box", { position: [20, 10, 0], dimensions: [20, 20, 20] }); return [a.id, b.id]; });
+
+    await runMenu("Camera");
+    const cam = await api(() => window.ContinuumCreatorAPI.selectedObjects()[0]);
+    assert.equal(cam.rig.kind, "camera");
+    assert.equal(await page.$eval("#sceneToolsPanel", n => n.getAttribute("aria-hidden")), "false", "Attribute Editor opens for the new camera");
+    await runMenu("Spot Light");
+    await runMenu("Use Scene Lights");
+    assert.equal(await api(() => window.ContinuumCreatorAPI.viewport().sceneLightUniforms().count), 1);
+
+    // Look Through returns to the camera's angle after orbiting away.
+    await api(id => { const api = window.ContinuumCreatorAPI; api.viewport().setView("front"); api.selectIds([id]); }, cam.id);
+    await runMenu("Look Through Selected Camera");
+    const view = await api(() => { const c = window.ContinuumCreatorAPI.viewport().camera; return { target: c.target, d: c.distance, yaw: c.yaw, pitch: c.pitch }; });
+    const eye = [view.target[0] + view.d * Math.cos(view.pitch) * Math.sin(view.yaw), view.target[1] + view.d * Math.sin(view.pitch), view.target[2] + view.d * Math.cos(view.pitch) * Math.cos(view.yaw)];
+    eye.forEach((v, i) => assert.ok(Math.abs(v - cam.position[i]) < 1e-6, "eye matches the camera"));
+
+    // Outliner: double-click renames; Attribute Editor edits translate.
+    await runMenu("Outliner");
+    await page.dblclick(`#sceneToolsPanel [data-st-row="${ids[0]}"] .stName`);
+    await page.fill("#stRename", "Left Block");
+    await page.keyboard.press("Enter");
+    assert.equal(await api(id => window.ContinuumCreatorAPI.objectById(id).name, ids[0]), "Left Block");
+    await page.click(`#sceneToolsPanel [data-st-row="${ids[0]}"]`);
+    await runMenu("Attribute Editor");
+    const x = page.locator('#sceneToolsPanel [data-st-attr="position"][data-st-index="0"]');
+    await x.fill("-35");
+    await x.press("Tab");
+    assert.equal(await api(id => window.ContinuumCreatorAPI.objectById(id).position[0], ids[0]), -35);
+
+    // Selection set, Select Similar, then Combine in one undoable step.
+    await api(ids => window.ContinuumCreatorAPI.selectIds(ids), ids);
+    await runMenu("Selection Sets");
+    await page.fill("#stSetName", "Blocks");
+    await page.click('[data-st-action="save-set"]');
+    await api(() => window.ContinuumCreatorAPI.selectIds([]));
+    await page.click("#sceneToolsPanel [data-st-set]");
+    assert.deepEqual((await api(() => window.ContinuumCreatorAPI.selectedIds())).sort(), ids.slice().sort());
+    await api(id => window.ContinuumCreatorAPI.selectIds([id]), ids[0]);
+    await runMenu("Select Similar");
+    assert.ok((await api(() => window.ContinuumCreatorAPI.selectedIds())).length >= 2);
+    await api(ids => window.ContinuumCreatorAPI.selectIds(ids), ids);
+    const before = await api(() => window.ContinuumCreatorAPI.scene().length);
+    await runMenu("Combine");
+    assert.equal(await api(() => window.ContinuumCreatorAPI.scene().length), before - 1);
+    await page.click("#undoCreator");
+    assert.equal(await api(() => window.ContinuumCreatorAPI.scene().length), before, "one Undo restores both originals");
+
+    // Rebind Freeze Transforms and use the new shortcut.
+    await api(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), rotation: [0, 30, 0] }); api.selectIds([id]); }, ids[1]);
+    await api(() => window.ContinuumProfessionalStudioMenus.shortcuts.set("main-3d", "Modify › Freeze Transforms", "Ctrl+Alt+F"));
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-shortcut")].some(n => n.textContent === "Ctrl+Alt+F")), "menu shows the new shortcut");
+    await page.mouse.click(800, 980);
+    await api(id => window.ContinuumCreatorAPI.selectIds([id]), ids[1]);
+    await page.keyboard.press("Control+Alt+f");
+    assert.deepEqual(await api(id => window.ContinuumCreatorAPI.objectById(id).rotation, ids[1]), [0, 0, 0]);
+    await api(() => window.ContinuumProfessionalStudioMenus.shortcuts.reset());
+
+    // Docs open from the Help menu; Save As carries cameras and lights.
+    await runMenu("Studio Documentation");
+    assert.ok(await page.$eval("#sceneToolsDialog", n => n.textContent.includes("3D MODEL")));
+    await page.keyboard.press("Escape");
+    await runMenu("Save Project As…");
+    await page.fill("#stSaveAsName", "Scene Copy");
+    await Promise.all([page.waitForURL(/project=/, { timeout: 20000 }), page.click("#stSaveAsGo")]);
+    await page.waitForTimeout(1500);
+    const copy = await api(() => ({ name: window.ContinuumCreatorAPI.projectName(), rigs: window.ContinuumCreatorAPI.scene().filter(o => o.primitive === "rig").map(o => o.rig.kind).sort() }));
+    assert.equal(copy.name, "Scene Copy");
+    assert.deepEqual(copy.rigs, ["camera", "light"]);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Animation: keys, scrub, graph-editor drag with one undo, layers, playblast, animated glTF", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Animation");
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+    const id = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", { position: [0, 10, 0], dimensions: [20, 20, 20] }); api.selectIds([o.id]); return o.id; });
+    const shownX = () => page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).position[0], id);
+
+    await runMenu("Time Slider");
+    await page.evaluate(() => window.ContinuumAnimation.setTime(1));
+    await page.mouse.click(700, 300); // focus the canvas area without selecting
+    await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), id);
+    await page.keyboard.press("s");
+    await page.evaluate(() => window.ContinuumAnimation.setTime(25));
+    await page.evaluate(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), position: [80, 10, 0] }); api.selectIds([id]); }, id);
+    await runMenu("Set Key");
+    await page.evaluate(() => window.ContinuumAnimation.setTime(13));
+    const mid = await shownX();
+    assert.ok(mid > 20 && mid < 60, `frame 13 is between the keys (x=${mid})`);
+    assert.deepEqual(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).position, id), [80, 10, 0], "rest pose is not overwritten");
+
+    // Graph Editor: drag the frame-25 Translate X key down by about 40 units; one Undo reverts it.
+    await runMenu("Graph Editor");
+    for (const other of ["ty", "tz", "rx", "ry", "rz", "sx", "sy", "sz"]) await page.evaluate(([id, ch]) => { const box = document.querySelector(`[data-curve="${id}|base|${ch}"]`); if (box?.checked) box.click(); }, [id, other]);
+    await page.click('#animWindow [data-anim-cmd="frame"]');
+    const pos = await page.evaluate(() => document.getElementById("animCanvas").getBoundingClientRect().toJSON());
+    const { x: kx, y: ky } = await page.evaluate(id => window.ContinuumAnimation.graphPoint(id, "base", "tx", 25), id);
+    await page.mouse.move(kx, ky);
+    await page.mouse.down();
+    await page.mouse.move(kx, ky + pos.height * 0.25, { steps: 5 });
+    await page.mouse.up();
+    const dragged = await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).anim.layers.base.tx.find(k => k.t === 25)?.v, id);
+    assert.ok(dragged < 70 && dragged > 20, `key value dragged down (now ${dragged})`);
+    await page.click("#undoCreator");
+    assert.equal(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).anim.layers.base.tx.find(k => k.t === 25)?.v, id), 80, "one Undo restores the key");
+
+    // Additive layer offsets Y; muting removes it.
+    await runMenu("Animation Layers");
+    await page.click('[data-layer-add="additive"]');
+    await page.evaluate(() => window.ContinuumAnimation.setTime(13));
+    await page.evaluate(id => window.ContinuumAnimation.keyObjects([id], { channels: ["ty"], silent: true }), id);
+    await page.evaluate(id => { const api = window.ContinuumCreatorAPI; const o = api.objectById(id); const layer = Object.keys(o.anim.layers).find(k => k !== "base"); o.anim.layers[layer].ty[0].v = 5; api.replaceObject(id, o); api.selectIds([id]); window.ContinuumAnimation.setTime(13); }, id);
+    const y = () => page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).position[1], id);
+    assert.ok(Math.abs((await y()) - 15) < 1e-6, "additive layer adds 5");
+    await page.click("[data-layer-mute]:not([disabled])");
+    await page.evaluate(() => window.ContinuumAnimation.setTime(13));
+    assert.ok(Math.abs((await y()) - 10) < 1e-6, "muted layer removed");
+
+    // Playback advances frames; Alt+V stops.
+    await page.evaluate(() => window.ContinuumAnimation.setTime(1));
+    await page.keyboard.press("Alt+v");
+    await page.waitForFunction(() => window.ContinuumAnimation.time() > 3, null, { timeout: 10000 });
+    await page.keyboard.press("Alt+v");
+    assert.equal(await page.evaluate(() => window.ContinuumAnimation.isPlaying()), false, "Alt+V stops playback");
+
+    // Animated glTF from File › Export glTF, and a playblast video.
+    const [file] = await Promise.all([page.waitForEvent("download"), runMenu("Export Animated glTF")]);
+    const bytes = await require("fs").promises.readFile(await file.path());
+    const parsed = require("../CONTINUUM SYSTEM/continuum/gltf-export.js").parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    assert.equal(parsed.json.animations?.[0]?.channels.length, 3);
+    await page.evaluate(() => { const a = window.ContinuumAnimation, s = a.settings(); s.start = 1; s.end = 6; });
+    await page.fill("#animEnd", "6");
+    await page.press("#animEnd", "Tab");
+    const [clip] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), runMenu("Playblast")]);
+    assert.match(clip.suggestedFilename(), /playblast-1-6\.webm$/);
+    assert.ok((await require("fs").promises.stat(await clip.path())).size > 1000);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Rigging: joint tool, humanoid + IK, bind skin deforms, paint weights, constraints", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Rigging");
+    const runMenu = label => page.evaluate(text => {
+      const button = [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-item")].find(node => node.firstElementChild?.textContent === text);
+      if (!button) throw new Error(`menu item ${text} not found`);
+      button.click();
+    }, label);
+    const count = kind => page.evaluate(k => window.ContinuumCreatorAPI.scene().filter(o => o.rig?.kind === k).length, kind);
+
+    // Joint Tool: three clicks make a three-joint chain.
+    await page.evaluate(() => window.ContinuumCreatorAPI.selectIds([]));
+    await runMenu("Joint Tool");
+    const box = await page.$eval("#designCanvas", n => n.getBoundingClientRect().toJSON());
+    for (const dx of [-120, 0, 120]) await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2);
+    await page.keyboard.press("Enter");
+    const chain = await page.evaluate(() => window.ContinuumCreatorAPI.scene().filter(o => o.rig?.kind === "joint").map(j => ({ id: j.id, parent: j.rig.parent })));
+    assert.equal(chain.length, 3);
+    assert.equal(chain[1].parent, chain[0].id);
+    assert.equal(chain[2].parent, chain[1].id);
+
+    // Humanoid fitted to a tall mesh, bound with automatic weights.
+    const mesh = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", { position: [200, 85, 0], dimensions: [50, 170, 24] }); api.selectIds([o.id]); window.ContinuumSceneTools.run("freeze-transforms"); api.selectIds([o.id]); return o.id; });
+    await runMenu("Humanoid Skeleton (with IK)");
+    assert.equal(await count("joint"), 27);
+    assert.equal(await count("ik"), 4);
+    await page.evaluate(id => { const api = window.ContinuumCreatorAPI; const hips = api.scene().find(o => o.name === "Hips"); api.selectIds([id, hips.id]); }, mesh);
+    await runMenu("Bind Skin");
+    assert.ok(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).skin?.joints.length === 24, mesh));
+    const shown = () => page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).mesh.positions.slice(), mesh);
+    const before = await shown();
+    await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const ik = api.scene().find(o => o.name === "LeftLeg_IK"); api.replaceObject(ik.id, { ...ik, position: [ik.position[0], ik.position[1] + 40, ik.position[2] + 30] }); });
+    const after = await shown();
+    assert.ok(after.some((v, i) => Math.abs(v - before[i]) > 0.01), "moving the leg IK deforms the skinned mesh");
+
+    // Paint: a full-strength stroke on one vertex for the Hips influence.
+    await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), mesh);
+    await runMenu("Paint Skin Weights");
+    const painted = await page.evaluate(id => {
+      const RS = window.ContinuumRigStudio, api = window.ContinuumCreatorAPI, v = api.viewport(), o = api.objectById(id);
+      RS.setPaint({ joint: 0, mode: "replace", value: 1, radius: 30 });
+      const shownObj = v.creatorScene.find(x => x.id === id), world = window.ContinuumRigKernel.worldVertices(shownObj), m = v.viewProj, r = v.canvas.getBoundingClientRect();
+      const p = world[0], x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      const before = window.ContinuumRigKernel.weightOf(o.skin.weights[0], 0);
+      RS.stroke(r.left + (x / w * 0.5 + 0.5) * r.width, r.top + (1 - (y / w * 0.5 + 0.5)) * r.height);
+      return [before, window.ContinuumRigKernel.weightOf(api.objectById(id).skin.weights[0], 0)];
+    }, mesh);
+    assert.ok(painted[1] > 0.99 && painted[1] > painted[0], `painted weight ${painted}`);
+    await page.keyboard.press("Escape");
+
+    // Point constraint from the menu: target first, driven last.
+    const ids = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const a = api.addPrimitive("sphere", { position: [-80, 20, 0], dimensions: [10, 10, 10] }); const b = api.addPrimitive("box", { position: [-40, 20, 0], dimensions: [6, 6, 6] }); api.selectIds([a.id, b.id]); return [a.id, b.id]; });
+    await runMenu("Point Constraint");
+    await page.evaluate(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), position: [-80, 60, 0] }); }, ids[0]);
+    const followed = await page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).position, ids[1]);
+    assert.deepEqual(followed.map(v => Math.round(v)), [-40, 60, 0], "constrained box keeps its offset and follows");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Laptop screen (1143×705): readable type, nothing off-screen, menus and canvas fit", async () => {
+    const context = await browser.newContext({ viewport: { width: 1143, height: 705 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(`${server.baseUrl}/continuum`, { waitUntil: "networkidle" });
+    const smallText = () => page.evaluate(() => {
+      const out = [];
+      for (const n of document.querySelectorAll("body *")) {
+        if (![...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) continue;
+        const r = n.getBoundingClientRect();
+        if (!r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+        let p = n, hidden = false;
+        while (p && p !== document.body) { const st = getComputedStyle(p); if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) { hidden = true; break; } p = p.parentElement; }
+        if (!hidden && parseFloat(getComputedStyle(n).fontSize) < 10) out.push(`${n.tagName}.${n.className}: ${n.textContent.trim().slice(0, 30)}`);
+      }
+      return out;
+    });
+    assert.deepEqual(await smallText(), [], "home text under 10 px");
+    await page.locator('strong:text-is("Model")').first().click();
+    await page.waitForTimeout(700);
+    assert.deepEqual(await smallText(), [], "3D text under 10 px");
+    const layout = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inspector: document.querySelector(".workspace>.inspector").getBoundingClientRect().right, top: [...document.querySelectorAll(".topbar>.topStatus button")].filter(b => b.offsetParent).map(b => b.getBoundingClientRect().right) }));
+    assert.ok(layout.scroll <= 1143 && layout.inspector <= 1143, JSON.stringify(layout));
+    assert.ok(layout.top.every(x => x <= 1143), "top bar buttons on screen");
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Help")');
+    const panel = await page.$eval(".continuumStudioMenuBar.main .csm-menu.open > .csm-menuPanel", n => n.getBoundingClientRect().toJSON());
+    assert.ok(panel.left >= 0 && panel.right <= 1143 && panel.height > 40, `Help menu on screen: ${JSON.stringify(panel)}`);
+    await page.keyboard.press("Escape");
+    await page.click("#toolDrawing");
+    await page.waitForTimeout(800);
+    assert.deepEqual(await smallText(), [], "Drawing text under 10 px");
+    await page.click("#drawingFit");
+    const fit = await page.evaluate(() => { const a = document.querySelector(".drawingArtboard").getBoundingClientRect(), v = document.getElementById("drawingViewport").getBoundingClientRect(); return { dx: (a.left + a.right) / 2 - (v.left + v.right) / 2, dy: (a.top + a.bottom) / 2 - (v.top + v.bottom) / 2, inside: a.left >= v.left - 1 && a.right <= v.right + 1 }; });
+    assert.ok(Math.abs(fit.dx) < 2 && Math.abs(fit.dy) < 2 && fit.inside, `artboard centered after Fit: ${JSON.stringify(fit)}`);
+    assert.equal(await page.$$eval(".drawingQuickNav", n => n.filter(x => getComputedStyle(x).display !== "none").length), 0, "single zoom bar");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Drawing zoom controls do not overlap", async () => {
+    const { page, context } = await openPage();
+    await openStudio(page, "drawing");
+    const overflowing = await page.$$eval(".drawingZoom button", buttons => buttons.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()));
+    assert.deepEqual(overflowing, []);
+    await context.close();
+  });
+});

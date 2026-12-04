@@ -61,9 +61,21 @@
               }
             },
             {
+              "label": "Export glTF (GLB)",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"export-glb\"]"
+              }
+            },
+            {
               "label": "Save Project As…",
-              "status": "planned",
-              "detail": "Project-level Save As packaging is a target; revisions are already preserved through Continuum history."
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"save-as\"]"
+              },
+              "shortcut": "Ctrl+Shift+S"
             },
             {
               "separator": true
@@ -78,8 +90,12 @@
             },
             {
               "label": "Print…",
-              "status": "planned",
-              "detail": "Print/plot output is routed through blueprint and drawing studios in a later release."
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"print\"]"
+              },
+              "shortcut": "Ctrl+P"
             }
           ]
         },
@@ -138,8 +154,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned",
-              "detail": "Application-level preferences and editable shortcut sets are staged."
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -207,15 +226,43 @@
             },
             {
               "label": "Text Object",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"text-object\"]"
+              }
             },
             {
               "label": "Camera",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"create-camera\"]"
+              }
             },
             {
-              "label": "Light",
-              "status": "planned"
+              "label": "Point Light",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"create-light-point\"]"
+              }
+            },
+            {
+              "label": "Spot Light",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"create-light-spot\"]"
+              }
+            },
+            {
+              "label": "Directional Light",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"create-light-directional\"]"
+              }
             },
             {
               "separator": true
@@ -263,19 +310,51 @@
             },
             {
               "label": "Select Similar",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"select-similar\"]"
+              }
+            },
+            {
+              "label": "Select Similar Size",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"select-similar-size\"]"
+              }
+            },
+            {
+              "label": "Select Similar Color",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"select-similar-color\"]"
+              }
             },
             {
               "label": "Grow Selection",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#geometryGrow"
+              }
             },
             {
               "label": "Shrink Selection",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#geometryShrink"
+              }
             },
             {
               "label": "Selection Sets",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"selection-sets\"]"
+              }
             }
           ]
         },
@@ -372,6 +451,54 @@
               }
             },
             {
+              "label": "Mirror Across World X",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"mirror-x\"]"
+              }
+            },
+            {
+              "label": "Mirror Across World Y",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"mirror-y\"]"
+              }
+            },
+            {
+              "label": "Mirror Across World Z",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"mirror-z\"]"
+              }
+            },
+            {
+              "label": "Drop to Floor",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"drop-to-floor\"]"
+              }
+            },
+            {
+              "label": "Center on X/Z",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"center-xz\"]"
+              }
+            },
+            {
+              "label": "Reset Rotation",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"reset-rotation\"]"
+              }
+            },
+            {
               "label": "Shell / Thickness",
               "status": "implemented",
               "action": {
@@ -381,11 +508,19 @@
             },
             {
               "label": "Freeze Transforms",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"freeze-transforms\"]"
+              }
             },
             {
               "label": "Center Pivot",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"center-pivot\"]"
+              }
             }
           ]
         },
@@ -460,16 +595,80 @@
               }
             },
             {
+              "label": "Shaded",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"display-shaded\"]"
+              },
+              "shortcut": "5"
+            },
+            {
               "label": "Wireframe",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"display-wireframe\"]"
+              },
+              "shortcut": "4"
             },
             {
               "label": "Shaded Wireframe",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"display-shaded-wireframe\"]"
+              },
+              "shortcut": "6"
             },
             {
-              "label": "Viewport Lighting Modes",
-              "status": "planned"
+              "label": "Lighting Options…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-panel\"]"
+              }
+            },
+            {
+              "label": "Default Lighting",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-default\"]"
+              }
+            },
+            {
+              "label": "Studio Lighting",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-studio\"]"
+              }
+            },
+            {
+              "label": "Use Scene Lights",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-scene\"]"
+              },
+              "shortcut": "Alt+7"
+            },
+            {
+              "label": "Flat Lighting",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"lighting-flat\"]"
+              }
+            },
+            {
+              "label": "Look Through Selected Camera",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"look-through\"]"
+              }
             }
           ]
         },
@@ -529,7 +728,11 @@
             },
             {
               "label": "Outliner",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"outliner\"]"
+              }
             },
             {
               "label": "Node Editor",
@@ -537,11 +740,20 @@
             },
             {
               "label": "Attribute Editor",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"attribute-editor\"]"
+              },
+              "shortcut": "Ctrl+Alt+A"
             },
             {
-              "label": "Timeline",
-              "status": "planned"
+              "label": "Time Slider",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-anim-command=\"timeline\"]"
+              }
             }
           ]
         }
@@ -601,20 +813,36 @@
                 }
               },
               {
-                "label": "Combine Meshes",
-                "status": "planned"
+                "label": "Combine",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"combine-meshes\"]"
+                }
               },
               {
                 "label": "Boolean Union",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidUnion"
+                }
               },
               {
                 "label": "Boolean Difference",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidSubtract"
+                }
               },
               {
                 "label": "Boolean Intersection",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidIntersect"
+                }
               },
               {
                 "label": "Subdivision Surface",
@@ -808,7 +1036,11 @@
               },
               {
                 "label": "Display Face Normals",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"face-normals\"]"
+                }
               }
             ]
           },
@@ -983,7 +1215,11 @@
               },
               {
                 "label": "Lattice",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryLattice"
+                }
               },
               {
                 "label": "Wrap",
@@ -991,7 +1227,11 @@
               },
               {
                 "label": "Blend Shape",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"blend-shape\"]"
+                }
               }
             ]
           },
@@ -1004,11 +1244,35 @@
               },
               {
                 "label": "Automatic UV",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryAutoUv"
+                }
               },
               {
-                "label": "Planar / Cylindrical / Spherical UV",
-                "status": "planned"
+                "label": "Planar UV",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryPlanarUv"
+                }
+              },
+              {
+                "label": "Cylindrical UV",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryCylindricalUv"
+                }
+              },
+              {
+                "label": "Spherical UV",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometrySphericalUv"
+                }
               },
               {
                 "label": "Unfold",
@@ -1148,11 +1412,19 @@
               },
               {
                 "label": "Keyboard Shortcut Editor",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"shortcut-editor\"]"
+                }
               },
               {
                 "label": "Studio Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs\"]"
+                }
               }
             ]
           }
@@ -1163,23 +1435,51 @@
             "items": [
               {
                 "label": "Create Joints",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"joint-tool\"]"
+                }
               },
               {
                 "label": "Joint Tool",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"joint-tool\"]"
+                }
               },
               {
-                "label": "IK Handles",
-                "status": "planned"
+                "label": "IK Handle",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"ik-handle\"]"
+                }
               },
               {
-                "label": "HumanIK / Humanoid Rig",
-                "status": "planned"
+                "label": "Humanoid Skeleton (with IK)",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"humanoid\"]"
+                }
               },
               {
                 "label": "Orient Joint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"orient-joint\"]"
+                }
+              },
+              {
+                "label": "Rig Panel…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"rig-panel\"]"
+                }
               }
             ]
           },
@@ -1188,23 +1488,51 @@
             "items": [
               {
                 "label": "Bind Skin",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"bind-skin\"]"
+                }
+              },
+              {
+                "label": "Unbind Skin",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"unbind-skin\"]"
+                }
               },
               {
                 "label": "Paint Skin Weights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"paint-weights\"]"
+                }
               },
               {
                 "label": "Mirror Skin Weights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"mirror-weights\"]"
+                }
               },
               {
                 "label": "Copy Skin Weights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"copy-weights\"]"
+                }
               },
               {
                 "label": "Prune Weights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"prune-weights\"]"
+                }
               }
             ]
           },
@@ -1229,15 +1557,35 @@
               },
               {
                 "label": "Lattice",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryLattice"
+                }
               },
               {
                 "label": "Blend Shape",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"blend-shape\"]"
+                }
+              },
+              {
+                "label": "Blend Shape Weights…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"blend-shape-panel\"]"
+                }
               },
               {
                 "label": "Cluster",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"cluster\"]"
+                }
               }
             ]
           },
@@ -1246,23 +1594,51 @@
             "items": [
               {
                 "label": "Parent Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-parent\"]"
+                }
               },
               {
                 "label": "Point Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-point\"]"
+                }
               },
               {
                 "label": "Orient Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-orient\"]"
+                }
               },
               {
                 "label": "Aim Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-aim\"]"
+                }
               },
               {
                 "label": "Scale Constraint",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"constrain-scale\"]"
+                }
+              },
+              {
+                "label": "Remove Constraints",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"remove-constraints\"]"
+                }
               }
             ]
           },
@@ -1271,19 +1647,35 @@
             "items": [
               {
                 "label": "Control Curves",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"control-curves\"]"
+                }
               },
               {
                 "label": "Set Driven Key",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"set-driven-key\"]"
+                }
               },
               {
                 "label": "Rig Hierarchy",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"rig-hierarchy\"]"
+                }
               },
               {
                 "label": "Character Sets",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"character-panel\"]"
+                }
               }
             ]
           },
@@ -1329,7 +1721,11 @@
               },
               {
                 "label": "Rigging Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs-rigging\"]"
+                }
               }
             ]
           }
@@ -1340,19 +1736,79 @@
             "items": [
               {
                 "label": "Set Key",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"set-key\"]"
+                },
+                "shortcut": "S"
               },
               {
                 "label": "Set Breakdown",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"set-breakdown\"]"
+                }
               },
               {
                 "label": "Key Selected",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"key-selected\"]"
+                }
+              },
+              {
+                "label": "Key Translate",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"key-translate\"]"
+                },
+                "shortcut": "Shift+W"
+              },
+              {
+                "label": "Key Rotate",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"key-rotate\"]"
+                },
+                "shortcut": "Shift+E"
+              },
+              {
+                "label": "Key Scale",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"key-scale\"]"
+                },
+                "shortcut": "Shift+R"
+              },
+              {
+                "label": "Auto Key",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"auto-key\"]"
+                }
+              },
+              {
+                "label": "Delete Selected Keys",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"delete-keys\"]"
+                }
               },
               {
                 "label": "Bake Simulation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"bake\"]"
+                }
               }
             ]
           },
@@ -1361,19 +1817,75 @@
             "items": [
               {
                 "label": "Graph Editor",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"graph-editor\"]"
+                }
               },
               {
                 "label": "Dope Sheet",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"dope-sheet\"]"
+                }
               },
               {
                 "label": "Tangent Types",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-panel\"]"
+                }
+              },
+              {
+                "label": "Tangents › Auto",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-auto\"]"
+                }
+              },
+              {
+                "label": "Tangents › Spline",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-spline\"]"
+                }
+              },
+              {
+                "label": "Tangents › Linear",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-linear\"]"
+                }
+              },
+              {
+                "label": "Tangents › Flat",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-flat\"]"
+                }
+              },
+              {
+                "label": "Tangents › Stepped",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"tangent-step\"]"
+                }
               },
               {
                 "label": "Euler Filter",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"euler-filter\"]"
+                }
               }
             ]
           },
@@ -1381,20 +1893,81 @@
             "label": "Playback",
             "items": [
               {
-                "label": "Timeline",
-                "status": "planned"
+                "label": "Time Slider",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"timeline\"]"
+                }
+              },
+              {
+                "label": "Play / Stop",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"play\"]"
+                },
+                "shortcut": "Alt+V"
+              },
+              {
+                "label": "Next Key",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"next-key\"]"
+                },
+                "shortcut": "."
+              },
+              {
+                "label": "Previous Key",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"prev-key\"]"
+                },
+                "shortcut": ","
+              },
+              {
+                "label": "Next Frame",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"next-frame\"]"
+                },
+                "shortcut": "Alt+."
+              },
+              {
+                "label": "Previous Frame",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"prev-frame\"]"
+                },
+                "shortcut": "Alt+,"
               },
               {
                 "label": "Playback Range",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"playback-range\"]"
+                }
               },
               {
                 "label": "Playblast",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"playblast\"]"
+                }
               },
               {
                 "label": "Animation Layers",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"anim-layers\"]"
+                }
               }
             ]
           },
@@ -1419,7 +1992,11 @@
               },
               {
                 "label": "Blend Shape Animation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-rig-command=\"blend-shape-panel\"]"
+                }
               }
             ]
           },
@@ -1427,16 +2004,41 @@
             "label": "Cache",
             "items": [
               {
-                "label": "Geometry Cache",
-                "status": "planned"
+                "label": "Create Geometry Cache",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"cache-create\"]"
+                }
+              },
+              {
+                "label": "Delete Geometry Cache",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"cache-delete\"]"
+                }
               },
               {
                 "label": "Alembic Cache",
-                "status": "planned"
+                "status": "planned",
+                "detail": "Alembic (.abc) writing is not built yet; use Export USD Animation or Export Animated glTF, which Maya, Blender, Houdini, and Unreal read."
               },
               {
-                "label": "USD Animation Cache",
-                "status": "planned"
+                "label": "Export USD Animation (.usda)",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"export-usd\"]"
+                }
+              },
+              {
+                "label": "Export Animated glTF",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-anim-command=\"export-gltf-anim\"]"
+                }
               }
             ]
           },
@@ -1482,7 +2084,11 @@
               },
               {
                 "label": "Animation Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs-animation\"]"
+                }
               }
             ]
           }
@@ -1619,7 +2225,11 @@
               },
               {
                 "label": "FX Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs-fx\"]"
+                }
               }
             ]
           }
@@ -1666,7 +2276,11 @@
               },
               {
                 "label": "Lights",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"lighting-panel\"]"
+                }
               }
             ]
           },
@@ -1738,7 +2352,11 @@
             "items": [
               {
                 "label": "Create Camera",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"create-camera\"]"
+                }
               },
               {
                 "label": "Camera Sequencer",
@@ -1800,7 +2418,11 @@
               },
               {
                 "label": "Rendering Documentation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"docs-rendering\"]"
+                }
               }
             ]
           }
@@ -1927,7 +2549,7 @@
               "shortcut": "Ctrl+J",
               "action": {
                 "type": "click",
-                "selector": "#drawingDuplicate"
+                "selector": "#drawingDuplicateLayer"
               }
             },
             {
@@ -1992,12 +2614,33 @@
               "shortcut": "Ctrl+T"
             },
             {
+              "label": "Fill Selection",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"fill-selection\"]"
+              },
+              "shortcut": "Shift+F5"
+            },
+            {
+              "label": "Clear Selected Pixels",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"clear-selection-pixels\"]"
+              }
+            },
+            {
               "label": "Content-Aware Scale",
               "status": "planned"
             },
             {
               "label": "Preferences…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -2073,7 +2716,12 @@
             },
             {
               "label": "Auto Tone",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingAutoTone"
+              },
+              "shortcut": "Shift+Ctrl+L"
             },
             {
               "label": "Auto Contrast",
@@ -2085,19 +2733,39 @@
             },
             {
               "label": "Auto Color",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingAutoColor"
+              },
+              "shortcut": "Shift+Ctrl+B"
             },
             {
-              "label": "Levels",
-              "status": "planned"
+              "label": "Levels…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"levels\"]"
+              },
+              "shortcut": "Ctrl+L"
             },
             {
-              "label": "Curves",
-              "status": "planned"
+              "label": "Curves…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"curves\"]"
+              },
+              "shortcut": "Ctrl+M"
             },
             {
-              "label": "Color Balance",
-              "status": "planned"
+              "label": "Color Balance…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"colorBalance\"]"
+              },
+              "shortcut": "Ctrl+B"
             },
             {
               "label": "Vibrance",
@@ -2105,14 +2773,52 @@
             },
             {
               "label": "Black & White",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"blackWhite\"]"
+              },
+              "shortcut": "Alt+Shift+Ctrl+B"
+            },
+            {
+              "label": "Invert",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"invert\"]"
+              },
+              "shortcut": "Ctrl+I"
+            },
+            {
+              "label": "Posterize…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"posterize\"]"
+              }
+            },
+            {
+              "label": "Threshold…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-adjust-open=\"threshold\"]"
+              }
+            },
+            {
+              "label": "Reset Adjustments",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingAdjReset"
+              }
             },
             {
               "label": "HDR Tone",
               "status": "planned"
             },
             {
-              "label": "Threshold",
+              "label": "Threshold · Bake Selected Image",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2147,7 +2853,7 @@
               "shortcut": "Ctrl+J",
               "action": {
                 "type": "click",
-                "selector": "#drawingDuplicate"
+                "selector": "#drawingDuplicateLayer"
               }
             },
             {
@@ -2257,19 +2963,71 @@
             },
             {
               "label": "New Adjustment Layer",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"adjustment-layer\"]"
+              }
             },
             {
               "label": "New Fill Layer",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"fill-layer\"]"
+              }
             },
             {
-              "label": "Layer Group",
-              "status": "planned"
+              "label": "Group Layers",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"group-layer\"]"
+              },
+              "shortcut": "Ctrl+G"
             },
             {
-              "label": "Clipping Mask",
-              "status": "planned"
+              "label": "Ungroup Layers",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"ungroup-layer\"]"
+              },
+              "shortcut": "Shift+Ctrl+G"
+            },
+            {
+              "label": "Layer via Copy",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"layer-via-copy\"]"
+              }
+            },
+            {
+              "label": "Layer via Cut",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"layer-via-cut\"]"
+              },
+              "shortcut": "Shift+Ctrl+J"
+            },
+            {
+              "label": "Layer Mask › Reveal Selection",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"mask-from-selection\"]"
+              }
+            },
+            {
+              "label": "Create / Release Clipping Mask",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"clipping-mask\"]"
+              },
+              "shortcut": "Alt+Ctrl+G"
             },
             {
               "label": "Smart Object",
@@ -2280,12 +3038,30 @@
               "status": "planned"
             },
             {
-              "label": "Merge Layers",
-              "status": "planned"
+              "label": "Merge Down",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingMergeDown"
+              },
+              "shortcut": "Ctrl+E"
+            },
+            {
+              "label": "Merge Visible",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingMergeVisible"
+              },
+              "shortcut": "Shift+Ctrl+E"
             },
             {
               "label": "Flatten Image",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#drawingFlattenImage"
+              }
             },
             {
               "label": "Flatten Visible Copy",
@@ -2381,27 +3157,54 @@
             },
             {
               "label": "Reselect",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"reselect\"]"
+              },
+              "shortcut": "Shift+Ctrl+D"
             },
             {
               "label": "Inverse",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"inverse\"]"
+              },
+              "shortcut": "Shift+Ctrl+I"
             },
             {
               "label": "Color Range…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"color-range\"]"
+              }
             },
             {
               "label": "Subject",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"subject\"]"
+              }
             },
             {
               "label": "Select and Mask…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"select-and-mask\"]"
+              },
+              "shortcut": "Alt+Ctrl+R"
             },
             {
-              "label": "Modify Selection",
-              "status": "planned"
+              "label": "Modify Selection (Expand / Contract / Feather / Border / Smooth)…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"modify-selection\"]"
+              }
             },
             {
               "label": "Rectangular Marquee",
@@ -2499,12 +3302,20 @@
               }
             },
             {
-              "label": "Noise",
-              "status": "planned"
+              "label": "Noise › Add Noise…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"noise\"]"
+              }
             },
             {
-              "label": "Distort",
-              "status": "planned"
+              "label": "Distort › Ripple / Wave / Glass…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"distort\"]"
+              }
             },
             {
               "label": "Smart Filters",
@@ -2584,11 +3395,29 @@
             },
             {
               "label": "Rulers",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"rulers\"]"
+              },
+              "shortcut": "Ctrl+R"
             },
             {
-              "label": "Guides",
-              "status": "planned"
+              "label": "Show / Hide Guides",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"guides\"]"
+              },
+              "shortcut": "Ctrl+;"
+            },
+            {
+              "label": "Clear Guides",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"clear-guides\"]"
+              }
             },
             {
               "label": "Proof Colors",
@@ -2647,7 +3476,11 @@
             },
             {
               "label": "Adjustments Panel",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "focus",
+                "selector": "#drawingAutoTone"
+              }
             },
             {
               "label": "Channels Panel",
@@ -2659,7 +3492,11 @@
             },
             {
               "label": "History Panel",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"history\"]"
+              }
             },
             {
               "label": "Actions Panel",
@@ -2671,7 +3508,11 @@
             },
             {
               "label": "Navigator Panel",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-drawing-command=\"navigator\"]"
+              }
             },
             {
               "label": "Workspace Presets",
@@ -2737,11 +3578,19 @@
             },
             {
               "label": "Keyboard Shortcuts & Menus…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"shortcut-editor\"]"
+              }
             },
             {
               "label": "Drawing Studio Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-drawing\"]"
+              }
             }
           ]
         }
@@ -2768,7 +3617,11 @@
             },
             {
               "label": "Export DXF…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"export-dxf\"]"
+              }
             }
           ]
         },
@@ -2777,11 +3630,21 @@
           "items": [
             {
               "label": "Undo",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"undo\"]"
+              },
+              "shortcut": "Ctrl+Z"
             },
             {
               "label": "Redo",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"redo\"]"
+              },
+              "shortcut": "Ctrl+Shift+Z"
             },
             {
               "label": "Delete Selected",
@@ -2802,7 +3665,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -2831,7 +3698,12 @@
             },
             {
               "label": "Construction Geometry",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"construction\"]"
+              },
+              "shortcut": "X"
             }
           ]
         },
@@ -2891,19 +3763,36 @@
             },
             {
               "label": "Polygon",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-polygon\"]"
+              },
+              "shortcut": "P"
             },
             {
               "label": "Slot",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-slot\"]"
+              }
             },
             {
               "label": "Ellipse",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-ellipse\"]"
+              }
             },
             {
               "label": "Point",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-point\"]"
+              }
             },
             {
               "label": "Text",
@@ -2932,28 +3821,54 @@
             },
             {
               "label": "Trim",
-              "status": "planned",
-              "detail": "Target"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-trim\"]"
+              },
+              "shortcut": "T"
             },
             {
               "label": "Extend",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"tool-extend\"]"
+              },
+              "shortcut": "E"
             },
             {
               "label": "Offset",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"offset\"]"
+              },
+              "shortcut": "O"
             },
             {
               "label": "Mirror",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"mirror\"]"
+              }
             },
             {
-              "label": "Move / Copy",
-              "status": "planned"
+              "label": "Move / Copy / Rotate",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"transform\"]"
+              }
             },
             {
               "label": "Scale",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"scale\"]"
+              }
             }
           ]
         },
@@ -3042,15 +3957,27 @@
             },
             {
               "label": "Concentric",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"constraint-concentric\"]"
+              }
             },
             {
               "label": "Midpoint",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"constraint-midpoint\"]"
+              }
             },
             {
               "label": "Collinear",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-sketch-command=\"constraint-collinear\"]"
+              }
             }
           ]
         },
@@ -3213,7 +4140,11 @@
             },
             {
               "label": "Sketch Studio Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-sketch\"]"
+              }
             }
           ]
         }
@@ -3251,24 +4182,12 @@
               }
             },
             {
-              "label": "Export 3D-Ready Blueprint Package",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#blueprintExportPackage"
-              }
-            },
-            {
               "label": "New Drawing",
               "status": "planned"
             },
             {
-          "label": "Open 3D-Ready Blueprint Package…",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#blueprintOpenPackage"
-              }
+              "label": "Open Drawing…",
+              "status": "planned"
             },
             {
               "label": "Save Drawing…",
@@ -3276,7 +4195,28 @@
             },
             {
               "label": "Plot / Print…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"plot\"]"
+              },
+              "shortcut": "Ctrl+P"
+            },
+            {
+              "label": "Open 3D-Ready Blueprint Package…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#blueprintOpenPackage"
+              }
+            },
+            {
+              "label": "Export 3D-Ready Blueprint Package",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#blueprintExportPackage"
+              }
             }
           ]
         },
@@ -3293,11 +4233,21 @@
             },
             {
               "label": "Undo",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"undo\"]"
+              },
+              "shortcut": "Ctrl+Z"
             },
             {
               "label": "Redo",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"redo\"]"
+              },
+              "shortcut": "Ctrl+Y"
             },
             {
               "label": "Cut",
@@ -3313,7 +4263,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -3338,11 +4292,19 @@
             },
             {
               "label": "Zoom Extents",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"zoom-extents\"]"
+              }
             },
             {
               "label": "Pan",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"pan\"]"
+              }
             },
             {
               "label": "Named Views",
@@ -3351,27 +4313,6 @@
             {
               "label": "Layer Properties",
               "status": "planned"
-            }
-          ]
-        },
-        {
-          "label": "Reconstruct",
-          "items": [
-            {
-          "label": "Blueprint → 3D in Image Forge",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#blueprintBuild3D"
-              }
-            },
-            {
-              "label": "Front / Back / Side / Top Correspondence",
-              "status": "implemented",
-              "action": {
-                "type": "focus",
-                "selector": "#blueprintStats"
-              }
             }
           ]
         },
@@ -3491,11 +4432,19 @@
           "items": [
             {
               "label": "Text",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-text\"]"
+              }
             },
             {
               "label": "Leader",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-leader\"]"
+              }
             },
             {
               "label": "Center Mark",
@@ -3520,23 +4469,43 @@
           "items": [
             {
               "label": "Linear",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-linear\"]"
+              }
             },
             {
               "label": "Aligned",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-aligned\"]"
+              }
             },
             {
               "label": "Angular",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-angular\"]"
+              }
             },
             {
               "label": "Radius",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-radius\"]"
+              }
             },
             {
               "label": "Diameter",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-diameter\"]"
+              }
             },
             {
               "label": "Ordinate",
@@ -3602,7 +4571,11 @@
             },
             {
               "label": "Measure Distance",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"tool-measure\"]"
+              }
             },
             {
               "label": "Area",
@@ -3634,16 +4607,12 @@
               }
             },
             {
-              "label": "Export 3D-Ready Blueprint Package",
+              "label": "PDF",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "#blueprintExportPackage"
+                "selector": "[data-blueprint-command=\"export-pdf\"]"
               }
-            },
-            {
-              "label": "PDF",
-              "status": "planned"
             },
             {
               "label": "DWG",
@@ -3651,7 +4620,19 @@
             },
             {
               "label": "Plot / Publish",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-blueprint-command=\"plot\"]"
+              }
+            },
+            {
+              "label": "Export 3D-Ready Blueprint Package",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#blueprintExportPackage"
+              }
             }
           ]
         },
@@ -3726,7 +4707,24 @@
             },
             {
               "label": "Blueprint Studio Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-blueprint\"]"
+              }
+            }
+          ]
+        },
+        {
+          "label": "Reconstruct",
+          "items": [
+            {
+              "label": "Blueprint → 3D in Image Forge",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#blueprintBuild3D"
+              }
             }
           ]
         }
@@ -3806,7 +4804,11 @@
             },
             {
               "label": "Preferences…",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
             }
           ]
         },
@@ -4185,7 +5187,11 @@
             },
             {
               "label": "Object Scan Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-scan\"]"
+              }
             }
           ]
         }
@@ -4793,7 +5799,11 @@
             },
             {
               "label": "Image Forge Documentation",
-              "status": "planned"
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-image-forge\"]"
+              }
             }
           ]
         }

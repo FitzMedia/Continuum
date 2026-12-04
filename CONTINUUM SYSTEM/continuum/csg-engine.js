@@ -67,20 +67,23 @@
             b.push(v.clone());
           }
         }
-        if (f.length >= 3) front.push(new Polygon(f, polygon.shared));
-        if (b.length >= 3) back.push(new Polygon(b, polygon.shared));
+        // Fragments inherit the parent's exact plane. Recomputing it from three
+        // vertices of a thin sliver gives a garbage plane that later booleans
+        // then use as a splitter, which can make BSP splitting run away.
+        if (f.length >= 3) front.push(new Polygon(f, polygon.shared, polygon.plane));
+        if (b.length >= 3) back.push(new Polygon(b, polygon.shared, polygon.plane));
       }
     }
   }
 
   class Polygon {
-    constructor(vertices, shared = null) {
+    constructor(vertices, shared = null, plane = null) {
       this.vertices = vertices;
       this.shared = shared;
-      this.plane = Plane.fromPoints(vertices[0].pos, vertices[1].pos, vertices[2].pos);
+      this.plane = plane ? plane.clone() : Plane.fromPoints(vertices[0].pos, vertices[1].pos, vertices[2].pos);
       this.vertices.forEach(vertex => { vertex.normal = this.plane.normal.clone(); });
     }
-    clone() { return new Polygon(this.vertices.map(vertex => vertex.clone()), this.shared); }
+    clone() { return new Polygon(this.vertices.map(vertex => vertex.clone()), this.shared, this.plane); }
     flip() { this.vertices.reverse().forEach(vertex => vertex.flip()); this.plane.flip(); }
   }
 
@@ -92,47 +95,66 @@
       this.polygons = [];
       if (polygons?.length) this.build(polygons);
     }
+    // BSP traversals use explicit stacks rather than recursion: detailed
+    // scenes (spheres plus several cut features) built trees deep enough to
+    // overflow the call stack. Output order matches the recursive versions
+    // exactly, so geometry and package hashes are unchanged.
     clone() {
-      const node = new Node();
-      node.plane = this.plane?.clone() || null;
-      node.front = this.front?.clone() || null;
-      node.back = this.back?.clone() || null;
-      node.polygons = this.polygons.map(polygon => polygon.clone());
-      return node;
+      const root = new Node(), stack = [[this, root]];
+      while (stack.length) {
+        const [source, target] = stack.pop();
+        target.plane = source.plane?.clone() || null;
+        target.polygons = source.polygons.map(polygon => polygon.clone());
+        if (source.front) { target.front = new Node(); stack.push([source.front, target.front]); }
+        if (source.back) { target.back = new Node(); stack.push([source.back, target.back]); }
+      }
+      return root;
+    }
+    nodes() {
+      const out = [], stack = [this];
+      while (stack.length) { const node = stack.pop(); out.push(node); if (node.back) stack.push(node.back); if (node.front) stack.push(node.front); }
+      return out;
     }
     invert() {
-      this.polygons.forEach(polygon => polygon.flip());
-      this.plane?.flip();
-      this.front?.invert();
-      this.back?.invert();
-      const temp = this.front; this.front = this.back; this.back = temp;
+      for (const node of this.nodes()) {
+        node.polygons.forEach(polygon => polygon.flip());
+        node.plane?.flip();
+        const temp = node.front; node.front = node.back; node.back = temp;
+      }
     }
     clipPolygons(polygons) {
-      if (!this.plane) return polygons.slice();
-      let front = [], back = [];
-      polygons.forEach(polygon => this.plane.splitPolygon(polygon, front, back, front, back));
-      if (this.front) front = this.front.clipPolygons(front);
-      if (this.back) back = this.back.clipPolygons(back); else back = [];
-      return front.concat(back);
+      // Equivalent to: clip(front, f) ++ (back ? clip(back, b) : []).
+      const out = [], stack = [["clip", this, polygons]];
+      while (stack.length) {
+        const [kind, node, list] = stack.pop();
+        if (kind === "emit") { for (const polygon of list) out.push(polygon); continue; }
+        if (!node.plane) { for (const polygon of list) out.push(polygon); continue; }
+        const front = [], back = [];
+        list.forEach(polygon => node.plane.splitPolygon(polygon, front, back, front, back));
+        if (node.back) stack.push(["clip", node.back, back]);
+        stack.push(node.front ? ["clip", node.front, front] : ["emit", null, front]);
+      }
+      return out;
     }
     clipTo(node) {
-      this.polygons = node.clipPolygons(this.polygons);
-      this.front?.clipTo(node);
-      this.back?.clipTo(node);
+      for (const each of this.nodes()) each.polygons = node.clipPolygons(each.polygons);
     }
     allPolygons() {
-      let polygons = this.polygons.slice();
-      if (this.front) polygons = polygons.concat(this.front.allPolygons());
-      if (this.back) polygons = polygons.concat(this.back.allPolygons());
-      return polygons;
+      const out = [];
+      for (const node of this.nodes()) for (const polygon of node.polygons) out.push(polygon);
+      return out;
     }
     build(polygons) {
-      if (!polygons.length) return;
-      if (!this.plane) this.plane = polygons[0].plane.clone();
-      const front = [], back = [];
-      polygons.forEach(polygon => this.plane.splitPolygon(polygon, this.polygons, this.polygons, front, back));
-      if (front.length) { if (!this.front) this.front = new Node(); this.front.build(front); }
-      if (back.length) { if (!this.back) this.back = new Node(); this.back.build(back); }
+      const stack = [[this, polygons]];
+      while (stack.length) {
+        const [node, list] = stack.pop();
+        if (!list.length) continue;
+        if (!node.plane) node.plane = list[0].plane.clone();
+        const front = [], back = [];
+        list.forEach(polygon => node.plane.splitPolygon(polygon, node.polygons, node.polygons, front, back));
+        if (back.length) { if (!node.back) node.back = new Node(); stack.push([node.back, back]); }
+        if (front.length) { if (!node.front) node.front = new Node(); stack.push([node.front, front]); }
+      }
     }
   }
 
@@ -281,14 +303,26 @@
         const point = new Vector(mesh.positions[index],mesh.positions[index+1],mesh.positions[index+2]);
         points.push(transformPoint(point, transform).toArray());
       }
+      // Skip zero-area (collinear) triangles: their plane normal is NaN, and a
+      // NaN plane makes BSP splitting loop forever. They enclose no volume, so
+      // dropping them does not change the solid.
+      const [a,b,c]=points,ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+      const cross=Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);
+      const longest=Math.max(Math.hypot(...ab),Math.hypot(...ac),Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2]));
+      if(!(cross>1e-12)||cross<longest*longest*1e-10)continue;
       try { polygons.push(polygon(points)); } catch (_) {}
     }
     if (!polygons.length) throw new Error("The selected mesh does not contain usable closed geometry.");
     return new Solid(polygons);
   }
 
+  // Cameras and lights ("rig" objects) live in the scene but carry no solid geometry.
+  function isRig(object) { return Boolean(object && object.primitive === "rig"); }
+  function solidObjects(objects) { return (objects || []).filter(object => object && !isRig(object)); }
+
   function solidFromObject(object) {
     if (!object || object.visible === false) throw new Error("The selected object is hidden.");
+    if (isRig(object)) throw new Error("Cameras and lights have no solid geometry.");
     const transform = { position:object.position || [0,0,0], rotation:object.rotation || [0,0,0], dimensions:object.dimensions || [1,1,1] };
     if (object.primitive === "mesh") return meshSolid(object.mesh, transform);
     return transformSolid(primitiveSolid(object.primitive === "plate" ? "box" : object.primitive), transform);
@@ -496,6 +530,12 @@
   }
 
   function extrudeSketchLoop(points, frame, start, end) {
+    // Side walls follow the loop order, so a clockwise loop (e.g. a rectangle
+    // dragged right-to-left) produced inward-facing walls and an inside-out
+    // solid that broke later booleans. Always extrude counter-clockwise.
+    const ccw=(points||[]).map(p=>[Number(p[0])||0,Number(p[1])||0]);
+    if(sketchKernel().signedArea(ccw)<0)ccw.reverse();
+    points=ccw;
     const tri=triangulateLoop2d(points);
     const center=frame.center,normal=frame.normal,u=frame.u,v=frame.v;
     const map=(p,w)=>center.plus(u.times(p[0])).plus(v.times(p[1])).plus(normal.times(w)).toArray();
@@ -507,15 +547,11 @@
     return protect(new Solid(polygons));
   }
 
-  function sketchProfileSolidFromEntities(options = {}) {
+  // Extrude nested closed 2D loops (outer boundaries, holes, islands in holes)
+  // between start and end along the frame normal. Nesting is decided by
+  // containment, so loop winding does not matter.
+  function solidFromLoops(loops, frame, start, end) {
     const kernel=sketchKernel();
-    const solved=kernel.solveSketch(options.sketch||{}, {iterations:16, contourTolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
-    if(solved.status==="constraint_conflict")throw new Error("The sketch contains conflicting constraints. Resolve the highlighted relationships before creating a solid feature.");
-    const loops=kernel.buildContours(solved.sketch,{tolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
-    if(!loops.length)throw new Error("The sketch does not contain a closed profile. Close the endpoints before creating a solid feature.");
-    const frame=normalizedFaceFrame(options);
-    const start=Number.isFinite(Number(options.start))?Number(options.start):0;
-    const end=Number.isFinite(Number(options.end))?Number(options.end):Math.max(.1,Number(options.depth)||8);
     const loopInfo=loops.map((loop,index)=>({loop,index,area:kernel.signedArea(loop),absArea:Math.abs(kernel.signedArea(loop)),sample:loop[0]})).sort((a,b)=>b.absArea-a.absArea);
     const roots=[];
     for(const info of loopInfo){
@@ -532,6 +568,30 @@
       if(info.nesting%2===0)result=result?result.union(solid):solid;
       else if(result)result=result.subtract(solid);
     }
+    return result;
+  }
+
+  // Loops in frame coordinates (e.g. traced text outlines) to creator geometry.
+  function loopsGeometry(loops, options = {}) {
+    const clean=(loops||[]).map(loop=>(loop||[]).map(p=>[Number(p[0])||0,Number(p[1])||0])).filter(loop=>loop.length>=3&&Math.abs(sketchKernel().signedArea(loop))>1e-6);
+    if(!clean.length)throw new Error("There are no closed outlines to extrude.");
+    const depth=Math.max(.1,Number(options.depth)||5);
+    const frame=normalizedFaceFrame({normal:options.normal||[0,0,1],uAxis:options.uAxis||[1,0,0],center:options.center||[0,0,0]});
+    const solid=solidFromLoops(clean,frame,0,depth);
+    if(!solid||!solid.polygons.length)throw new Error("The outlines did not produce a closed solid.");
+    return solidToCreatorGeometry(solid);
+  }
+
+  function sketchProfileSolidFromEntities(options = {}) {
+    const kernel=sketchKernel();
+    const solved=kernel.solveSketch(options.sketch||{}, {iterations:16, contourTolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
+    if(solved.status==="constraint_conflict")throw new Error("The sketch contains conflicting constraints. Resolve the highlighted relationships before creating a solid feature.");
+    const loops=kernel.buildContours(solved.sketch,{tolerance:Math.max(.05,Number(options.contourTolerance)||.35)});
+    if(!loops.length)throw new Error("The sketch does not contain a closed profile. Close the endpoints before creating a solid feature.");
+    const frame=normalizedFaceFrame(options);
+    const start=Number.isFinite(Number(options.start))?Number(options.start):0;
+    const end=Number.isFinite(Number(options.end))?Number(options.end):Math.max(.1,Number(options.depth)||8);
+    const result=solidFromLoops(loops,frame,start,end);
     if(!result||!result.polygons.length)throw new Error("The sketch profiles did not produce a valid closed solid.");
     return {solid:result,frame,solved,loops,start,end};
   }
@@ -560,6 +620,8 @@
 
   function combineSolids(solids, mode) {
     if (!solids.length) throw new Error("No solid geometry was selected.");
+    // Reject unknown operations instead of silently falling back to a union.
+    if (!["union", "subtract", "intersect"].includes(mode)) throw new Error(`Unknown solid operation "${mode}". Use union, subtract, or intersect.`);
     let result = solids[0];
     if (mode === "subtract") {
       for (let i=1;i<solids.length;i+=1) result = result.subtract(solids[i]);
@@ -582,16 +644,67 @@
     return (hash>>>0).toString(16).padStart(8,"0")+"-"+(mesh.positions?.length||0)+"-"+(mesh.indices?.length||0);
   }
 
+  // BSP boolean results contain T-junctions: a vertex of one polygon lies in the
+  // middle of a neighbouring polygon's edge. The mesh then has open edges even
+  // though the solid is closed, and STL exports are flagged non-manifold. Insert
+  // every such vertex into the edge it touches so neighbouring faces share
+  // vertices exactly. Returns one vertex loop (arrays of [x,y,z]) per polygon.
+  function resolveTJunctions(polygons) {
+    const loops=polygons.filter(poly=>poly.vertices.length>=3).map(poly=>poly.vertices.map(vertex=>[vertex.pos.x,vertex.pos.y,vertex.pos.z]));
+    const unique=new Map();
+    for(const loop of loops)for(const p of loop){const key=p.map(v=>v.toFixed(7)).join(",");if(!unique.has(key))unique.set(key,p);}
+    const points=Array.from(unique.values());
+    if(points.length<3)return loops;
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(const p of points)for(let a=0;a<3;a+=1){min[a]=Math.min(min[a],p[a]);max[a]=Math.max(max[a],p[a]);}
+    const diagonal=Math.hypot(max[0]-min[0],max[1]-min[1],max[2]-min[2])||1;
+    const tolerance=Math.max(EPSILON*10,diagonal*1e-7);
+    const cell=Math.max(diagonal/Math.max(1,Math.cbrt(points.length)),tolerance*4);
+    const cellKey=(x,y,z)=>`${x},${y},${z}`,grid=new Map();
+    for(const p of points){const key=cellKey(Math.floor((p[0]-min[0])/cell),Math.floor((p[1]-min[1])/cell),Math.floor((p[2]-min[2])/cell));if(!grid.has(key))grid.set(key,[]);grid.get(key).push(p);}
+    const pointsOnEdge=(a,b)=>{
+      const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],lengthSq=ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2];
+      if(lengthSq<tolerance*tolerance)return[];
+      const lo=[0,1,2].map(i=>Math.floor((Math.min(a[i],b[i])-tolerance-min[i])/cell)),hi=[0,1,2].map(i=>Math.floor((Math.max(a[i],b[i])+tolerance-min[i])/cell));
+      const found=[];
+      for(let x=lo[0];x<=hi[0];x+=1)for(let y=lo[1];y<=hi[1];y+=1)for(let z=lo[2];z<=hi[2];z+=1){
+        for(const p of grid.get(cellKey(x,y,z))||[]){
+          const ap=[p[0]-a[0],p[1]-a[1],p[2]-a[2]],t=(ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/lengthSq;
+          if(t<=1e-9||t>=1-1e-9)continue;
+          const off=[ap[0]-ab[0]*t,ap[1]-ab[1]*t,ap[2]-ab[2]*t];
+          if(Math.hypot(off[0],off[1],off[2])<=tolerance)found.push({p,t});
+        }
+      }
+      found.sort((l,r)=>l.t-r.t);
+      return found.map(entry=>entry.p);
+    };
+    return loops.map(loop=>{
+      const out=[];
+      for(let i=0;i<loop.length;i+=1){out.push(loop[i]);out.push(...pointsOnEdge(loop[i],loop[(i+1)%loop.length]));}
+      return out;
+    });
+  }
+
   function solidToCreatorGeometry(solid) {
     const positions=[],normals=[],indices=[];
     let vertexCount=0;
-    for(const poly of solid.polygons){
-      if(poly.vertices.length<3)continue;
-      for(let i=1;i<poly.vertices.length-1;i+=1){
-        const tri=[poly.vertices[0],poly.vertices[i],poly.vertices[i+1]];
-        for(const vertex of tri){positions.push(vertex.pos.x,vertex.pos.y,vertex.pos.z);normals.push(poly.plane.normal.x,poly.plane.normal.y,poly.plane.normal.z);indices.push(vertexCount++);}
+    const pushTriangle=(tri,normal)=>{for(const p of tri){positions.push(p[0],p[1],p[2]);normals.push(normal.x,normal.y,normal.z);indices.push(vertexCount++);}};
+    const sourcePolygons=solid.polygons.filter(poly=>poly.vertices.length>=3);
+    const loops=resolveTJunctions(sourcePolygons);
+    sourcePolygons.forEach((poly,index)=>{
+      const loop=loops[index],normal=poly.plane.normal;
+      if(loop.length===poly.vertices.length){
+        // Untouched convex polygon: a simple fan from its first vertex.
+        for(let i=1;i<loop.length-1;i+=1)pushTriangle([loop[0],loop[i],loop[i+1]],normal);
+        return;
       }
-    }
+      // Edges gained collinear vertices, so a corner fan would create
+      // zero-area slivers. Fan from the centroid instead; it is interior to the
+      // convex polygon, so every triangle keeps positive area and the original
+      // winding.
+      const center=[0,1,2].map(axis=>loop.reduce((sum,p)=>sum+p[axis],0)/loop.length);
+      for(let i=0;i<loop.length;i+=1)pushTriangle([center,loop[i],loop[(i+1)%loop.length]],normal);
+    });
     if(!positions.length)throw new Error("The modeling result contains no renderable surface.");
     const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
     for(let i=0;i<positions.length;i+=3){for(let a=0;a<3;a+=1){min[a]=Math.min(min[a],positions[i+a]);max[a]=Math.max(max[a],positions[i+a]);}}
@@ -604,6 +717,8 @@
 
   function combineObjects(objects, mode = "union") {
     if(!Array.isArray(objects)||objects.length<(mode==="union"?2:2))throw new Error("Select at least two creator objects for this operation.");
+    objects=solidObjects(objects);
+    if(objects.length<2)throw new Error("Select at least two solid objects; cameras and lights cannot be combined.");
     const solids=objects.map(solidFromObject);
     return solidToCreatorGeometry(combineSolids(solids,mode));
   }
@@ -623,7 +738,7 @@
   }
 
   function sceneSolid(scene) {
-    const visible=(scene||[]).filter(item=>item&&item.visible!==false);
+    const visible=solidObjects(scene).filter(item=>item.visible!==false);
     const adds=visible.filter(item=>item.operation!=="subtract");
     const cuts=visible.filter(item=>item.operation==="subtract");
     if(!adds.length)throw new Error("There are no visible additive solids to export.");
@@ -712,7 +827,7 @@
   function trianglesFromObjects(objects) {
     const triangles = [];
     for (const object of objects || []) {
-      if (!object || object.visible === false) continue;
+      if (!object || object.visible === false || isRig(object)) continue;
       const solid = solidFromObject(object);
       for (const poly of solid.polygons) {
         if (!poly || poly.vertices.length < 3) continue;
@@ -992,9 +1107,43 @@
     return {watertight:open===0&&nonManifold===0,open_edges:open,non_manifold_edges:nonManifold,largest_open_edge_mm:Math.round(largestGap*1e6)/1e6};
   }
 
+  // Merge vertices closer than `tolerance` (mm), the way slicers close BSP
+  // micro-gaps, and drop triangles that collapse. Clusters are formed on a
+  // hash grid; each vertex snaps to the first vertex seen within tolerance.
+  function weldTriangles(triangles, tolerance = 0.005) {
+    const cell=tolerance*2,grid=new Map(),reps=[];
+    const keyOf=(x,y,z)=>`${x},${y},${z}`;
+    const snap=point=>{
+      const c=point.map(v=>Math.floor(v/cell));
+      for(let dx=-1;dx<=1;dx+=1)for(let dy=-1;dy<=1;dy+=1)for(let dz=-1;dz<=1;dz+=1){
+        for(const index of grid.get(keyOf(c[0]+dx,c[1]+dy,c[2]+dz))||[]){const r=reps[index];if(Math.hypot(r[0]-point[0],r[1]-point[1],r[2]-point[2])<=tolerance)return r;}
+      }
+      const k=keyOf(c[0],c[1],c[2]);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(reps.length);reps.push(point);return point;
+    };
+    const out=[];
+    for(const triangle of triangles){
+      const t=triangle.map(snap);
+      if(t[0]===t[1]||t[1]===t[2]||t[0]===t[2])continue;
+      out.push(t.map(p=>p.slice()));
+    }
+    return out;
+  }
+
+  function signedVolume(triangles){let v=0;for(const [a,b,c] of triangles)v+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;return v;}
+
   function watertightTriangles(geometry) {
     const result=repairTJunctions(worldTrianglesFromGeometry(geometry));
     result.integrity=meshIntegrity(result.triangles);
+    if(!result.integrity.watertight&&result.integrity.largest_open_edge_mm<=0.01){
+      // Close sub-0.01 mm BSP micro-gaps by welding; keep the result only if it
+      // actually seals more edges and leaves the enclosed volume unchanged.
+      const welded=weldTriangles(result.triangles,0.005),integrity=meshIntegrity(welded);
+      const before=signedVolume(result.triangles),after=signedVolume(welded);
+      if(integrity.open_edges<result.integrity.open_edges&&integrity.non_manifold_edges<=result.integrity.non_manifold_edges&&Math.abs(after-before)<=Math.max(1e-6,Math.abs(before)*1e-6)){
+        result.triangles=welded;result.integrity=integrity;
+        result.summary=Object.assign({},result.summary,{micro_gap_weld_mm:0.005,micro_gap_welded:true});
+      }
+    }
     return result;
   }
 
@@ -1026,7 +1175,7 @@
     return lines.join("\n") + "\n";
   }
 
-  const API={repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
+  const API={worldPoint:(point,transform)=>transformPoint(Vector.from(point),transform).toArray(),solidFromLoops,loopsGeometry,isRig,solidObjects,repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
   global.ContinuumCSG=API;
   if(typeof module!=="undefined"&&module.exports)module.exports=API;
 })(typeof window!=="undefined"?window:globalThis);

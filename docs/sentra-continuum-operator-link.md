@@ -64,7 +64,30 @@ Sentra's model doesn't write geometry. It writes a short JSON plan in a fixed vo
 }
 ```
 
-Phase 1 vocabulary: `add`, `cut`, `hole`, `move`, `resize`, `rotate`, `remove`, `pattern` (linear and circular), `mirror`, `printer`, `check`. Y is up, so a plate lying flat is `[width, thickness, depth]`. Rendering is not in Phase 1: Continuum renders in the browser, so Sentra gets measured facts instead (size, volume, sealed or not, printer fit). Server-side snapshots come with Phase 2. Fillets, shells and text come later, each only once the engine supports it natively.
+Phase 1 vocabulary: `add`, `cut`, `hole`, `move`, `resize`, `rotate`, `remove`, `pattern` (linear and circular), `mirror`, `printer`, `check`.
+
+v4.0 additions (Batch 6):
+
+| Op | What it does | Example |
+|---|---|---|
+| `extrude` | Sketch profile → solid, added or cut. Profiles: `rect`, `circle`, `ellipse`, `polygon` (sides, across corners or flats), `slot`, `sketch` (freeform points). Planes: `xz` (top-down, up +Y), `xy` (front, +Z), `yz` (side, +X). Extrusions that start on a solid sink 0.02–0.2 mm into it, like Fusion's Join, so unions seal. | `{ "op": "extrude", "id": "boss", "profile": { "kind": "polygon", "sides": 6, "diameter": 18 }, "plane": "xz", "at": [0, 4, 0], "depth": 10 }` |
+| `boolean` | Union, subtract, or intersect 2–8 objects into one mesh; the targets are consumed. | `{ "op": "boolean", "mode": "intersect", "targets": ["dome", "cap"], "id": "lens" }` |
+| `deform` | `shell`, `taper`, `twist`, `bend`, `subdivide`, `smooth`, `inflate` on a solid. | `{ "op": "deform", "target": "base", "kind": "shell", "thickness": 2 }` |
+| `material` | Color (#rrggbb), metalness, roughness. Carried into glTF export. | `{ "op": "material", "target": "base", "color": "#3a7bd5" }` |
+| `group` | Group objects for the owner's outliner. | `{ "op": "group", "id": "lid", "targets": ["base", "boss"] }` |
+| `camera` | Place a camera rig (no geometry) aimed at `target_point`, `fov` 5–150°. The owner can Look Through it; glTF exports it as a camera. | `{ "op": "camera", "id": "hero", "at": [160, 120, 160], "target_point": [0, 10, 0], "fov": 40 }` |
+| `light` | Place a `point`, `spot` or `directional` light: `color` #rrggbb, `intensity` 0–10, spot `cone` 1–170°. Lights the owner's Scene-Lights view; exported as KHR_lights_punctual. | `{ "op": "light", "id": "key", "type": "spot", "at": [90, 160, 70], "intensity": 1.2, "cone": 50 }` |
+| `timeline` | Set the playback range and rate (`fps` 12/24/25/30/48/50/60). | `{ "op": "timeline", "start": 1, "end": 48, "fps": 24 }` |
+| `key` | Keyframe an object at `frame`: `at`, `rotate`, `size` (and `fov`/`intensity` on rigs) are keyed with `tangent` auto, spline, linear, flat, or step; unlisted channels keep their animated value. | `{ "op": "key", "target": "base", "frame": 24, "rotate": [0, 180, 0] }` |
+| `skeleton` | A 24-joint humanoid skeleton with leg and arm IK handles, fitted to `fit` (an object) or to the whole part. Joint ids are `<id>-Hips`, `<id>-LeftArm`… | `{ "op": "skeleton", "id": "bot", "fit": "body" }` |
+| `constrain` | `parent`, `point`, `orient`, `aim`, or `scale` constraint: `target` follows `targets` (offset kept unless `maintain_offset` is false). | `{ "op": "constrain", "type": "aim", "target": "hero", "targets": ["bot-Head"] }` |
+| `freeze` | Bake an object's rotation into an editable mesh (Freeze Transforms). | `{ "op": "freeze", "target": "lip" }` |
+| `combine` | Merge 2+ objects into one mesh without a boolean; the targets are consumed. | `{ "op": "combine", "id": "bracket-mesh", "targets": ["base", "lip"] }` |
+| `bind` | Skin a solid to the skeleton containing `skeleton` (any of its joints) with automatic weights; primitives become meshes first. Pose with `rotate` on joints or `move`/`key` on IK handles. | `{ "op": "bind", "target": "body", "skeleton": "bot-Hips" }` |
+
+`capabilities` also returns `owner_guides`: step-by-step workflows Sentra uses to teach the owner (custom shapes with Sketch on Face, freeform surfaces, 3D text, scene organisation, cameras and lights, animation, rigging, export). Every menu path in them is checked against the working menus by the test suite. `apply_plan` returns `scene_summary` (solids, cameras, lights, joints, IK handles, skinned meshes, constraints, animated objects, timeline) next to the geometry facts.
+
+`capabilities` now also returns `op_reference` (a worked example of every op), `profiles`, `planes`, `deforms`, and `tool_catalog`: every implemented owner-side studio tool, so Sentra can advise on tools she cannot run (Curves, glTF export, Blueprint dimensions…). Exports, approvals, and interactive studio tools stay owner-only. Y is up, so a plate lying flat is `[width, thickness, depth]`. Rendering is not in Phase 1: Continuum renders in the browser, so Sentra gets measured facts instead (size, volume, sealed or not, printer fit). Server-side snapshots come with Phase 2. Fillets, shells and text come later, each only once the engine supports it natively.
 
 Budgets, because the BSP core is slow on heavy parts (64 holes took 49 s): at most 40 ops per plan, a triangle ceiling, and a per-job time limit. Heavy jobs run in a queue and report progress instead of blocking the server.
 

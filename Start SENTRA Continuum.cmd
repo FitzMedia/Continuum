@@ -1,7 +1,24 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0CONTINUUM SYSTEM"
-title Continuum v2.2.0 Humanoid Scaffold
+rem Find Continuum's program folder: normally "CONTINUUM SYSTEM" next to this
+rem file, but also works when this file sits inside it, one level below the
+rem install, or was saved somewhere else (then it looks in E:\CONTINUUM).
+set "APPDIR="
+for %%D in ("%~dp0CONTINUUM SYSTEM" "%~dp0." "%~dp0..\CONTINUUM SYSTEM" "%~dp0.." "E:\CONTINUUM\CONTINUUM SYSTEM" "E:\CONTINUUM") do (
+  if not defined APPDIR if exist "%%~D\launcher.js" set "APPDIR=%%~fD"
+)
+if defined APPDIR goto :found
+echo.
+echo ERROR: Could not find Continuum's program files ^(launcher.js^).
+echo This file is in: "%~dp0"
+echo Put it in your Continuum folder, next to the "CONTINUUM SYSTEM" folder,
+echo for example E:\CONTINUUM\%~nx0
+echo.
+pause
+exit /b 1
+:found
+cd /d "%APPDIR%"
+title Continuum v4.0.0
 
 echo.
 echo Starting Continuum...
@@ -28,11 +45,6 @@ if %NODE_MAJOR% LSS 20 (
   exit /b 1
 )
 
-if not exist "launcher.js" (
-  echo ERROR: CONTINUUM SYSTEM\launcher.js is missing.
-  pause
-  exit /b 1
-)
 
 set "SENTRA_CONTINUUM_CORE_BRIDGE_HOST=127.0.0.1"
 set "SENTRA_CONTINUUM_CORE_BRIDGE_PORT=14190"

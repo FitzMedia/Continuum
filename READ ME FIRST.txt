@@ -1,3 +1,44 @@
+CONTINUUM v4.0.0 — PROFESSIONAL TOOLSET
+
+START: double-click "Start Continuum.cmd" (Windows) or "Start Continuum.command" (macOS/Linux). Continuum is a standalone program; it only needs Node.js 20 or newer.
+DESKTOP SHORTCUT: double-click "Create Desktop Shortcut.cmd" once (Linux: "Create Linux Menu Entry.sh"). It adds a "Continuum" icon to your desktop and Start menu. Run it again if you move the folder.
+SENTRA (optional): "Start SENTRA Continuum.cmd" starts the same program with the Sentra link switched on.
+
+Built on the v3.9.6 desktop baseline, the watertight-export fix, and the Sentra operator link. Every studio gained Adobe- and Autodesk-class tools, and a full automated test suite now guards the whole application. Menu capability coverage rose from 51% to 59% (410 of 693 commands); every remaining PLANNED item stays honestly labeled.
+
+DRAWING (PHOTOSHOP PARITY)
+- Non-destructive per-layer adjustments: Levels (RGB + per channel), Curves with a live histogram editor, Color Balance (midtones), Black & White, Invert, Posterize, Threshold, Auto Tone, Auto Color.
+- Adjustments render live and are kept in SVG, PNG, JPEG, and WebP export; source pixels are never rewritten.
+- Merge Visible and Flatten Image bake every effect with full undo.
+
+3D MODEL (MAYA / FUSION PARITY)
+- File › Export glTF (GLB): one named node per part, PBR materials, meters. Opens in Blender, Maya, Unity, Unreal, and web viewers.
+- Display › Shaded, Wireframe, Shaded Wireframe (keys 5 / 4 / 6).
+- UV › Planar, Cylindrical, Spherical projection. Booleans, Grow/Shrink, Lattice, Auto UV, world mirror, Drop to Floor, Center, Reset Rotation all reachable from the menus.
+- Boolean results are watertight in the scene (T-junctions resolved), complementing the watertight STL/OBJ export repair.
+
+SKETCH (FUSION PARITY)
+- Polygon, Slot, Ellipse, Point; Trim, Extend, Offset (keeps corners joined), Mirror, Move/Copy/Rotate/Scale; construction geometry.
+- Concentric, Midpoint, Collinear constraints. Undo/Redo. DXF export (R12, mm). Keys: L R C T E P O X.
+
+BLUEPRINT (AUTOCAD PARITY)
+- Linear, Aligned, Angular, Radius, Diameter dimensions; Text and Leader; Measure Distance. Points snap to model edges; values are true model units.
+- Vector PDF and Plot / Print (Ctrl+P) on the 420 × 270 mm sheet, with a monochrome plot style. Zoom Extents, pan, Undo/Redo.
+
+ACROSS THE APP
+- Menu keyboard shortcuts now work (Ctrl+L, Ctrl+M, Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+S, Ctrl+P, …) for whichever studio is in front.
+- Fixed: Delete and Ctrl+Z inside Drawing or Sketch also deleted or undid the hidden 3D scene.
+- Fixed: Image Forge could reopen almost entirely off-screen; its footer actions were clipped.
+- Fixed: home surface icons, Drawing zoom-bar overlap, a dead Drawing menu command.
+- One product version (continuum/release.js) feeds the runtime, launcher, kernel, and interface.
+
+TESTING
+- npm test runs 70 automated tests: server, menus, geometry engines, adjustments, sketch, PDF, the desktop regression and Sentra operator suites, and browser tests that open every studio and run every implemented menu command.
+
+TRUTH BOUNDARY
+Unchanged: digital checks are not physical certification, scale stays unresolved until a trusted measurement is supplied, and no printer, machine, upload, or purchasing control is exposed.
+
+
 CONTINUUM v3.4.0 — PROFESSIONAL GEOMETRY INTEGRATION
 
 This release is built additively on the verified working v3.3.5 production baseline. The existing ADD primitive implementation, seven primitive buttons, Image Forge, Drawing, Sketch, Scan, Blueprint, project data, and Sentra bridge are preserved while a new Professional Geometry Core is added around them.

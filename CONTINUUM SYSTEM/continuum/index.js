@@ -19,6 +19,50 @@ const {
 const { continuumCanvasHtml } = require("./ui");
 const { timingSafeEqualText, assert, deepClone } = require("./utils");
 
+const ASSET_ROUTE_PREFIX = "/api/sentra/continuum/assets/";
+// Browser modules the canvas page may load. Only names in this allowlist are
+// served, so the asset route can never be used to read other files.
+const BROWSER_ASSETS = new Set([
+  "viewport3d.js",
+  "universal-intake.js",
+  "image-forge.js",
+  "intelligent-reconstruction.js",
+  "image-forge-structural-engine.js",
+  "surface-reconstruction.js",
+  "sketch-kernel.js",
+  "csg-engine.js",
+  "adaptive-mount-engine.js",
+  "continuum-one.js",
+  "studio3d-tools.js",
+  "geometry-core.js",
+  "part-intelligence.js",
+  "sketch-studio.js",
+  "studio2d-tools.js",
+  "drawing-studio.js",
+  "scan-studio.js",
+  "blueprint-studio.js",
+  "workspace-manager.js",
+  "studio-menu-system.js",
+  "creator-app.js",
+  "geometry-studio-extension.js",
+  "drawing-adjustments.js",
+  "drawing-layers.js",
+  "gltf-export.js",
+  "studio3d-commands.js",
+  "sketch-ops.js",
+  "sketch-tools.js",
+  "svg-pdf.js",
+  "blueprint-annotate.js",
+  "text-geometry.js",
+  "scene-tools.js",
+  "animation-kernel.js",
+  "animation-studio.js",
+  "rig-kernel.js",
+  "rig-studio.js",
+  "design-system.js",
+  "continuum-polish.js",
+]);
+
 function sendJson(res, code, payload) {
   res.writeHead(code, {
     "Content-Type": "application/json; charset=utf-8",
@@ -337,65 +381,14 @@ function createContinuumSubsystem(options = {}) {
         return true;
       }
 
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/viewport3d.js") {
-        sendJavaScript(res, path.join(__dirname, "viewport3d.js"));
-        return true;
+      if (req.method === "GET" && pathname.startsWith(ASSET_ROUTE_PREFIX)) {
+        const assetName = pathname.slice(ASSET_ROUTE_PREFIX.length);
+        if (BROWSER_ASSETS.has(assetName)) {
+          sendJavaScript(res, path.join(__dirname, assetName));
+          return true;
+        }
       }
 
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/universal-intake.js") {
-        sendJavaScript(res, path.join(__dirname, "universal-intake.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/image-forge.js") {
-        sendJavaScript(res, path.join(__dirname, "image-forge.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/intelligent-reconstruction.js") {
-        sendJavaScript(res, path.join(__dirname, "intelligent-reconstruction.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/image-forge-structural-engine.js") {
-        sendJavaScript(res, path.join(__dirname, "image-forge-structural-engine.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/surface-reconstruction.js") {
-        sendJavaScript(res, path.join(__dirname, "surface-reconstruction.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/sketch-kernel.js") {
-        sendJavaScript(res, path.join(__dirname, "sketch-kernel.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/csg-engine.js") {
-        sendJavaScript(res, path.join(__dirname, "csg-engine.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/adaptive-mount-engine.js") {
-        sendJavaScript(res, path.join(__dirname, "adaptive-mount-engine.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/continuum-one.js") {
-        sendJavaScript(res, path.join(__dirname, "continuum-one.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/studio3d-tools.js") {
-        sendJavaScript(res, path.join(__dirname, "studio3d-tools.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/geometry-core.js") {
-        sendJavaScript(res, path.join(__dirname, "geometry-core.js"));
-        return true;
-      }
       if (req.method === "GET" && pathname === "/api/sentra/continuum/professional-capabilities") {
         const capabilityFile = path.join(__dirname, "professional-capabilities.json");
         sendJson(res, 200, JSON.parse(fs.readFileSync(capabilityFile, "utf8")));
@@ -408,71 +401,21 @@ function createContinuumSubsystem(options = {}) {
         return true;
       }
 
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/part-intelligence.js") {
-        sendJavaScript(res, path.join(__dirname, "part-intelligence.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/sketch-studio.js") {
-        sendJavaScript(res, path.join(__dirname, "sketch-studio.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/studio2d-tools.js") {
-        sendJavaScript(res, path.join(__dirname, "studio2d-tools.js"));
-        return true;
-      }
-
       if (req.method === "GET" && pathname === "/api/sentra/continuum/professional-drawing-capabilities") {
         const capabilityFile = path.join(__dirname, "professional-drawing-capabilities.json");
         sendJson(res, 200, JSON.parse(fs.readFileSync(capabilityFile, "utf8")));
         return true;
       }
 
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/drawing-studio.js") {
-        sendJavaScript(res, path.join(__dirname, "drawing-studio.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/scan-studio.js") {
-        sendJavaScript(res, path.join(__dirname, "scan-studio.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/blueprint-studio.js") {
-        sendJavaScript(res, path.join(__dirname, "blueprint-studio.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/workspace-manager.js") {
-        sendJavaScript(res, path.join(__dirname, "workspace-manager.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/studio-menu-system.js") {
-        sendJavaScript(res, path.join(__dirname, "studio-menu-system.js"));
-        return true;
-      }
-
       if (req.method === "GET" && pathname === "/api/sentra/continuum/image-forge-capabilities") {
         const capabilityFile = path.join(__dirname, "image-forge-capabilities.json");
         sendJson(res, 200, JSON.parse(fs.readFileSync(capabilityFile, "utf8")));
-        return;
+        return true;
       }
 
       if (req.method === "GET" && pathname === "/api/sentra/continuum/professional-studio-menus") {
         const menuFile = path.join(__dirname, "professional-studio-menus.json");
         sendJson(res, 200, JSON.parse(fs.readFileSync(menuFile, "utf8")));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/creator-app.js") {
-        sendJavaScript(res, path.join(__dirname, "creator-app.js"));
-        return true;
-      }
-
-      if (req.method === "GET" && pathname === "/api/sentra/continuum/assets/geometry-studio-extension.js") {
-        sendJavaScript(res, path.join(__dirname, "geometry-studio-extension.js"));
         return true;
       }
 
