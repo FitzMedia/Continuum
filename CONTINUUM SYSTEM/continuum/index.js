@@ -52,14 +52,14 @@ function sendJavaScript(res, file) {
   res.end(bytes);
 }
 
-function readBody(req, limit = 8 * 1024 * 1024) {
+function readBytes(req, limit = 8 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on("data", chunk => {
       size += chunk.length;
       if (size > limit) {
-        const error = new Error("Continuum request exceeds the protected 8 MiB local limit.");
+        const error = new Error(`Continuum request exceeds the protected ${Math.round(limit / 1024 / 1024)} MiB local limit.`);
         error.code = "CONTINUUM_REQUEST_TOO_LARGE";
         reject(error);
         req.destroy();
@@ -67,9 +67,13 @@ function readBody(req, limit = 8 * 1024 * 1024) {
       }
       chunks.push(chunk);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
     req.on("error", reject);
   });
+}
+
+async function readBody(req, limit = 8 * 1024 * 1024) {
+  return (await readBytes(req, limit)).toString("utf8");
 }
 
 async function readJson(req) {
@@ -269,7 +273,7 @@ function createContinuumSubsystem(options = {}) {
     return isLoopback(req);
   }
 
-  function assertMutationAllowed(req) {
+  function assertMutationAllowed(req, options = {}) {
     const supplied = String(req.headers["x-sentra-continuum-csrf"] || "");
     assert(timingSafeEqualText(supplied, csrfToken), "Continuum mutation token is missing or invalid.", "CONTINUUM_AUTHORITY_CSRF_INVALID");
     const origin = String(req.headers.origin || "");
@@ -278,7 +282,8 @@ function createContinuumSubsystem(options = {}) {
       assert(parsed.host === req.headers.host, "Cross-origin Continuum mutation blocked.", "CONTINUUM_AUTHORITY_ORIGIN_INVALID");
     }
     const contentType = String(req.headers["content-type"] || "");
-    assert(contentType.includes("application/json"), "Continuum mutations require application/json.", "CONTINUUM_CONTENT_TYPE_INVALID");
+    if (options.allowBinary) assert(contentType, "Continuum source uploads require a content type.", "CONTINUUM_CONTENT_TYPE_INVALID");
+    else assert(contentType.includes("application/json"), "Continuum mutations require application/json.", "CONTINUUM_CONTENT_TYPE_INVALID");
   }
 
   async function handle(req, res, routePath) {
@@ -633,6 +638,28 @@ function createContinuumSubsystem(options = {}) {
         assert(inputs.length > 0, "At least one source material is required.", "CONTINUUM_SOURCE_REQUIRED");
         const sources = inputs.map(input => kernel.addSourceMaterial(match[1], input, kernel.ownerActor));
         sendJson(res, 201, { ok: true, sources, source_count: Object.keys(kernel.loadProject(match[1]).source_materials || {}).length });
+        return true;
+      }
+
+      match = pathname.match(/^\/api\/sentra\/continuum\/projects\/([a-zA-Z0-9._:-]+)\/sources\/upload$/);
+      if (req.method === "POST" && match) {
+        assertMutationAllowed(req, { allowBinary:true });
+        const bytes = await readBytes(req, 64 * 1024 * 1024);
+        assert(bytes.length > 0, "Source material bytes are required.", "CONTINUUM_SOURCE_BYTES_REQUIRED");
+        const value = key => String(requestUrl.searchParams.get(key) || "");
+        const source = kernel.addSourceMaterial(match[1], {
+          name: value("name") || "Unnamed source",
+          kind: value("kind") || "unrecognized format",
+          route: value("route") || "Universal Project Center",
+          extension: value("extension") || "none",
+          mime: String(req.headers["content-type"] || value("mime") || "application/octet-stream").split(";", 1)[0],
+          confidence: value("confidence"),
+          mismatch: value("mismatch") === "true",
+          view_role: value("view_role") || "reference",
+          fingerprint: value("fingerprint"),
+          bytes
+        }, kernel.ownerActor);
+        sendJson(res, 201, { ok: true, source, source_count: Object.keys(kernel.loadProject(match[1]).source_materials || {}).length });
         return true;
       }
 

@@ -128,7 +128,7 @@ async function main() {
     }
 
     console.log("");
-    console.log("SENTRA Continuum Local Production v3.9.5 is running.");
+    console.log("SENTRA Continuum Local Production v3.9.6 is running.");
     console.log("Continuum One: Adaptive Mount · Seed → Ripple → Proof → Make → Reality → Time");
     console.log(`Open: ${url}`);
     console.log(`Project data: ${health.data_dir}`);

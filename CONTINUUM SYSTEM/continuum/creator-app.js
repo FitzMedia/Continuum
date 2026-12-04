@@ -68,6 +68,50 @@
     return payload;
   }
 
+  async function uploadSourceMaterial(result, file) {
+    const query = new URLSearchParams({
+      name:String(result.name || file?.name || "Unnamed source"),
+      kind:String(result.kind || "unrecognized format"),
+      route:String(result.route || "Universal Project Center"),
+      extension:String(result.extension || "none"),
+      mime:String(result.mime || file?.type || "application/octet-stream"),
+      confidence:String(result.confidence || ""),
+      mismatch:String(Boolean(result.mismatch)),
+      view_role:String(result.view_role || "reference"),
+      fingerprint:String(result.fingerprint || "")
+    });
+    const response = await fetch(`/api/sentra/continuum/projects/${encodeURIComponent(PROJECT_ID)}/sources/upload?${query}`, {
+      method:"POST",
+      headers:{
+        "Content-Type":file?.type || result.mime || "application/octet-stream",
+        "X-Sentra-Continuum-CSRF":CSRF
+      },
+      body:file
+    });
+    const text = await response.text();
+    let payload = null;
+    try { payload = text ? JSON.parse(text) : {}; }
+    catch (_) { throw new Error("Continuum returned an unreadable source-upload response."); }
+    if (response.status === 404) {
+      const fallback = await request(`/api/sentra/continuum/projects/${encodeURIComponent(PROJECT_ID)}/sources`, {
+        method:"POST",
+        body:JSON.stringify({ sources:[{
+          name:result.name || file?.name, kind:result.kind, route:result.route, extension:result.extension,
+          mime:result.mime || file?.type, size_bytes:file?.size || result.size_bytes || 0,
+          confidence:result.confidence, mismatch:Boolean(result.mismatch), view_role:result.view_role || "reference",
+          fingerprint:result.fingerprint || ""
+        }] })
+      });
+      return fallback.sources?.[0];
+    }
+    if (!response.ok || payload?.ok === false) {
+      const error = new Error(payload?.error || `Source upload failed with HTTP ${response.status}.`);
+      error.code = payload?.code || "CONTINUUM_SOURCE_UPLOAD_FAILED";
+      throw error;
+    }
+    return payload.source;
+  }
+
   function notify(message, isError = false) {
     const notice = byId("notice");
     notice.textContent = String(message || "");
@@ -538,7 +582,7 @@
       const scan=payload.settings?.scanMetadata||null;
       const intelligent=payload.reconstruction_mode==="intelligent"&&Array.isArray(payload.components)&&payload.components.length>0;
       if(intelligent){
-        const group="group-intelligent-reconstruction-"+Date.now().toString(36);
+        const assemblyId="assembly-intelligent-reconstruction-"+Date.now().toString(36);
         const palette=[[0.31,0.74,0.68,1],[0.38,0.67,0.82,1],[0.53,0.65,0.78,1],[0.43,0.77,0.62,1],[0.61,0.67,0.76,1]];
         const objects=payload.components.map((component,index)=>{
           const geometry=mechanicalEngine().creatorGeometryFromMesh(component.mesh);
@@ -552,6 +596,14 @@
             depth_mm:Number(component.depth_mm||0),
             contour_source:String(component.contour_source||"unknown"),
             contour_quality:Number(component.contour_quality||0),
+            source_view:String(component.source_view||"front+back+side+top"),
+            evidence_mode:String(component.evidence_mode||"registered-reference-evidence"),
+            geometry_method:String(component.geometry_method||"component-local-four-view-fusion"),
+            geometry_operator:String(component.geometry_operator||"registered-four-view-surface"),
+            reprojection_validation:clone(component.reprojection_validation||null),
+            surface_stats:clone(component.surface_stats||{}),
+            reconstruction_assembly_id:assemblyId,
+            manipulable_component:true,
             layer_index:Number(component.layer_index||0),
             observed:clone(component.observed||[]),
             inferred:clone(component.inferred||[]),
@@ -562,7 +614,7 @@
             created_at:new Date().toISOString()
           };
           const object=meshFeatureObject(geometry,{name:String(component.label||`Component ${index+1}`),color:palette[index%palette.length],created_from:"sentra-intelligent-reconstruction",feature});
-          object.group_id=group;
+          object.group_id=null;
           return object;
         });
         const ids=objects.map(object=>object.id);
@@ -1131,6 +1183,7 @@
     state = envelope.state;
     derived = envelope.derived;
     coreStatus = await request("/api/sentra/continuum/core/status");
+    imageForge?.setProjectSources?.(state.source_materials || {});
     const revision = selectedRevision();
     const serverParameters = clone(revision?.parameters || {});
     if (!preserveWorking) {
@@ -1375,13 +1428,15 @@
     }
     const imageDraft = selectedPart?.imageInterpretation || viewport?.getSceneMode?.() === "image-interpretation";
     if (imageDraft) {
-      const component=selectedPart?.imageComponent?`<section class="creatorInspectorSection"><h3>SELECTED RECONSTRUCTION COMPONENT</h3><div class="featureFacts"><span>${esc(selectedPart.label||"Component")}</span><span>${esc(String(selectedPart.metadata?.category||"component").toUpperCase())}</span><span>${selectedPart.metadata?.manipulable_component===true?"SEPARATELY MANIPULABLE":"INSPECTION ONLY"}</span><span>${esc(String(selectedPart.metadata?.truth_state||"calculated hidden surface").replace(/_/g," ").toUpperCase())}</span></div><div class="lockedCard"><strong>Component identity preserved.</strong><br>This is not one merged fake object. Add the draft to the project to transform, duplicate, mirror, group, or edit this component independently.</div></section>`:"";
+      const meta=selectedPart?.metadata||{},reprojection=meta.reprojection_validation||meta.surface_stats?.reprojection_validation||null,percent=value=>Number.isFinite(Number(value))?`${(Number(value)*100).toFixed(1)}%`:"NOT OBSERVED",viewFact=view=>{const result=reprojection?.views?.[view];return `<div class="componentFact"><span>${view.toUpperCase()} REPROJECTION</span><strong class="reprojection-${esc(String(result?.status||"not-observed"))}">${esc(String(result?.status||"not-observed").replace(/-/g," ").toUpperCase())}</strong><small>${esc(percent(result?.mean_relative_error))} MEAN ERROR · ${esc(String(result?.sample_count||0))} SAMPLES</small></div>`;};
+      const component=selectedPart?.imageComponent?`<section class="creatorInspectorSection componentInspector"><h3>SELECTED RECONSTRUCTION COMPONENT</h3><div class="componentFactGrid"><div class="componentFact"><span>COMPONENT</span><strong>${esc(selectedPart.label||"Component")}</strong><small>${esc(String(meta.category||"component").replace(/_/g," ").toUpperCase())}</small></div><div class="componentFact"><span>GEOMETRY</span><strong>${esc(String(meta.geometry_method||"calculated surface").replace(/_/g," ").toUpperCase())}</strong><small>${meta.manipulable_component===true?"SEPARATELY MANIPULABLE":"INSPECTION ONLY"}</small></div><div class="componentFact"><span>EVIDENCE</span><strong>${esc(String(meta.evidence_mode||meta.source_view||"registered views").replace(/_/g," ").toUpperCase())}</strong><small>${esc(String(meta.contour_source||"source contour").replace(/_/g," ").toUpperCase())}</small></div><div class="componentFact"><span>TRUTH STATE</span><strong>${esc(String(meta.truth_state||"calculated hidden surface").replace(/_/g," ").toUpperCase())}</strong><small>HIDDEN SURFACES REMAIN CALCULATED</small></div></div>${reprojection?`<h3 class="componentSubheading">FOUR-VIEW REPROJECTION CHECK</h3><div class="componentFactGrid reprojectionGrid">${["front","back","side","top"].map(viewFact).join("")}</div><div class="reprojectionSummary ${esc(String(reprojection.status||"review"))}"><strong>${esc(String(reprojection.status||"review").replace(/-/g," ").toUpperCase())}</strong><span>${esc(percent(reprojection.mean_relative_error))} combined mean error${reprojection.missing_views?.length?` · ${esc(reprojection.missing_views.join(" + ").toUpperCase())} COMPONENT-LOCAL EVIDENCE NOT OBSERVED`:" · ALL FOUR LOCAL PROJECTIONS AVAILABLE"}</span></div>`:""}<button class="button primary componentReviewButton" id="reviewSelectedForgeComponent" type="button">REVIEW THIS COMPONENT IN IMAGE FORGE</button><div class="lockedCard"><strong>Component identity preserved.</strong><br>This is not one merged object. Reprojection is an editable-draft diagnostic, not proof of hidden geometry or manufacturing accuracy.</div></section>`:"";
       list.innerHTML = component+(imageForge?.inspectorHtml?.() || `<div class="lockedCard"><strong>Image-derived 3D draft.</strong><br>The visible outline came from a local reference image. Hidden geometry and depth remain inferred.</div>`);
       list.insertAdjacentHTML("beforeend", `<button class="button primary" id="openImageForgeFromInspector" type="button" style="margin:0 14px 12px;width:calc(100% - 28px)">Open 2D→3D Controls</button>`);
       byId("selectionState").innerHTML = `<strong>Original design is still safe.</strong> This image-derived draft exists only in the local Image Forge session and has not replaced the approved parametric project.`;
       byId("truthSource").textContent = "INFERRED FROM 2D";
       const open = byId("openImageForgeFromInspector");
       if (open) open.addEventListener("click", () => imageForge?.open());
+      byId("reviewSelectedForgeComponent")?.addEventListener("click",()=>imageForge?.reviewComponent?.(meta.component_id));
       return;
     }
     byId("truthSource").textContent = "MODELED REVISION";
@@ -1693,26 +1748,25 @@
     if (!files.length || !inspected.length) return;
     const results = resolveUniversalImageRoles(files, inspected);
     try {
-      const payload = results.map(result => ({
-        name:result.name, kind:result.kind, route:result.route, extension:result.extension, mime:result.mime,
-        size_bytes:result.size_bytes || result.size || 0, confidence:result.confidence, mismatch:Boolean(result.mismatch),
-        view_role:result.view_role || "reference", fingerprint:result.fingerprint || ""
-      }));
-      const attached = await request(`/api/sentra/continuum/projects/${encodeURIComponent(PROJECT_ID)}/sources`, {
-        method:"POST",
-        body:JSON.stringify({ sources:payload })
-      });
+      const attachedSources = [];
+      for (let index=0; index<results.length; index+=1) {
+        if (!files[index]) continue;
+        attachedSources.push(await uploadSourceMaterial(results[index], files[index]));
+      }
+      const attached = { sources:attachedSources, source_count:0 };
       state.source_materials = state.source_materials || {};
       for (const source of attached.sources || []) state.source_materials[source.id] = source;
+      attached.source_count = Object.keys(state.source_materials).length;
+      imageForge?.setProjectSources?.(state.source_materials);
 
-      const imageItems = results.map((result,index)=>({result,file:files[index]})).filter(item => item.result.kind === "image" && item.file);
+      const imageItems = results.map((result,index)=>({result,file:files[index],source:attached.sources[index]})).filter(item => item.result.kind === "image" && item.file);
       let loaded = 0;
       if (imageItems.length && imageForge) {
         imageForge.open();
         for (const item of imageItems) {
-          const role = item.result.view_role;
-          if (!["front","side","top"].includes(role)) continue;
-          await imageForge.loadSource(role, item.file);
+          const role = item.result.view_role === "rear_reference" ? "back" : item.result.view_role;
+          if (!["front","back","side","top"].includes(role)) continue;
+          await imageForge.loadSource(role, item.file, { sourceId:item.source?.id, artifactHash:item.source?.artifact_hash });
           loaded += 1;
         }
       }
@@ -1984,7 +2038,8 @@
             mutateCreatorScene(scene=>{
               const source=scene.find(row=>row.id===meta.objectId);
               if(!source||source.locked)return;
-              const members = source.group_id
+              const independentlyManipulable = source.feature?.manipulable_component === true || source.feature?.type === "intelligent_image_component";
+              const members = source.group_id && !independentlyManipulable
                 ? scene.filter(row=>row.group_id===source.group_id).map(row=>row.id)
                 : Array.from(selected);
               const targets=new Set(members.length?members:[meta.objectId]);

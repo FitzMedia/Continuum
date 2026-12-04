@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "3.9.5-contour-safe-bidirectional-blueprints";
+  const VERSION = "3.9.6-component-local-four-view-fusion";
   const VIEW_KEYS = ["front", "back", "side", "top"];
   const OWNER_EVIDENCE_COMPONENTS = [
     ["whole-object","Whole object envelope"],["helmet","Helmet"],["chest","Chest armor"],["abdomen","Abdomen armor"],["pelvis","Pelvis armor"],
@@ -54,9 +54,18 @@
     if (viewportWidth <= 760) return { left:4, top:52, width:Math.max(312,viewportWidth-8), height:Math.max(264,viewportHeight-56) };
     const width = clamp(value.width || Math.min(1320, viewportWidth - 112), 620, viewportWidth - 16);
     const height = clamp(value.height || Math.min(780, viewportHeight - 96), 360, viewportHeight - 72);
-    const left = clamp(value.left == null ? Math.max(76,(viewportWidth-width)/2) : value.left, -width + 180, viewportWidth - 180);
-    const top = clamp(value.top == null ? Math.max(76,(viewportHeight-height)/2) : value.top, 54, viewportHeight - 64);
+    const left = clamp(value.left == null ? Math.max(8,(viewportWidth-width)/2) : value.left, 8, Math.max(8,viewportWidth-width-8));
+    const top = clamp(value.top == null ? Math.max(54,(viewportHeight-height)/2) : value.top, 54, Math.max(54,viewportHeight-height-8));
     return { left, top, width, height };
+  }
+
+  function projectSourceViewRole(value) {
+    const role=String(value||"").toLowerCase();
+    if(["front","front_reference"].includes(role))return "front";
+    if(["back","rear","back_reference","rear_reference"].includes(role))return "back";
+    if(["side","left","right","side_reference"].includes(role))return "side";
+    if(["top","top_reference"].includes(role))return "top";
+    return null;
   }
 
   function sourceCorrectionSignature(source) {
@@ -1816,6 +1825,7 @@
       this.intelligentAnalyses = { front: null, back: null, side: null, top: null };
       this.rawIntelligentAnalyses = { front: null, back: null, side: null, top: null };
       this.intelligentAssembly = null;
+      this.reviewComponentId = null;
       this.intelligentBusy = false;
       this.analysisReady = false;
       this.structuralAudit = null;
@@ -1835,6 +1845,8 @@
       this.connectionPointGesture = null;
       this.selectedConnectionId = null;
       this.projectId = String(options.projectId || global.CONTINUUM_BOOT?.projectId || "continuum-main");
+      this.projectSourceMaterials = {};
+      this.sourceRestorePromise = null;
       this.guidanceStorageKey = `sentra.continuum.image-forge-guidance.v1:${this.projectId}`;
       this.guidedCorrections = this.readGuidedCorrections();
       this.permanentLearning = { model_version:0, exact:{}, priors:{}, permanent_storage:false };
@@ -1854,6 +1866,33 @@
 
     isActive() { return this.active; }
     isShowingMesh() { return this.active && this.generated && this.viewport?.getSceneMode?.() === "image-interpretation"; }
+
+    setProjectSources(materials = {}) {
+      this.projectSourceMaterials = JSON.parse(JSON.stringify(materials || {}));
+    }
+
+    async restoreProjectSources() {
+      const latestByView=new Map();
+      for(const source of Object.values(this.projectSourceMaterials||{})){
+        const view=projectSourceViewRole(source?.view_role);
+        if(!view||!source?.artifact_hash||!/^image\//i.test(source?.mime||""))continue;
+        const current=latestByView.get(view);
+        if(!current||String(source.preserved_at||source.attached_at||"").localeCompare(String(current.preserved_at||current.attached_at||""))>0)latestByView.set(view,source);
+      }
+      let restored=0;
+      for(const [view,source] of latestByView){
+        if(this.sources[view]?.artifactHash===source.artifact_hash)continue;
+        const response=await fetch(source.artifact_url||`/api/sentra/continuum/artifacts/${encodeURIComponent(source.artifact_hash)}`);
+        if(!response.ok)throw new Error(`Could not restore ${source.name||view} from the local project artifact store.`);
+        const blob=await response.blob();
+        if(Number(source.size_bytes||0)>0&&blob.size!==Number(source.size_bytes))throw new Error(`Stored source size check failed for ${source.name||view}.`);
+        const file=new File([blob],String(source.name||`${view}-reference`),{type:String(source.mime||blob.type||"image/png")});
+        await this.loadSource(view,file,{quiet:true,rethrow:true,sourceId:source.id,artifactHash:source.artifact_hash});
+        restored+=1;
+      }
+      if(restored)this.notify(`Restored ${restored} project reference${restored===1?"":"s"} into Image Forge from verified local artifacts.`);
+      return restored;
+    }
 
     readWindowLayout() {
       try { return normalizeForgeWindowLayout(JSON.parse(global.localStorage?.getItem(FORGE_WINDOW_STORAGE_KEY) || "{}")); }
@@ -1905,8 +1944,8 @@
       const rect=panel.getBoundingClientRect(),startX=event.clientX,startY=event.clientY;
       panel.classList.add("forgeWindowDragging");
       const move=moveEvent=>{
-        const left=clamp(rect.left+moveEvent.clientX-startX,-rect.width+180,Math.max(0,global.innerWidth-180));
-        const top=clamp(rect.top+moveEvent.clientY-startY,54,Math.max(54,global.innerHeight-64));
+        const left=clamp(rect.left+moveEvent.clientX-startX,8,Math.max(8,global.innerWidth-rect.width-8));
+        const top=clamp(rect.top+moveEvent.clientY-startY,54,Math.max(54,global.innerHeight-rect.height-8));
         panel.style.left=`${left}px`;panel.style.top=`${top}px`;panel.style.right="auto";panel.style.bottom="auto";
       };
       const up=()=>{global.removeEventListener?.("pointermove",move);panel.classList.remove("forgeWindowDragging");this.captureWindowLayout();};
@@ -2541,9 +2580,16 @@
       panel?.classList.add("open");
       panel?.setAttribute("aria-hidden", "false");
       this.applyWindowLayout();this.updateWindowButtons();
+      if(!this.sourceRestorePromise){
+        this.sourceRestorePromise=this.restoreProjectSources().catch(error=>this.notify(error.message||String(error),true)).finally(()=>{this.sourceRestorePromise=null;});
+      }
       this.onModeChange({ active: true, generated: this.generated, forge: this });
       this.renderAll();
       this.notify("Image Forge Structural Reconstruction is open. Load Front, Back, Side, and Top; BUILD 3D stays blocked until placement and connection registration reaches 100%.");
+    }
+
+    reviewComponent(componentId) {
+      const id=String(componentId||"");if(!id)return this.open();const component=this.intelligentAssembly?.components?.find(item=>String(item.id)===id);this.reviewComponentId=id;this.display.segments=true;this.display.labels=true;this.display.guides=true;this.focusedView=null;const panel=byId("imageForgePanel"),grid=panel?.querySelector(".imageViewGrid");grid?.classList.remove("focus-view");document.querySelectorAll("[data-image-view-card]").forEach(card=>card.classList.remove("focused"));document.querySelectorAll("[data-image-focus]").forEach(button=>{button.classList.remove("active");button.textContent="FOCUS";});const views=component?.reprojection_validation?.views||{},preferred=Object.values(views).filter(view=>view?.observed).sort((a,b)=>Number(b.mean_relative_error||0)-Number(a.mean_relative_error||0))[0]?.view||"front";this.setActiveView(VIEW_KEYS.includes(preferred)?preferred:"front");this.setInteractionMode("identify");this.open();if(panel&&!panel.classList.contains("forgeWindowMaximized"))this.setWindowMaximized(true);this.renderAll();const status=String(component?.reprojection_validation?.status||"not yet available").replace(/-/g," ");this.notify(`${component?.label||id} is highlighted across every view where that component was independently identified. Reprojection status: ${status}. The owner-label tool is active so you can add or move component evidence, then TEACH + REANALYZE and rebuild.`);
     }
 
     returnToDesign() {
@@ -2983,8 +3029,8 @@
       this.intelligentAssembly = assembly;
       this.currentMesh = assembly.preview_mesh;
       this.currentStats = {
-        method: "Registered Side/Top depth axis -> 56-station Front/Back contour fusion + owner-supplied connections when present",
-        surface: "reference-contour closed outward-facing beveled hard-surface components",
+        method: "Component-local 56×10 four-view visual-hull fusion with reprojection validation",
+        surface: "regularized Front/Back faces intersected by component-local Side/Top depth profiles",
         activeCells: null,
         component_count: assembly.components.length,
         subject_class: assembly.subject_class,
@@ -3034,7 +3080,15 @@
         top_global_envelope_reused_for_hidden_lower_body:Boolean(assembly.summary?.top_global_envelope_reused_for_hidden_lower_body),
         continuity_adjustments:Number(assembly.summary?.continuity_adjustments||0),
         continuity_score:Number(assembly.summary?.continuity_score||0),
-        continuity_gap_improvement:Number(assembly.summary?.continuity_gap_improvement||0)
+        continuity_gap_improvement:Number(assembly.summary?.continuity_gap_improvement||0),
+        component_local_visual_hull:Boolean(assembly.summary?.component_local_visual_hull),
+        whole_object_envelopes_can_inflate_components:Boolean(assembly.summary?.whole_object_envelopes_can_inflate_components),
+        robust_contour_regularization:Boolean(assembly.summary?.robust_contour_regularization),
+        reprojection_validation_active:Boolean(assembly.summary?.reprojection_validation_active),
+        reprojection_passed_components:Number(assembly.summary?.reprojection_passed_components||0),
+        reprojection_review_components:Number(assembly.summary?.reprojection_review_components||0),
+        reprojection_needs_work_components:Number(assembly.summary?.reprojection_needs_work_components||0),
+        reprojection_gross_mismatch_components:Number(assembly.summary?.reprojection_gross_mismatch_components||0)
       };
       const viewportStats = this.viewport.setCustomAssembly(assembly.components, {
         previewMesh: assembly.preview_mesh,
@@ -3053,7 +3107,7 @@
         const envelopeOnly=this.structuralAudit?.view_evidence?.side?.envelope_only||this.structuralAudit?.view_evidence?.top?.envelope_only;
         const omittedDetails=Number(assembly.summary?.detail_rail_rejected_count||0)+Number(assembly.summary?.detail_rail_collapsed_count||0);
         this.setWindowMinimized(true,{announce:false});
-        this.notify(`Built ${assembly.components.length} separately selectable reference-faithful exterior components from height-registered Front/Back contours, controlled bevels, ${Number(assembly.summary?.detail_rail_count||0)} closed panel-detail rails, and locally measured Side/Top depth-axis evidence. No perimeter bridge is allowed to cross the body, and connection diagnostics cannot silently move a component.${envelopeOnly?" Sentra semantic depth labels were not required; two-threshold local envelopes supplied the relative shape.":" Component-local labels refined the same local measurements."}${omittedDetails?` ${omittedDetails} collapsed or unsafe optional detail segment${omittedDetails===1?" was":"s were"} omitted without removing the valid base armor component.`:""} Generic mannequin-envelope fallback was not used. Every displayed component passed geometric fold, enclosed-volume, open-edge, non-manifold, and outward-winding checks before the 3D preview opened. Hidden lower-body parts did not inherit the global Top silhouette. The occupant informed fit reasoning but was not generated as mesh. Occluded transitions remain inferred, not physically certified.`);
+        this.notify(`Built ${assembly.components.length} separately selectable exterior components with component-local Front/Back/Side/Top fusion. Each height station now samples ten lateral Top-depth positions instead of one center point; whole-object envelopes can constrain missing evidence but cannot enlarge an individual part. ${Number(assembly.summary?.reprojection_passed_components||0)} component${Number(assembly.summary?.reprojection_passed_components||0)===1?"":"s"} passed source-space reprojection, ${Number(assembly.summary?.reprojection_review_components||0)} need review, and ${Number(assembly.summary?.reprojection_needs_work_components||0)} need owner correction.${envelopeOnly?" Some occluded parts still use conservative fallback depth because no component-local Side/Top identity was observed.":" Component-local Side/Top measurements were used where independently identified."}${omittedDetails?` ${omittedDetails} collapsed or unsafe optional detail segment${omittedDetails===1?" was":"s were"} omitted without removing the valid base component.`:""} Every displayed component passed fold, enclosed-volume, open-edge, non-manifold, and outward-winding checks. Reprojection is an editable-draft diagnostic; hidden geometry and physical accuracy remain unproven.`);
       }
       return assembly;
     }
@@ -3178,7 +3232,7 @@
       this.renderEvidenceEditor();
     }
 
-    async loadSource(view, file) {
+    async loadSource(view, file, options = {}) {
       try {
         if (!/^image\/(png|jpe?g|webp|gif|bmp)$/i.test(file.type || "")) throw new Error("Choose a PNG, JPG, WebP, GIF, or BMP image.");
         const dataUrl = await readFileAsDataUrl(file);
@@ -3194,6 +3248,8 @@
           originalWidth: image.naturalWidth || image.width,
           originalHeight: image.naturalHeight || image.height,
           originalDataUrl: dataUrl,
+          sourceId:options.sourceId||null,
+          artifactHash:options.artifactHash||null,
           width: prepared.width,
           height: prepared.height,
           pixels,
@@ -3229,9 +3285,12 @@
         this.calibrateReferences(false);
         this.renderAll();
         if (this.sources.front && !this.analysisReady) this.generate({quiet:true});
-        this.notify(`${view[0].toUpperCase() + view.slice(1)} reference loaded locally at ${source.originalWidth}×${source.originalHeight}. Native aspect is preserved; use FREE TRANSFORM, MOVE YELLOW ANCHORS, or ADD + LABEL POINTS for reversible correction.${restoredGuidance?" Matching project-local correction evidence was restored.":""}`);
+        if(!options.quiet)this.notify(`${view[0].toUpperCase() + view.slice(1)} reference loaded locally at ${source.originalWidth}×${source.originalHeight}. Native aspect is preserved; use FREE TRANSFORM, MOVE YELLOW ANCHORS, or ADD + LABEL POINTS for reversible correction.${restoredGuidance?" Matching project-local correction evidence was restored.":""}`);
+        return true;
       } catch (error) {
+        if(options.rethrow)throw error;
         this.notify(error.message, true);
+        return false;
       }
     }
 
@@ -3312,13 +3371,13 @@
       if(this.display.segments && analysis?.components?.length){
         ctx.save(); ctx.lineWidth=Math.max(2,source.width/500); ctx.font=`${Math.max(11,source.width/90)}px Segoe UI,Arial`; let n=0;
         for(const part of analysis.components){
-          const outline=Array.isArray(part.image_outline)&&part.image_outline.length>=3?part.image_outline:null; const b=part.image_bbox;
-          ctx.strokeStyle=n%2?"rgba(199,163,90,.96)":"rgba(117,231,202,.96)"; ctx.fillStyle=n%2?"rgba(199,163,90,.10)":"rgba(117,231,202,.10)";
+          const outline=Array.isArray(part.image_outline)&&part.image_outline.length>=3?part.image_outline:Array.isArray(part.outline)&&part.outline.length>=3?part.outline:null; const b=part.image_bbox||part.bbox,isReview=Boolean(this.reviewComponentId&&canonicalPartId(part)===canonicalPartId({id:this.reviewComponentId}));
+          ctx.lineWidth=isReview?Math.max(5,source.width/260):Math.max(2,source.width/500);ctx.strokeStyle=isReview?"rgba(255,151,84,1)":n%2?"rgba(199,163,90,.96)":"rgba(117,231,202,.96)"; ctx.fillStyle=isReview?"rgba(255,151,84,.20)":n%2?"rgba(199,163,90,.10)":"rgba(117,231,202,.10)";
           ctx.beginPath();
           if(outline){outline.forEach((pt,i)=>{const x=pt[0]*source.width,y=pt[1]*source.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();}
           else if(b){ctx.rect(b.x*source.width,b.y*source.height,b.w*source.width,b.h*source.height);}
           ctx.fill();ctx.stroke();
-          if(this.display.labels && b){const label=String(part.label||part.id||`Part ${n+1}`);drawOverlayLabel(label,b.x*source.width,b.y*source.height-Math.max(18,source.width/58)-2,source.width*.35,"rgba(3,8,12,.86)","#f4f1e9");}
+          if(this.display.labels && b){const label=`${isReview?"REVIEW · ":""}${String(part.label||part.id||`Part ${n+1}`)}`;drawOverlayLabel(label,b.x*source.width,b.y*source.height-Math.max(18,source.width/58)-2,source.width*.42,isReview?"rgba(52,18,2,.94)":"rgba(3,8,12,.86)",isReview?"#ffb27f":"#f4f1e9");}
           n+=1;
         }
         ctx.restore();
@@ -3460,6 +3519,7 @@
       if (byId("imageForgeGenerate")) byId("imageForgeGenerate").disabled = !hasFront;
       if (byId("imageForgeExportStl")) byId("imageForgeExportStl").disabled = !this.currentMesh || !resolveScaleFromReferences(this.sources,this.settings).complete;
       if (byId("imageForgeExportProject")) byId("imageForgeExportProject").disabled = !hasFront;
+      if (byId("imageForgeCommit")) byId("imageForgeCommit").disabled = !this.currentMesh;
       if (byId("imageForgeUndo")) byId("imageForgeUndo").disabled = this.historyIndex <= 0;
       if (byId("imageForgeRedo")) byId("imageForgeRedo").disabled = this.historyIndex < 0 || this.historyIndex >= this.history.length - 1;
       if (byId("imageForgeResetMask")) byId("imageForgeResetMask").disabled = !this.sources[this.activeView];
@@ -3728,10 +3788,10 @@
       const stats = this.currentStats;
       const sourceList = VIEW_KEYS.filter(view => this.sources[view]).map(view => `${view.toUpperCase()}: ${esc(this.sources[view].name)}`).join("<br>") || "No source image loaded.";
       const intelligent = this.reconstructionMode === "intelligent" && this.intelligentAssembly;
-      const stateLabel = intelligent ? `STRUCTURAL ASSEMBLY · ${this.intelligentAssembly.components.length} MANIPULABLE COMPONENTS` : this.analysisReady ? `100% DIGITAL ANCHOR REGISTRATION · ${this.intelligentAnalyses.front?.components?.length||0} COMPONENTS` : this.structuralAudit ? `${this.structuralAudit.registration_percent}% REGISTRATION · BUILD BLOCKED` : "ROUGH VISUAL HULL";
+      const stateLabel = intelligent ? `STRUCTURAL ASSEMBLY · ${this.intelligentAssembly.components.length} MANIPULABLE COMPONENTS · ${Number(stats?.reprojection_passed_components||0)} REPROJECT PASSED · ${Number(stats?.reprojection_review_components||0)+Number(stats?.reprojection_needs_work_components||0)} REVIEW` : this.analysisReady ? `100% DIGITAL ANCHOR REGISTRATION · ${this.intelligentAnalyses.front?.components?.length||0} COMPONENTS` : this.structuralAudit ? `${this.structuralAudit.registration_percent}% REGISTRATION · BUILD BLOCKED` : "ROUGH VISUAL HULL";
       const scale=resolveScaleFromReferences(this.sources,this.settings),relative=relativeShapeFromReferences(this.sources); const relativeValue=axis=>axis==="height"?1:axis==="width"?relative.width_to_height:relative.depth_to_height,dim=(axis)=>scale[axis]?`${Number(scale[axis]).toFixed(2)} mm${scale.axes?.[axis]==="measured"?" measured":" derived"}`:relativeValue(axis)?`${Number(relativeValue(axis)).toFixed(3)} × HEIGHT · RELATIVE`:"UNRESOLVED",scaleLabel=scale.state==="unresolved"&&relative.interpreted?"UNRESOLVED mm · RELATIVE SHAPE ACTIVE":String(scale.state||"unresolved").toUpperCase();
       return `<div class="imageInspectorCard"><strong>${esc(this.settings.name || "Image-Derived Concept")}</strong><span>${esc(stateLabel)}</span><p>${sourceList}</p></div>
-        <div class="imageInspectorGrid"><div><span>Method</span><strong>${esc(stats?.method || this.settings.mode)}</strong></div><div><span>Views</span><strong>${count}</strong></div><div><span>Width</span><strong>${esc(dim("width"))}</strong></div><div><span>Height</span><strong>${esc(dim("height"))}</strong></div><div><span>Depth</span><strong>${esc(dim("depth"))}</strong></div><div><span>Scale</span><strong>${esc(scaleLabel)}</strong></div></div>
+        <div class="imageInspectorGrid"><div><span>Method</span><strong>${esc(stats?.method || this.settings.mode)}</strong></div><div><span>Views</span><strong>${count}</strong></div><div><span>Width</span><strong>${esc(dim("width"))}</strong></div><div><span>Height</span><strong>${esc(dim("height"))}</strong></div><div><span>Depth</span><strong>${esc(dim("depth"))}</strong></div><div><span>Scale</span><strong>${esc(scaleLabel)}</strong></div><div><span>Reprojection</span><strong>${intelligent?`${Number(stats?.reprojection_passed_components||0)} PASS · ${Number(stats?.reprojection_review_components||0)} REVIEW · ${Number(stats?.reprojection_needs_work_components||0)} NEEDS WORK`:"NOT RUN"}</strong></div><div><span>Depth authority</span><strong>${stats?.component_local_visual_hull?"COMPONENT-LOCAL SIDE/TOP INTERSECTION":"NOT BUILT"}</strong></div></div>
         <div class="lockedCard"><strong>Truth boundary.</strong><br>Pixels can suggest form, but they cannot prove hidden geometry, scale, wall thickness, material, tolerances, or strength. Add measured dimensions and more viewpoints before treating this as a manufacturing candidate.</div>`;
     }
   }

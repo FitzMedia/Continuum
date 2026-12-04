@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "3.9.5-contour-safe-bidirectional-blueprints";
+  const VERSION = "3.9.6-component-local-four-view-fusion";
   const VIEW_KEYS = Object.freeze(["front", "back", "side", "top"]);
   const VIEW_AXES = Object.freeze({
     front: Object.freeze({ horizontal: "x", vertical: "y", surface: "anterior" }),

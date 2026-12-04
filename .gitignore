@@ -27,3 +27,8 @@ logs/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Runtime artifacts
+*.pid
+*.log
+*.log.err

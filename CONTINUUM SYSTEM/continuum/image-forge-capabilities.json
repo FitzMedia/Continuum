@@ -1,7 +1,7 @@
 {
-  "version": "3.9.5",
+  "version": "3.9.6",
   "studio": "2D-3D Image Forge",
-  "principle": "Two agreeing Sentra detections establish observed identity. The owner may explicitly label component extents and place exact Front/Back exterior connection points; owner evidence remains visibly user-confirmed, persists locally, and is never mislabeled as independent model detection. Wearable Armor · Human-Fit Aware is the default interpretation: anatomy informs occupant fit, joint clearance, articulation, symmetry, and connection order, while visible armor evidence and owner corrections alone govern exterior geometry. The inferred occupant is never generated as mesh. Side and Top constrain width/depth shape. Front and Back are fused only through height-registered cross-sections; independent perimeter order is never bridged. Four-view Blueprint packages can return through Image Forge without embedding the original mesh. The complete 100% digital audit still gates raster-reference construction.",
+  "principle": "Two agreeing Sentra detections establish observed identity. The owner may explicitly label component extents and place exact Front/Back exterior connection points; owner evidence remains visibly user-confirmed, persists locally, and is never mislabeled as independent model detection. Wearable Armor · Human-Fit Aware is the default interpretation: anatomy informs occupant fit, joint clearance, articulation, symmetry, and connection order, while visible armor evidence and owner corrections alone govern exterior geometry. The inferred occupant is never generated as mesh. Front/Back width, Side height/depth, and Top lateral/depth evidence meet in a component-local 56 × 10 visual hull; whole-object envelopes can constrain missing evidence but cannot inflate an independently identified component. Per-view reprojection remains visible review evidence. Four-view Blueprint packages can return through Image Forge without embedding the original mesh. The complete 100% digital audit still gates raster-reference construction.",
   "families": [
     {
       "id": "reference-scope",
@@ -335,9 +335,13 @@
       "capabilities": [
         "56 component-local height stations preserve Front and Back width changes",
         "Side depth and center are sampled repeatedly across component height",
-        "independently identified Top components contribute local width/depth shape",
+        "independently identified Top components contribute local depth at 10 lateral positions per station",
         "global Top silhouette is not reused as hidden lower-body depth",
-        "eight-point cross-section rings connect each height station without Front-to-Back perimeter bridges",
+        "twenty-point cross-section rings join 10 anterior and 10 posterior lateral samples at each station",
+        "Side and Top depths form a conservative component-local visual-hull intersection",
+        "whole-object fallback envelopes can constrain missing evidence but cannot inflate local components",
+        "robust contour regularization rejects isolated scanline spikes without flattening consistent armor edges",
+        "per-view component reprojection reports reference mismatch before global dimension calibration",
         "explicit end caps create enclosed component volumes",
         "triangle winding is conformed and forced outward before preview",
         "open-edge, non-manifold, collapsed-face, enclosed-volume, crossed-connector, and fold validation",
@@ -410,7 +414,7 @@
   "cross_view_multisection_surface_reconstruction": true,
   "closed_component_local_cross_view_volume_fusion": true,
   "component_volume_section_count": 56,
-  "reference_fidelity_mask_contour_pipeline": "3.9.5-height-registered-contour-rings",
+  "reference_fidelity_mask_contour_pipeline": "3.9.6-component-local-four-view-visual-hull",
   "accepted_reference_evidence_pipelines": [
     "3.9.0-reference-faithful-mask-envelope",
     "3.9.5-blueprint-four-view-vector-envelope"
@@ -506,7 +510,18 @@
   ,"folded_cap_triangulation_allowed": false
   ,"registered_front_back_contour_points_per_component": 56
   ,"height_registered_surface_stations": 56
-  ,"surface_ring_samples": 8
+  ,"surface_ring_samples": 20
+  ,"lateral_samples_per_station": 10
+  ,"component_local_four_view_visual_hull": true
+  ,"component_local_side_top_intersection": true
+  ,"centerline_only_top_sampling": false
+  ,"whole_object_envelopes_can_inflate_components": false
+  ,"robust_contour_regularization": true
+  ,"component_reprojection_validation": true
+  ,"reprojection_is_advisory_for_editable_drafts": false
+  ,"reprojection_build_gate_enforced": true
+  ,"selected_component_review_round_trip": true
+  ,"structured_component_inspector": true
   ,"registered_contour_surface_fusion": true
   ,"front_back_perimeter_bridges_allowed": false
   ,"geometric_fold_gate_required": true
