@@ -284,79 +284,8 @@
   }
 
   function repairTJunctions(triangles) {
-    const tolerance = 0.00002;
-    const points = [];
-    const seen = new Map();
-    triangles.forEach(function (triangle) {
-      triangle.forEach(function (point) {
-        const key = point.map(function (value) { return Number(value).toFixed(6); }).join(",");
-        if (!seen.has(key)) {
-          seen.set(key, points.length);
-          points.push(point);
-        }
-      });
-    });
-    function pointsBetween(a, b) {
-      const ab = vectorSubtract(b, a);
-      const denominator = dot(ab, ab);
-      const length = Math.sqrt(denominator);
-      if (length < tolerance) return [];
-      const minimum = a.map(function (value, axis) { return Math.min(value, b[axis]) - tolerance; });
-      const maximum = a.map(function (value, axis) { return Math.max(value, b[axis]) + tolerance; });
-      const matches = [];
-      points.forEach(function (point) {
-        if (point[0] < minimum[0] || point[0] > maximum[0] || point[1] < minimum[1] || point[1] > maximum[1] || point[2] < minimum[2] || point[2] > maximum[2]) return;
-        const ap = vectorSubtract(point, a);
-        const position = dot(ap, ab) / denominator;
-        if (position <= tolerance || position >= 1 - tolerance) return;
-        if (magnitude(cross(ab, ap)) / length <= tolerance) matches.push({ point: point, position: position });
-      });
-      matches.sort(function (left, right) { return left.position - right.position; });
-      return matches.map(function (match) { return match.point; });
-    }
-
-    const repaired = [];
-    let splitSourceTriangles = 0;
-    let insertedEdgeVertices = 0;
-    triangles.forEach(function (triangle) {
-      const boundary = [];
-      for (let edge = 0; edge < 3; edge += 1) {
-        const start = triangle[edge];
-        const end = triangle[(edge + 1) % 3];
-        boundary.push(start);
-        const middle = pointsBetween(start, end);
-        insertedEdgeVertices += middle.length;
-        boundary.push.apply(boundary, middle);
-      }
-      if (boundary.length === 3) {
-        repaired.push(triangle);
-        return;
-      }
-      splitSourceTriangles += 1;
-      const center = [0, 1, 2].map(function (axis) {
-        return (triangle[0][axis] + triangle[1][axis] + triangle[2][axis]) / 3;
-      });
-      const originalNormal = cross(vectorSubtract(triangle[1], triangle[0]), vectorSubtract(triangle[2], triangle[0]));
-      for (let index = 0; index < boundary.length; index += 1) {
-        const first = boundary[index];
-        const second = boundary[(index + 1) % boundary.length];
-        let next = [center, first, second];
-        const normal = cross(vectorSubtract(first, center), vectorSubtract(second, center));
-        if (dot(normal, originalNormal) < 0) next = [center, second, first];
-        if (magnitude(normal) > 0.00000001) repaired.push(next);
-      }
-    });
-    return {
-      triangles: repaired,
-      summary: {
-        method: "continuum.deterministic-t-junction-repair.v1",
-        tolerance_mm: tolerance,
-        raw_triangle_count: triangles.length,
-        repaired_triangle_count: repaired.length,
-        split_source_triangle_count: splitSourceTriangles,
-        inserted_edge_vertex_uses: insertedEdgeVertices
-      }
-    };
+    // Single shared implementation lives in the CSG engine (CONTINUUM_WATERTIGHT_EXPORT_R1).
+    return CSG.repairTJunctions(triangles);
   }
 
   function vectorSubtract(a, b) {

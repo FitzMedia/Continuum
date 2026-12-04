@@ -914,45 +914,119 @@
     return geometry;
   }
 
+  // CONTINUUM_WATERTIGHT_EXPORT_R1
+  // BSP CSG leaves T-junctions where a cut or join splits one face's edge but not its
+  // neighbour's. Slicers and print services can reject such meshes as non-manifold.
+  // Every STL/OBJ export now resolves T-junctions first; volume and shape are unchanged.
+  function v3sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+  function v3cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+  function v3dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+  function v3len(a){return Math.sqrt(v3dot(a,a));}
+  function round6(value){return Math.round(Number(value)*1e6)/1e6;}
+
+  function worldTrianglesFromGeometry(geometry) {
+    const mesh=geometry.mesh||geometry;const position=geometry.position||[0,0,0];const dimensions=geometry.dimensions||[1,1,1];const out=[];
+    for(let index=0;index+2<mesh.indices.length;index+=3){
+      const triangle=[];
+      for(let offset=0;offset<3;offset+=1){const vertex=Number(mesh.indices[index+offset]);triangle.push([0,1,2].map(axis=>round6(Number(mesh.positions[vertex*3+axis]||0)*Number(dimensions[axis]||1)+Number(position[axis]||0))));}
+      if(v3len(v3cross(v3sub(triangle[1],triangle[0]),v3sub(triangle[2],triangle[0])))>0.000001)out.push(triangle);
+    }
+    return out;
+  }
+
+  // Deterministic T-junction repair (continuum.deterministic-t-junction-repair.v1), shared with
+  // the Adaptive Mount engine. A uniform grid limits each edge to nearby points; the accepted
+  // points and their order are identical to checking every point.
+  function repairTJunctions(triangles) {
+    const tolerance=0.00002;const points=[];const seen=new Map();
+    for(const triangle of triangles)for(const point of triangle){const key=point.map(value=>Number(value).toFixed(6)).join(",");if(!seen.has(key)){seen.set(key,points.length);points.push(point);}}
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+    for(const point of points)for(let axis=0;axis<3;axis+=1){lo[axis]=Math.min(lo[axis],point[axis]);hi[axis]=Math.max(hi[axis],point[axis]);}
+    const span=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2],1e-9);
+    const cell=Math.max(span/Math.max(1,Math.cbrt(points.length)),tolerance*4);
+    const cellOf=value=>value.map((v,axis)=>Math.floor((v-lo[axis])/cell));
+    const grid=new Map();
+    points.forEach((point,index)=>{const c=cellOf(point);const key=c.join(",");if(!grid.has(key))grid.set(key,[]);grid.get(key).push(index);});
+    function pointsBetween(a,b){
+      const ab=v3sub(b,a);const denominator=v3dot(ab,ab);const length=Math.sqrt(denominator);
+      if(length<tolerance)return [];
+      const minimum=a.map((value,axis)=>Math.min(value,b[axis])-tolerance);const maximum=a.map((value,axis)=>Math.max(value,b[axis])+tolerance);
+      const c0=cellOf(minimum),c1=cellOf(maximum);const candidates=[];
+      for(let x=c0[0];x<=c1[0];x+=1)for(let y=c0[1];y<=c1[1];y+=1)for(let z=c0[2];z<=c1[2];z+=1){const bucket=grid.get(x+","+y+","+z);if(bucket)for(const i of bucket)candidates.push(i);}
+      candidates.sort((l,r)=>l-r);
+      const matches=[];
+      for(const i of candidates){
+        const point=points[i];
+        if(point[0]<minimum[0]||point[0]>maximum[0]||point[1]<minimum[1]||point[1]>maximum[1]||point[2]<minimum[2]||point[2]>maximum[2])continue;
+        const ap=v3sub(point,a);const where=v3dot(ap,ab)/denominator;
+        if(where<=tolerance||where>=1-tolerance)continue;
+        if(v3len(v3cross(ab,ap))/length<=tolerance)matches.push({point,position:where});
+      }
+      matches.sort((l,r)=>l.position-r.position);
+      return matches.map(match=>match.point);
+    }
+    const repaired=[];let splitSourceTriangles=0;let insertedEdgeVertices=0;
+    for(const triangle of triangles){
+      const boundary=[];
+      for(let edge=0;edge<3;edge+=1){const startPoint=triangle[edge];const endPoint=triangle[(edge+1)%3];boundary.push(startPoint);const middle=pointsBetween(startPoint,endPoint);insertedEdgeVertices+=middle.length;boundary.push(...middle);}
+      if(boundary.length===3){repaired.push(triangle);continue;}
+      splitSourceTriangles+=1;
+      const center=[0,1,2].map(axis=>(triangle[0][axis]+triangle[1][axis]+triangle[2][axis])/3);
+      const originalNormal=v3cross(v3sub(triangle[1],triangle[0]),v3sub(triangle[2],triangle[0]));
+      for(let index=0;index<boundary.length;index+=1){
+        const first=boundary[index];const second=boundary[(index+1)%boundary.length];let next=[center,first,second];
+        const normal=v3cross(v3sub(first,center),v3sub(second,center));
+        if(v3dot(normal,originalNormal)<0)next=[center,second,first];
+        if(v3len(normal)>0.00000001)repaired.push(next);
+      }
+    }
+    return {triangles:repaired,summary:{method:"continuum.deterministic-t-junction-repair.v1",tolerance_mm:tolerance,raw_triangle_count:triangles.length,repaired_triangle_count:repaired.length,split_source_triangle_count:splitSourceTriangles,inserted_edge_vertex_uses:insertedEdgeVertices}};
+  }
+
+  // Edge audit after repair: every edge must be shared by exactly two triangles.
+  function meshIntegrity(triangles) {
+    const key=point=>point.map(value=>Number(value).toFixed(6)).join(",");const edges=new Map();
+    for(const triangle of triangles)for(let i=0;i<3;i+=1){const a=triangle[i],b=triangle[(i+1)%3];const ka=key(a),kb=key(b);const k=ka<kb?ka+"|"+kb:kb+"|"+ka;const record=edges.get(k)||{count:0,length:Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])};record.count+=1;edges.set(k,record);}
+    let open=0,nonManifold=0,largestGap=0;
+    for(const record of edges.values()){if(record.count===1){open+=1;largestGap=Math.max(largestGap,record.length);}else if(record.count>2)nonManifold+=1;}
+    return {watertight:open===0&&nonManifold===0,open_edges:open,non_manifold_edges:nonManifold,largest_open_edge_mm:Math.round(largestGap*1e6)/1e6};
+  }
+
+  function watertightTriangles(geometry) {
+    const result=repairTJunctions(worldTrianglesFromGeometry(geometry));
+    result.integrity=meshIntegrity(result.triangles);
+    return result;
+  }
+
+  function exportIntegrity(geometry) { return watertightTriangles(geometry).integrity; }
+
+  function faceNormal(triangle){const n=v3cross(v3sub(triangle[1],triangle[0]),v3sub(triangle[2],triangle[0]));const l=v3len(n)||1;return [n[0]/l,n[1]/l,n[2]/l];}
+
   function binaryStlFromGeometry(geometry, name = "SENTRA Continuum Model") {
-    const mesh=geometry.mesh||geometry;
-    const triangles=Math.floor(mesh.indices.length/3);
-    const buffer=new ArrayBuffer(84+triangles*50);const view=new DataView(buffer);const header=new Uint8Array(buffer,0,80);
+    const triangles=watertightTriangles(geometry).triangles;
+    const buffer=new ArrayBuffer(84+triangles.length*50);const view=new DataView(buffer);const header=new Uint8Array(buffer,0,80);
     const text=(String(name)+" · feature-based draft").slice(0,80);for(let i=0;i<text.length;i+=1)header[i]=text.charCodeAt(i)&255;
-    view.setUint32(80,triangles,true);let offset=84;
-    for(let t=0;t<triangles;t+=1){
-      const ids=[mesh.indices[t*3],mesh.indices[t*3+1],mesh.indices[t*3+2]];
-      const normal=[0,0,0];for(const id of ids){normal[0]+=mesh.normals[id*3]||0;normal[1]+=mesh.normals[id*3+1]||0;normal[2]+=mesh.normals[id*3+2]||0;}
-      const length=Math.hypot(...normal)||1;for(let a=0;a<3;a+=1){view.setFloat32(offset,normal[a]/length,true);offset+=4;}
-      for(const id of ids){for(let a=0;a<3;a+=1){const world=(mesh.positions[id*3+a]||0)*(geometry.dimensions?.[a]||1)+(geometry.position?.[a]||0);view.setFloat32(offset,world,true);offset+=4;}}
+    view.setUint32(80,triangles.length,true);let offset=84;
+    for(const triangle of triangles){
+      for(const value of faceNormal(triangle)){view.setFloat32(offset,value,true);offset+=4;}
+      for(const point of triangle)for(let a=0;a<3;a+=1){view.setFloat32(offset,point[a],true);offset+=4;}
       view.setUint16(offset,0,true);offset+=2;
     }
     return buffer;
   }
 
   function objFromGeometry(geometry, name = "Continuum Model") {
-    const mesh = geometry.mesh || geometry;
-    const position = geometry.position || [0,0,0];
-    const dimensions = geometry.dimensions || [1,1,1];
-    const lines = ["# Continuum editable model export", "o " + String(name || "Continuum_Model").replace(/\s+/g,"_")];
-    for (let index=0;index<mesh.positions.length;index+=3) {
-      lines.push("v " + [0,1,2].map(axis => (
-        Number(mesh.positions[index+axis] || 0) * Number(dimensions[axis] || 1) + Number(position[axis] || 0)
-      ).toFixed(6)).join(" "));
-    }
-    for (let index=0;index<mesh.normals.length;index+=3) {
-      const normal = [Number(mesh.normals[index]||0),Number(mesh.normals[index+1]||0),Number(mesh.normals[index+2]||0)];
-      const magnitude = Math.hypot(...normal) || 1;
-      lines.push("vn " + normal.map(value => (value/magnitude).toFixed(6)).join(" "));
-    }
-    for (let index=0;index<mesh.indices.length;index+=3) {
-      const face = [0,1,2].map(offset => Number(mesh.indices[index+offset])+1);
-      lines.push("f " + face.map(value => value + "//" + value).join(" "));
-    }
+    const triangles=watertightTriangles(geometry).triangles;
+    const lines=["# Continuum editable model export (watertight)","o "+String(name||"Continuum_Model").replace(/\s+/g,"_")];
+    const index=new Map();const faces=[];
+    const vertexId=point=>{const key=point.map(value=>Number(value).toFixed(6)).join(" ");if(!index.has(key)){index.set(key,index.size+1);lines.push("v "+key);}return index.get(key);};
+    triangles.forEach(triangle=>faces.push([triangle.map(vertexId),faceNormal(triangle)]));
+    faces.forEach(([,normal])=>lines.push("vn "+normal.map(value=>value.toFixed(6)).join(" ")));
+    faces.forEach(([ids],face)=>lines.push("f "+ids.map(id=>id+"//"+(face+1)).join(" ")));
     return lines.join("\n") + "\n";
   }
 
-  const API={Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
+  const API={repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
   global.ContinuumCSG=API;
   if(typeof module!=="undefined"&&module.exports)module.exports=API;
 })(typeof window!=="undefined"?window:globalThis);

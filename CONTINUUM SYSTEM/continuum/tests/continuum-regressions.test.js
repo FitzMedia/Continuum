@@ -97,3 +97,32 @@ test("Image Forge window normalization keeps the whole panel reachable", () => {
   assert.ok(layout.left + layout.width <= 1272);
   assert.ok(layout.top + layout.height <= 712);
 });
+
+test("STL and OBJ exports of cut and joined solids are watertight", () => {
+  const csg = require("../csg-engine");
+  const scenes = {
+    plate: [{ primitive: "box", dimensions: [40, 10, 20] }, { primitive: "cylinder", operation: "subtract", position: [10, 0, 0], dimensions: [6, 14, 6] }],
+    bracket: [
+      { primitive: "box", position: [0, 2.5, 0], dimensions: [50, 5, 30] },
+      { primitive: "box", position: [-22.5, 20, 0], dimensions: [5, 30, 30] },
+      { primitive: "cylinder", operation: "subtract", position: [10, 2.5, 0], dimensions: [5, 8, 5] }
+    ]
+  };
+  for (const [name, scene] of Object.entries(scenes)) {
+    const geometry = csg.sceneGeometry(scene);
+    const stl = Buffer.from(csg.binaryStlFromGeometry(geometry, name));
+    const count = stl.readUInt32LE(80);
+    assert.equal(stl.length, 84 + count * 50, `${name}: STL size matches its triangle count`);
+    const triangles = [];
+    for (let t = 0; t < count; t += 1) {
+      const o = 84 + t * 50 + 12; const tri = [];
+      for (let k = 0; k < 3; k += 1) tri.push([stl.readFloatLE(o + k * 12), stl.readFloatLE(o + k * 12 + 4), stl.readFloatLE(o + k * 12 + 8)]);
+      triangles.push(tri);
+    }
+    const integrity = csg.meshIntegrity(triangles.map(t => t.map(p => p.map(v => Math.round(v * 1e4) / 1e4))));
+    assert.equal(integrity.open_edges, 0, `${name}: no open edges in the STL`);
+    assert.equal(integrity.non_manifold_edges, 0, `${name}: no non-manifold edges in the STL`);
+    assert.equal(csg.exportIntegrity(geometry).watertight, true, `${name}: export integrity reports watertight`);
+    assert.match(csg.objFromGeometry(geometry, name), /watertight/);
+  }
+});
