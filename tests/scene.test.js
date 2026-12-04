@@ -153,6 +153,20 @@ test("Sentra sets render depth of field on cameras and soft-shadow size on light
   }
 });
 
+test("Sentra gives materials procedural textures from the shader-graph presets", () => {
+  const Nodes = require("../CONTINUUM SYSTEM/continuum/render-nodes.js");
+  const { scene } = applyPlan([], { units: "mm", ops: [
+    { op: "add", id: "top", primitive: "plate", size: [60, 4, 40] },
+    { op: "material", target: "top", roughness: 0.3, texture: "wood" }
+  ] });
+  const top = scene.find(o => o.id === "top");
+  assert.deepEqual(Nodes.validateGraph(top.material.graph), []);
+  assert.ok(Object.values(top.material.graph.nodes).some(n => n.type === "wave" && n.params.kind === "rings"), "wood uses rings");
+  const cleared = applyPlan(scene, { units: "mm", ops: [{ op: "material", target: "top", texture: "none" }] }).scene;
+  assert.equal(cleared.find(o => o.id === "top").material.graph, undefined);
+  assert.throws(() => applyPlan(scene, { units: "mm", ops: [{ op: "material", target: "top", texture: "plaid" }] }), /texture must be one of/);
+});
+
 test("Sentra's operator places cameras and lights, validated", () => {
   const { scene } = applyPlan([], { units: "mm", ops: [
     { op: "add", id: "base", primitive: "plate", size: [60, 4, 40], at: [0, 2, 0] },

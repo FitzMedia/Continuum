@@ -27,6 +27,8 @@ const MAX_OBJECTS = 80;
 const MAX_PATTERN = 24;
 const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETRY_TIMEOUT_MS || 90000);
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
+const RenderNodes = require("./render-nodes.js");
+const TEXTURE_PRESETS = Object.freeze(["checker", "marble", "wood", "rustyMetal", "bumpyPaint"]);
 const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind"]);
 const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
 const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
@@ -336,6 +338,15 @@ function applyPlan(baseScene, plan) {
           target.material = Object.assign({ model: "continuum-standard", metalness: 0, roughness: 0.45, emission: 0 }, target.material || {});
           if (op.metalness != null) target.material.metalness = clamp01(op.metalness, "metalness");
           if (op.roughness != null) target.material.roughness = clamp01(op.roughness, "roughness");
+          // Procedural surface from the shader-graph presets ("none" removes it).
+          if (op.texture != null) {
+            const name = String(op.texture);
+            if (name === "none") delete target.material.graph;
+            else {
+              if (!TEXTURE_PRESETS.includes(name)) throw operatorError(`texture must be one of ${TEXTURE_PRESETS.join(", ")}, or none.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+              target.material.graph = RenderNodes.PRESETS[name]();
+            }
+          }
           break;
         }
         case "group": {
@@ -610,7 +621,7 @@ const OP_REFERENCE = Object.freeze({
   extrude_freeform: { op: "extrude", id: "gusset", profile: { kind: "sketch", points: [[0, 0], [30, 0], [0, 30]] }, plane: "xy", at: [0, 4, -2], depth: 4 },
   boolean: { op: "boolean", mode: "intersect", targets: ["base", "dome"], id: "trimmed" },
   deform: { op: "deform", target: "base", kind: "shell", thickness: 2 },
-  material: { op: "material", target: "base", color: "#3a7bd5", metalness: 0.1, roughness: 0.6 },
+  material: { op: "material", target: "base", color: "#3a7bd5", metalness: 0.1, roughness: 0.6, texture: "marble" },
   group: { op: "group", id: "bracket", targets: ["base", "lip"] },
   move: { op: "move", target: "lip", by: [0, 0, 5] },
   resize: { op: "resize", target: "base", size: [140, 4, 80] },

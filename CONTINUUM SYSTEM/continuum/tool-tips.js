@@ -182,6 +182,28 @@
     '[data-rs-pass="depth"]': ["Depth", "Distance from the camera: near is white, far is black."],
     '[data-rs-pass="objectId"]': ["Object ID", "A flat colour per object, for making masks."],
 
+    // Shader graph
+    "#mgUseSelection": ["Edit Selected Objects", "Load the material of the objects selected in the 3D view."],
+    "#mgRemove": ["Remove Graph", "Go back to the object's plain material settings."],
+    "#mgClose": ["Close", "Close the shader graph. Changes are already saved."],
+    "#mgChooseImage": ["Choose Image", "Add a picture to the project and use it as this texture."],
+    "#mgChooseUdim": ["UDIM Tiles", "Pick several images named like wall.1001.png, wall.1002.png: one per UV tile."],
+    '[data-add-node="texcoord"]': ["Texture Coordinates", "Where on the object a point is: object, world or UV."],
+    '[data-add-node="mapping"]': ["Texture Placement", "Scale, turn and move a texture."],
+    '[data-add-node="checker"]': ["Checker", "Alternating squares of two colours."],
+    '[data-add-node="noise"]': ["Noise", "Soft random clouds: dirt, stone, variation."],
+    '[data-add-node="voronoi"]': ["Voronoi", "Cells, like scales, stones or cracked ground."],
+    '[data-add-node="wave"]': ["Waves / Rings", "Bands or rings: wood grain, marble veins."],
+    '[data-add-node="gradient"]': ["Gradient", "A smooth fade along one axis."],
+    '[data-add-node="image"]': ["Image Texture", "A picture mapped by UVs, by box projection or by UDIM tiles."],
+    '[data-add-node="colorRamp"]': ["Colour Ramp", "Turn a 0–1 value into colours."],
+    '[data-add-node="mix"]': ["Mix Colours", "Blend two colours: mix, multiply, overlay and more."],
+    '[data-add-node="math"]': ["Maths", "Add, multiply or compare values."],
+    '[data-add-node="invert"]': ["Invert", "Flip a colour to its opposite."],
+    '[data-add-node="bump"]': ["Bump", "Fake fine surface relief from a height value."],
+    '[data-add-node="rgb"]': ["Colour", "A fixed colour."],
+    '[data-add-node="value"]': ["Value", "A fixed number."],
+
     // Model
     "#toolSelect": ["Select", "Click a part. Shift-click to select several."],
     "#toolAdd": ["Add Shape", "Add a box, cylinder, sphere or other building block."],
@@ -199,7 +221,7 @@
     "#toolFit": ["Frame All", "Fit the whole design in view."]
   };
 
-  const CONTAINERS = ".toolRail, #drawingStudio, #sketchStudio, #blueprintStudio, #scanStudio, #imageForgePanel, #renderStudio";
+  const CONTAINERS = ".toolRail, #drawingStudio, #sketchStudio, #blueprintStudio, #scanStudio, #imageForgePanel, #renderStudio, #materialGraph";
   const PROFILE_FOR = { home: null, model: "main-3d", draw: "drawing", sketch: "sketch", blueprint: "blueprint", scan: "scan", forge: "image-forge" };
   const SELECTORS = Object.keys(TIPS);
 

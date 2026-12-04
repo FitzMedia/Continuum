@@ -427,6 +427,51 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Shader graph: presets save to the material, images upload and box-project, UDIM maps tiles, textured render is denoised", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="model"]');
+    const ballId = await page.evaluate(() => {
+      const A = window.ContinuumCreatorAPI;
+      const o = A.addPrimitive("sphere", {});
+      A.selectIds([o.id]);
+      return o.id;
+    });
+    // Menu: Rendering › Lighting / Shading › Shader Graph opens the editor on the selection.
+    await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Rendering");
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Lighting / Shading")');
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Shader Graph/ }).first().click();
+    await page.waitForSelector("#materialGraph:not([hidden])");
+    await page.selectOption("#mgPreset", "marble");
+    await page.waitForFunction(id => window.ContinuumCreatorAPI.scene().find(o => o.id === id).material?.graph?.nodes?.wave1 || Object.values(window.ContinuumCreatorAPI.scene().find(o => o.id === id).material?.graph?.nodes || {}).some(n => n.type === "wave"), ballId, { timeout: 5000 });
+    const saved = await page.evaluate(id => window.ContinuumCreatorAPI.scene().find(o => o.id === id).material.graph, ballId);
+    assert.ok(Object.values(saved.nodes).some(n => n.type === "wave"), "marble graph saved on the object");
+    await page.waitForFunction(() => /Preview/.test(document.querySelector("#mgPreviewNote").textContent) && document.querySelector("#mgPreview").getContext("2d").getImageData(64, 64, 1, 1).data[3] > 0, null, { timeout: 15000 });
+    // Image texture: a built-in sphere has no UV map, so the image is box-projected from object space.
+    const png = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 8; const g = c.getContext("2d"); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? "#ffffff" : "#1030d0"; g.fillRect(i, j, 1, 1); } return c.toDataURL("image/png").split(",")[1]; });
+    await page.selectOption("#mgPreset", "image");
+    await page.setInputFiles("#mgImageFile", { name: "tiles.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+    await page.waitForFunction(id => /^[0-9a-f]{64}$/.test(window.ContinuumCreatorAPI.scene().find(o => o.id === id).material?.graph?.nodes?.img?.params?.image || ""), ballId, { timeout: 10000 });
+    const img = await page.evaluate(id => window.ContinuumCreatorAPI.scene().find(o => o.id === id).material.graph, ballId);
+    assert.equal(img.nodes.img.params.projection, "box");
+    assert.ok(img.links.some(l => img.nodes[l.from[0]].type === "texcoord" && l.from[1] === "object"), "box projection reads object coordinates");
+    // UDIM: tile numbers come from the file names.
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Texturing")');
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^UDIM Workflows/ }).first().click();
+    await page.setInputFiles("#mgUdimFiles", [1001, 1002].map(t => ({ name: `paint.${t}.png`, mimeType: "image/png", buffer: Buffer.from(png, "base64") })));
+    await page.waitForFunction(id => { const g = window.ContinuumCreatorAPI.scene().find(o => o.id === id).material.graph; return Object.values(g.nodes).some(n => n.params?.udim && n.params.udim[1001] && n.params.udim[1002]); }, ballId, { timeout: 10000 });
+    // Back to the box-projected image, then render: the ball shows two colours and the result is denoised.
+    await page.evaluate(g => window.ContinuumShaderGraph.setGraph(g), img);
+    await page.click("#mgClose");
+    await page.evaluate(() => window.ContinuumRender.update({ width: 64, height: 40, samples: 4, cameraId: "view", denoise: { enabled: true, strength: 1 }, layers: [{ id: "beauty", name: "Beauty", enabled: true, objectIds: null, override: "none" }] }));
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Render")');
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Render Current Frame/ }).first().click();
+    await page.waitForFunction(() => document.querySelector("#renderStudio")?.dataset.renderState === "done", null, { timeout: 60000 });
+    assert.match(await page.textContent("#renderStatus"), /denoised in/);
+    assert.equal(await page.isChecked('[data-rs="denoise.enabled"]'), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");

@@ -383,7 +383,8 @@
     }
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new IndexArray(data.indices), gl.STATIC_DRAW);
     return { position, normal, index, indexType, count: data.indices.length, bounds: data.bounds, source: {
-      positions: data.positions.slice(), normals: data.normals.slice(), indices: data.indices.slice()
+      positions: data.positions.slice(), normals: data.normals.slice(), indices: data.indices.slice(),
+      uvs: Array.isArray(data.uvs) && data.uvs.length === (data.positions.length / 3) * 2 ? data.uvs.slice() : null
     } };
   }
 
@@ -1446,8 +1447,14 @@
           normals[i + 1] = nm[1][0] * nx + nm[1][1] * ny + nm[1][2] * nz;
           normals[i + 2] = nm[2][0] * nx + nm[2][1] * ny + nm[2][2] * nz;
         }
+        // Object-space position in millimetres (the model's scale, without its rotation or
+        // position), so textures stay put on the object when it moves or turns.
+        const sx = Math.hypot(a[0], a[1], a[2]), sy = Math.hypot(b[0], b[1], b[2]), sz = Math.hypot(c[0], c[1], c[2]);
+        const localPositions = new Array(p.length);
+        for (let i = 0; i < p.length; i += 3) { localPositions[i] = p[i] * sx; localPositions[i + 1] = p[i + 1] * sy; localPositions[i + 2] = p[i + 2] * sz; }
+        const uvs = data.uvs || (creator && creator.mesh && Array.isArray(creator.mesh.uvs) && creator.mesh.uvs.length === (p.length / 3) * 2 ? creator.mesh.uvs : null);
         const material = Object.assign({}, o.material || {});
-        objects.push({ id: creator ? creator.id : (o.objectId || o.label), name: o.label || (creator && creator.name) || "", positions, normals, indices: Array.from(data.indices), material: Object.assign(material, { color: (o.color || [0.8, 0.8, 0.8, 1]).slice(0, 4) }) });
+        objects.push({ id: creator ? creator.id : (o.objectId || o.label), name: o.label || (creator && creator.name) || "", positions, normals, indices: Array.from(data.indices), localPositions, uvs: uvs ? Array.from(uvs) : null, material: Object.assign(material, { color: (o.color || [0.8, 0.8, 0.8, 1]).slice(0, 4) }) });
       }
       const lights = (this.creatorScene || []).filter(item => item.primitive === "rig" && item.visible !== false && item.rig?.kind === "light").map(item => ({
         id: item.id, type: item.rig.type || "point", position: item.position.slice(), target: (item.rig.target || [0, 0, 0]).slice(),
