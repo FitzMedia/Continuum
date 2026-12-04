@@ -201,6 +201,20 @@ const GUIDES = Object.freeze([
     sentra_can: "Sentra marks objects with the effect op (kind rigid, passive or collider)."
   },
   {
+    id: "liquids-smoke-fire",
+    title: "Make liquid, smoke or fire",
+    when: "Water filling or pouring, a splash, a dam break, a candle flame, a campfire, a smoking chimney.",
+    menu: ["FX › Fluids › Liquid Simulation", "FX › Fluids › Pour Liquid", "FX › Fluids › Fill Object with Liquid", "FX › Fluids › Smoke", "FX › Fluids › Fire"],
+    steps: [
+      "Switch the menu set to FX. For a block of liquid choose Fluids › Liquid Simulation; to pour from a spout choose Pour Liquid; to turn a shape into liquid select it and choose Fill Object with Liquid.",
+      "In the Effects panel set the size, the particle spacing (smaller = more detail but slower; start at 4–5 mm), thickness (0 water … 1 honey) and surface tension. Give it a Tank (width, height, depth) to keep it in a box, or make objects Colliders so it splashes off them.",
+      "For smoke or fire select the object it should come from (or nothing for a ball at the bottom) and choose Fluids › Smoke or Fluids › Fire. The box it lives in is set by Box size; Detail sets how fine it is. Fire is smoke with fuel: raise Fuel for bigger flames.",
+      "Wind and turbulence fields push smoke, fire and liquid; colliders and rigid bodies block them.",
+      "Press Play. The first run takes a while (liquids are the slowest); later playback is instant. The liquid surface, smoke and flames show in the viewport and in renders."
+    ],
+    sentra_can: "Sentra can add these herself with the effect op: kind \"liquid\" (settings.source box | sphere | object | nozzle, or target to fill an object), kind \"smoke\" or kind \"fire\" (target = what it comes from)."
+  },
+  {
     id: "cloth-hair",
     title: "Cloth, ropes and hair",
     when: "A tablecloth or flag, a cover draped over a product, a hanging cable or rope, fur or hair on a character.",

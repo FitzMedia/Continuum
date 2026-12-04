@@ -385,6 +385,7 @@ function continuumCanvasHtml(options = {}) {
 <script src="/api/sentra/continuum/assets/render-gpu.js"></script>
 <script src="/api/sentra/continuum/assets/render-studio.js"></script>
 <script src="/api/sentra/continuum/assets/camera-sequencer.js"></script>
+<script src="/api/sentra/continuum/assets/fx-fluids.js"></script>
 <script src="/api/sentra/continuum/assets/fx-kernel.js"></script>
 <script src="/api/sentra/continuum/assets/fx-studio.js"></script>
 <script src="/api/sentra/continuum/assets/material-graph.js"></script>

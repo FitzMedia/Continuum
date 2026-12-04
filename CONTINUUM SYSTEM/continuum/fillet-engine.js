@@ -339,7 +339,15 @@
     return { positions: out.positions, indices: out.indices, normals: vertexNormals(out.positions, out.indices), cell: h, grid: [g.nx, g.ny, g.nz], triangles: out.indices.length / 3 };
   }
 
-  const API = { roundMesh, QUALITY, _internal: { signedDistance, opening, contour, makeGrid, pointTri2, cellFeature } };
+  // Surface of any sampled field (negative inside) on a regular grid: used for liquid and
+  // smoke surfaces. values: Float32Array nx*ny*nz (x fastest); lo: grid origin; h: spacing.
+  function meshField(values, nx, ny, nz, lo, h) {
+    const g = { lo, h, nx, ny, nz, n: nx * ny * nz };
+    const out = contour(values, g, fieldGradient(values, g));
+    return { positions: out.positions, indices: out.indices, normals: vertexNormals(out.positions, out.indices) };
+  }
+
+  const API = { roundMesh, meshField, QUALITY, _internal: { signedDistance, opening, contour, makeGrid, pointTri2, cellFeature } };
   if (typeof module === "object" && module.exports) module.exports = API;
   root.ContinuumFillet = API;
 })(typeof window !== "undefined" ? window : globalThis);

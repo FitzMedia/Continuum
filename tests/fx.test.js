@@ -228,7 +228,7 @@ test("Sentra sets up effects: rigid bodies, cloth, fields, particles, ropes and 
   const st = sim.stateAt(30);
   assert.ok(st.bodies.find(b => b.id === "crate").x[1] < 200, "crate fell");
   assert.ok(st.particles[0].pos.length > 0 && st.ropes.length === 1 && st.hairs.length === 1 && st.cloths.length === 1);
-  for (const bad of [{ kind: "smoke" }, { kind: "rigid", target: "nope" }, { kind: "rigid", target: "crate", settings: { bounce: 3 } }, { kind: "cloth", target: "crate", settings: { pin: "middle" } }, { kind: "field", settings: { type: "magnet" } }]) {
+  for (const bad of [{ kind: "lava" }, { kind: "rigid", target: "nope" }, { kind: "rigid", target: "crate", settings: { bounce: 3 } }, { kind: "cloth", target: "crate", settings: { pin: "middle" } }, { kind: "field", settings: { type: "magnet" } }]) {
     assert.throws(() => applyPlan([], { units: "mm", ops: [{ op: "add", id: "crate", primitive: "plate", size: [30, 30, 30] }, Object.assign({ op: "effect" }, bad)] }), /must|No object/);
   }
 });

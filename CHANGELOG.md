@@ -2,6 +2,15 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased — Effects (batch 12, part 2): liquids, smoke and fire
+
+- **Liquids** (FX › Fluids › Liquid Simulation, Pour Liquid, Fill Object with Liquid): a block or ball of liquid, a pour from a nozzle (width, speed, direction, frames), or any object turned into liquid. Position-based fluid solver: the liquid keeps its volume (within a few percent), splashes off the ground, colliders and rigid bodies, stays inside an optional tank, and is pushed by wind and turbulence. Thickness (water to honey) and surface tension (droplets pull round). A smooth, sealed surface is rebuilt every frame and shows in the viewport, renders and playblasts.
+- **Smoke and fire** (FX › Fluids › Smoke, Fire): a grid solver in a box you size, emitting from a selected object or a ball at the bottom. Heat rises, thick smoke sinks, swirls keep their detail (vorticity), smoke fades and heat cools. Fire is smoke with fuel: fuel burns into heat and soot and the flames glow in renders. Colliders and rigid bodies block the flow; wind and turbulence fields push it.
+- **Effects panel:** all liquid, smoke and fire settings, including particle spacing and grid detail.
+- **Sentra:** the `effect` operation takes kind `liquid` (source box, sphere, object or nozzle; or `target` to fill an object), `smoke` and `fire` (`target` = what it comes from). New owner guide: "Make liquid, smoke or fire".
+- **Limits:** smoke and flames are shown and rendered as soft surfaces, not yet as true volumes; aero (air simulation) and procedural FX graphs are still planned. Liquids are the slowest effect: the first play of a few thousand particles runs at a few frames per second, later playback is instant.
+- **Tests:** volume kept in a tank, sealed surface, colliders, pouring, determinism, surface tension, smoke rising and blocked by colliders, flames, Sentra's ops, and a browser test through the FX menus and the renderer.
+
 ## Unreleased — Round and chamfer edges
 
 - **Round Edges… and Chamfer Edges…** (3D › Modeling › Edit Mesh). Pick round or chamfer, a size in millimetres, which edges (outside edges, inside corners, or both) and a quality.

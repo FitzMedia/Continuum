@@ -14,12 +14,15 @@
  *   cloth            object.fx.cloth    { stretch, bend, damping, mass, pin, pinTo, thickness, friction }
  *   rope             object.fx.rope     { points, segments, radius, stiffness, pinStart, pinEnd, startTo, endTo }
  *   hair             object.fx.hair     { surface, count, length, lengthRandom, segments, thickness, stiffness, curl, seed }
+ *   liquid           rig { kind: "liquid", source, size, spacing, viscosity, tension, ... }  (fx-fluids.js)
+ *   smoke / fire     rig { kind: "smoke", size, resolution, source, fuel, ... }             (fx-fluids.js)
  *   solver settings  scene settings .fx { gravity, ground, groundHeight, substeps }
  *
  * The simulation is deterministic: the same scene always gives the same result,
  * so nothing but these settings needs to be saved with a project.
  */
 (function (root) {
+  const Fluids = () => root.ContinuumFluids || (typeof require === "function" ? require("./fx-fluids.js") : null);
   // ---------- vectors ----------
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -131,7 +134,7 @@
   };
   const isKind = (o, kind) => o?.primitive === "rig" && o.rig?.kind === kind;
   function hasFx(scene) {
-    return (scene || []).some(o => isKind(o, "particles") || isKind(o, "field") || o?.fx?.rigid || o?.fx?.collider || o?.fx?.cloth || o?.fx?.rope || o?.fx?.hair);
+    return (scene || []).some(o => isKind(o, "particles") || isKind(o, "field") || isKind(o, "liquid") || isKind(o, "smoke") || o?.fx?.rigid || o?.fx?.collider || o?.fx?.cloth || o?.fx?.rope || o?.fx?.hair);
   }
 
   // ---------- collision shapes ----------
@@ -521,6 +524,10 @@
       // Ropes and hair
       this.ropes = scene.filter(o => o.fx?.rope).map(o => this.makeRope(o, scene));
       this.hairs = scene.filter(o => o.fx?.hair).map(o => this.makeHair(o, scene)).filter(Boolean);
+      // Liquids, smoke and fire
+      const F = Fluids();
+      this.liquids = F ? scene.filter(o => isKind(o, "liquid") && o.visible !== false).map(o => F.makeLiquid(o, scene, FX)) : [];
+      this.smokes = F ? scene.filter(o => isKind(o, "smoke") && o.visible !== false).map(o => F.makeSmoke(o, scene, FX)) : [];
       this.frames.set(this.frame, this.snapshot());
     }
     makeCloth(o) {
@@ -639,6 +646,15 @@
         for (const c of this.cloths) for (let k = 0; k < 4; k++) stepSoft(c.sb, dt / 4, ctx, { damping: num(c.c.damping, 0.4), thickness: Math.max(0.1, num(c.c.thickness, 2)), friction: num(c.c.friction, 0.5), iterations: 4, aero: true, tris: c.tris });
         for (const r of this.ropes) stepSoft(r.sb, dt, ctx, { damping: 0.3, thickness: Math.max(0.1, num(r.r.radius, 2)), friction: 0.5, iterations: 24 });
         for (const h of this.hairs) stepSoft(h.sb, dt, ctx, { damping: 1.5, thickness: Math.max(0.05, num(h.h.thickness, 0.6)), friction: 0.3, iterations: 8, attract: h.stiff * 0.08 });
+      }
+      // Liquids and smoke take their own steps over the whole frame.
+      if (this.liquids.length || this.smokes.length) {
+        const F = Fluids();
+        ctx.colliders = this.colliderShapes(byId);
+        ctx.t = this.time;
+        ctx.fieldAccel = (p, v) => { let a = [0, 0, 0]; for (const f of fields) if (f.type !== "gravity") a = add(a, fieldAccel(f, p, v, ctx.t)); return a; };
+        for (const L of this.liquids) { const o = byId.get(L.id); if (o) L.at = (o.position || L.at).map(Number); F.stepLiquid(L, dtFrame, ctx, nextFrame, FX, o ? matFromEuler(o.rotation) : null); }
+        for (const S of this.smokes) F.stepSmoke(S, dtFrame, ctx, nextFrame, scene, FX);
       }
       this.time += dtFrame;
       this.frame = nextFrame;
@@ -854,7 +870,9 @@
         bodies: this.bodies.filter(b => b.active).map(b => ({ id: b.id, x: b.x.slice(), q: b.q.slice(), offset: b.offset })),
         cloths: this.cloths.map(c => ({ id: c.id, x: Float32Array.from(c.sb.x) })),
         ropes: this.ropes.map(r => ({ id: r.id, x: Float32Array.from(r.sb.x) })),
-        hairs: this.hairs.map(h => ({ id: h.id, x: Float32Array.from(h.sb.x) }))
+        hairs: this.hairs.map(h => ({ id: h.id, x: Float32Array.from(h.sb.x) })),
+        liquids: (this.liquids || []).map(L => Fluids().liquidSnapshot(L)),
+        smokes: (this.smokes || []).map(S => Fluids().smokeSnapshot(S))
       };
     }
   }
@@ -919,8 +937,33 @@
       extra.push(worldObject(Object.assign({}, o, { id: `${o.id}--particles`, name: `${o.name} (particles)`, rig: undefined, material: o.material || { model: "continuum-standard", metalness: 0, roughness: 0.4, emission: 0 }, color: o.color || [0.95, 0.75, 0.35, 1], selectable: false }), particleMesh(p, inst, look), frame));
       if (look.instance && inst) replace.set(look.instance, Object.assign({}, byId.get(look.instance), { visible: false }));
     }
+    const F = (state.liquids?.length || state.smokes?.length) ? Fluids() : null;
+    for (const L of state.liquids || []) {
+      const o = byId.get(L.id); if (!o || o.visible === false || !L.n || !F) continue;
+      const mesh = cachedMesh(L, () => F.liquidMesh(L.x, L.n, L.d));
+      if (!mesh.indices.length) continue;
+      extra.push(worldObject(Object.assign({}, o, { id: `${o.id}--liquid`, name: `${o.name} (liquid)`, rig: undefined, material: o.material || { model: "continuum-standard", metalness: 0, roughness: 0.05, emission: 0 }, color: o.color || [0.35, 0.62, 0.95, 1], selectable: false }), mesh, frame));
+      const fill = o.rig?.source === "object" ? o.rig.object : null;
+      if (fill && byId.get(fill)) replace.set(fill, Object.assign({}, byId.get(fill), { visible: false }));
+    }
+    for (const S of state.smokes || []) {
+      const o = byId.get(S.id); if (!o || o.visible === false || !F) continue;
+      const meshes = cachedMesh(S, () => F.smokeMeshes(S, num(o.rig?.threshold, 0.12)));
+      if (meshes.smoke?.indices.length) extra.push(worldObject(Object.assign({}, o, { id: `${o.id}--smoke`, name: `${o.name} (smoke)`, rig: undefined, material: { model: "continuum-standard", metalness: 0, roughness: 1, emission: 0 }, color: o.rig?.color || (S.fire ? [0.28, 0.27, 0.27, 1] : [0.72, 0.74, 0.78, 1]), selectable: false }), meshes.smoke, frame));
+      if (meshes.flame?.indices.length) extra.push(worldObject(Object.assign({}, o, { id: `${o.id}--flame`, name: `${o.name} (flame)`, rig: undefined, material: { model: "continuum-standard", metalness: 0, roughness: 1, emission: 1.2 }, color: o.rig?.flameColor || [1, 0.38, 0.06, 1], selectable: false }), meshes.flame, frame));
+    }
     const out = scene.map(o => replace.get(o.id) || o);
     return out.concat(extra);
+  }
+  // Surfaces of liquids and smoke are built from a frame's state when shown; keep the last few
+  // (keyed by the state object, so a new simulation never shows an old surface).
+  const MESH_CACHE = new Map();
+  function cachedMesh(key, make) {
+    if (MESH_CACHE.has(key)) return MESH_CACHE.get(key);
+    const value = make();
+    MESH_CACHE.set(key, value);
+    if (MESH_CACHE.size > 24) MESH_CACHE.delete(MESH_CACHE.keys().next().value);
+    return value;
   }
   // One mesh for all particles: small spheres, or copies of the instance shape.
   function particleMesh(p, inst, look) {
@@ -979,7 +1022,7 @@
   }
 
   const FX = {
-    VERSION: "1.0.0", DEFAULTS, SOLVER_DEFAULTS, FIELD_TYPES,
+    VERSION: "1.1.0", DEFAULTS, SOLVER_DEFAULTS, FIELD_TYPES,
     Simulation, hasFx, applyState, bakeRigidKeys, gridMesh, tubeMesh, fieldsOf, fieldAccel, curlNoise, shapeOf, pushOut, samplePoints, merge,
     matFromEuler, eulerFromMat, quatFromMat, matFromQuat, toWorld, defaultMeshOf, pinSet
   };

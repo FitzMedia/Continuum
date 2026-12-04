@@ -72,6 +72,9 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
         }, [selector, type]);
         if (!found) missing.push(`${path} → ${selector}`);
         await page.waitForTimeout(120);
+        // Liquids, smoke and fire have their own test; remove them so later commands (playblast,
+        // render, timeline) do not spend minutes simulating them.
+        if (/data-fx-command="(liquid|pour|fill|smoke|fire)"/.test(selector)) await page.evaluate(() => { for (const o of window.ContinuumCreatorAPI.scene().filter(x => x.rig?.kind === "liquid" || x.rig?.kind === "smoke")) window.ContinuumFX.removeEffect(o.id); });
         await page.keyboard.press("Escape");
         for (const error of errors.slice(before)) errors[errors.indexOf(error)] = `${path}: ${error}`;
       }
@@ -611,6 +614,38 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     // Undo brings the rigid body back.
     await page.evaluate(() => document.querySelector("#undoCreator").click());
     assert.equal(await page.evaluate(i => Boolean(window.ContinuumCreatorAPI.scene().find(x => x.id === i.crate).fx?.rigid), ids), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("FX fluids: liquid, pour and fire from the menus play, show surfaces and render", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="model"]');
+    const menu = async (set, label, item) => {
+      await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", set);
+      await page.click(`.continuumStudioMenuBar.main .csm-menuLabel:text-is("${label}")`);
+      await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: new RegExp("^" + item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
+    };
+    await menu("FX", "Fluids", "Liquid Simulation");
+    // Keep the browser test quick: a small, coarse block.
+    await page.fill('[data-fx-group="liquid"][data-fx-path="size"]', "30, 30, 30");
+    await page.dispatchEvent('[data-fx-group="liquid"][data-fx-path="size"]', "change");
+    await page.fill('[data-fx-group="liquid"][data-fx-path="spacing"]', "5");
+    await page.dispatchEvent('[data-fx-group="liquid"][data-fx-path="spacing"]', "change");
+    await page.evaluate(() => window.ContinuumCreatorAPI.selectIds([]));
+    await menu("FX", "Fluids", "Fire");
+    await page.fill('[data-fx-group="smoke"][data-fx-path="resolution"]', "16");
+    await page.dispatchEvent('[data-fx-group="smoke"][data-fx-path="resolution"]', "change");
+    const kinds = await page.evaluate(() => window.ContinuumCreatorAPI.scene().filter(o => o.rig?.kind === "liquid" || o.rig?.kind === "smoke").map(o => [o.rig.kind, o.rig.fuel || 0, o.rig.spacing || o.rig.resolution]));
+    assert.deepEqual(kinds, [["liquid", 0, 5], ["smoke", 1, 16]]);
+    await page.evaluate(() => window.ContinuumAnimation.setTime(12));
+    await page.waitForFunction(() => { const vs = window.ContinuumCreatorAPI.viewport().creatorScene; return vs.some(o => /--liquid$/.test(o.id)) && vs.some(o => /--flame$/.test(o.id)); }, null, { timeout: 60000 });
+    const shown = await page.evaluate(() => window.ContinuumCreatorAPI.viewport().creatorScene.filter(o => /--/.test(o.id)).map(o => [o.id.split("--")[1], (o.mesh?.indices?.length || 0) > 0]));
+    assert.ok(shown.some(([k, ok]) => k === "liquid" && ok) && shown.some(([k, ok]) => k === "flame" && ok), JSON.stringify(shown));
+    await page.evaluate(() => window.ContinuumRender.update({ width: 32, height: 20, samples: 1, device: "cpu", denoise: { enabled: false, strength: 1 } }));
+    await page.evaluate(() => window.ContinuumRender.renderNow());
+    await page.waitForFunction(() => document.querySelector("#renderStudio")?.dataset.renderState === "done", null, { timeout: 60000 });
+    await page.evaluate(() => window.ContinuumRender.close());
     assert.deepEqual(errors, []);
     await context.close();
   });
