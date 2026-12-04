@@ -2,6 +2,14 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased — Round and chamfer edges
+
+- **Round Edges… and Chamfer Edges…** (3D › Modeling › Edit Mesh). Pick round or chamfer, a size in millimetres, which edges (outside edges, inside corners, or both) and a quality.
+- **Exact on basic shapes:** boxes, plates, cylinders, tubes and cones are rounded or chamfered exactly, at real size (a 3 mm round stays 3 mm however big the part), and stay editable: open the panel again to change the size, or set 0 to remove it. The rounding goes into booleans, STL/OBJ/glTF export, print checks and renders.
+- **Any solid:** boolean results, combined meshes and imported models are rebuilt by rolling a ball of the chosen radius over the part. Outside edges are rounded, inside corners get real fillets (adds material), or both. Accurate to about a tenth of a millimetre at Standard, always sealed (watertight) and printable; faces and edges that are not rounded keep their sharp shape. This bakes the part into a mesh; one Undo restores it.
+- **Sentra:** `add` takes `round: <mm>` or `chamfer: <mm>`, and the new `round` operation rounds any solid (`{ op: "round", target, radius, edges: "outer" | "inner" | "both" }`). New owner guide: "Round or chamfer the edges of a part".
+- **Tests:** volumes against the exact formulas, accuracy of the rebuilt shape against an exactly rounded box and a true fillet circle, sealed results on boolean parts, the scene command, Sentra's ops, and a browser test through the menus with Undo.
+
 ## Unreleased — Sentra knows Continuum
 
 - **Guides for Sentra:** eight new how-to guides (rendering, batch rendering, materials and the shader graph, the camera sequencer, particles and fields, rigid bodies, cloth/ropes/hair, opening Sentra's scenes). Every menu path in them is checked against the live menus by the tests. Sentra answers "how do I…" questions from them.

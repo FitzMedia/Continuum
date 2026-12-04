@@ -909,6 +909,22 @@
                 }
               },
               {
+                "label": "Round Edges…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"round-edges\"]"
+                }
+              },
+              {
+                "label": "Chamfer Edges…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"chamfer-edges\"]"
+                }
+              },
+              {
                 "label": "Bridge",
                 "status": "implemented",
                 "action": {

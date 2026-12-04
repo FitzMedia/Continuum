@@ -29,8 +29,9 @@ const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETR
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
 const RenderNodes = require("./render-nodes.js");
 const FXKernel = require("./fx-kernel.js");
+const Fillet = require("./fillet-engine.js");
 const TEXTURE_PRESETS = Object.freeze(["checker", "marble", "wood", "rustyMetal", "bumpyPaint"]);
-const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind", "shot", "effect"]);
+const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind", "shot", "effect", "round"]);
 const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
 const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
 const DEFORMS = Object.freeze(["shell", "taper", "twist", "bend", "subdivide", "smooth", "inflate"]);
@@ -217,7 +218,8 @@ function sceneObject(input) {
     feature: input.feature || null,
     modifiers: [],
     material: null,
-    source_ids: []
+    source_ids: [],
+    ...(input.edge ? { edge: input.edge } : {})
   };
 }
 
@@ -253,7 +255,18 @@ function applyPlan(baseScene, plan) {
         case "cut": {
           const primitive = String(op.primitive || "");
           if (!PRIMITIVES.includes(primitive)) throw operatorError(`Primitive must be one of ${PRIMITIVES.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+          // Rounded or chamfered edges on the primitive itself (exact, stays editable).
+          let edge = null;
+          if (op.round != null || op.chamfer != null) {
+            const { CSG } = geometryEngines();
+            if (op.round != null && op.chamfer != null) throw operatorError("Use round or chamfer, not both.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+            if (!CSG.EDGED_PRIMITIVES.includes(primitive)) throw operatorError(`round and chamfer on add work for ${CSG.EDGED_PRIMITIVES.filter(p => PRIMITIVES.includes(p)).join(", ")}. Use the round op for other shapes.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+            const size = num(op.round ?? op.chamfer, op.round != null ? "round" : "chamfer");
+            if (!(size > 0) || size > 500) throw operatorError("round / chamfer must be between 0 and 500 mm.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+            edge = { kind: op.chamfer != null ? "chamfer" : "round", size: Math.min(size, CSG.maxEdgeSize(primitive, positiveSize(op.size, "size"))), segments: 8 };
+          }
           addObject(sceneObject({
+            edge,
             id: safeId(op.id, "obj"),
             name: op.name,
             primitive,
@@ -493,6 +506,26 @@ function applyPlan(baseScene, plan) {
           }
           break;
         }
+        case "round": {
+          // Round Edges / Chamfer Edges on any solid (Edit Mesh › Round Edges…).
+          const { CSG } = geometryEngines();
+          const target = byId(op.target);
+          if (target.primitive === "rig") throw operatorError("Cameras, lights and joints have no edges.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          if (target.operation === "subtract") throw operatorError("Round a solid, not a cut.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const size = num(op.radius ?? op.size, "radius");
+          if (!(size >= 0) || size > 200) throw operatorError("radius must be between 0 and 200 mm (0 removes exact rounding).", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const edges = op.edges == null ? "outer" : String(op.edges);
+          if (!["outer", "inner", "both"].includes(edges)) throw operatorError("edges must be outer, inner or both.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const kind = op.kind === "chamfer" ? "chamfer" : "round";
+          let result;
+          try { result = SceneTools.roundObject(target, { kind, size, edges, quality: op.quality === "fine" ? "fine" : op.quality === "draft" ? "draft" : "standard", maxCells: 3e6 }, CSG, Fillet); }
+          catch (error) { throw operatorError(error.message, "CONTINUUM_OPERATOR_PLAN_INVALID"); }
+          if ((result.object.mesh?.indices?.length || 0) / 3 > MAX_TRIANGLES) throw operatorError("That rounding makes the part too detailed for an operator draft. Use a larger radius or quality draft.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const next = result.object;
+          next.id = target.id; next.name = target.name; next.operation = target.operation; next.created_from = target.created_from || "sentra-operator";
+          scene[scene.indexOf(target)] = next;
+          break;
+        }
         case "freeze": {
           // Bake rotation into an editable mesh (Modify › Freeze Transforms).
           const target = byId(op.target);
@@ -721,6 +754,9 @@ const OP_REFERENCE = Object.freeze({
   timeline: { op: "timeline", start: 1, end: 48, fps: 24 },
   shot: { op: "shot", id: "wide", name: "Wide", camera: "hero", start: 1, end: 48 },
   effect: { op: "effect", kind: "rigid", target: "base", settings: { mass: 2, bounce: 0.3 } },
+  add_rounded: { op: "add", id: "case", primitive: "plate", size: [80, 30, 50], at: [0, 15, 0], round: 4 },
+  round: { op: "round", target: "trimmed", radius: 2, edges: "both" },
+  chamfer: { op: "round", target: "base", kind: "chamfer", radius: 1.5 },
   freeze: { op: "freeze", target: "lip" },
   combine: { op: "combine", id: "bracket-mesh", targets: ["base", "lip"] },
   bind: { op: "bind", target: "body", skeleton: "bot-Hips", max_influences: 4 },

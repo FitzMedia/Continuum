@@ -129,6 +129,41 @@
     });
   }
 
+  // Round Edges / Chamfer Edges. Boxes, plates, cylinders, tubes and cones get exact rounding
+  // (kept editable as object.edge); anything else is rebuilt by the rounding engine
+  // (fillet-engine.js), which rolls a ball of the given radius over the solid.
+  //   options: { kind: "round"|"chamfer", size: mm, edges: "outer"|"inner"|"both", quality, segments }
+  function roundObject(object, options, CSG, Fillet) {
+    if (!object || object.primitive === "rig") throw new Error("Cameras and lights have no edges to round.");
+    if (CSG.isRig && CSG.isRig(object)) throw new Error("Cloth, ropes, hair and particles have no solid edges to round.");
+    const kind = options.kind === "chamfer" ? "chamfer" : "round", size = Number(options.size);
+    const edges = ["outer", "inner", "both"].includes(options.edges) ? options.edges : "outer";
+    if (!(size >= 0) || !Number.isFinite(size)) throw new Error("Enter an edge size in millimetres.");
+    const exact = (CSG.EDGED_PRIMITIVES || []).includes(object.primitive);
+    if (exact) {
+      const next = clone(object);
+      if (size === 0) { delete next.edge; return { object: next, exact: true, size: 0 }; }
+      if (edges === "inner") throw new Error(`A ${object.primitive} has no inside corners to fill. Use Outside edges.`);
+      const limit = CSG.maxEdgeSize(object.primitive, (object.dimensions || [1, 1, 1]).map(Number));
+      const used = Math.min(size, limit);
+      next.edge = { kind, size: Math.round(used * 1000) / 1000, segments: Math.max(1, Math.min(24, Math.round(Number(options.segments) || 8))) };
+      return { object: next, exact: true, size: next.edge.size, clamped: used < size };
+    }
+    if (kind === "chamfer") throw new Error("Chamfer works on boxes, plates, cylinders, tubes and cones. For other shapes, use Round Edges.");
+    if (!(size > 0)) throw new Error("Enter a rounding radius above 0 mm.");
+    if (!Fillet) throw new Error("The rounding engine is not loaded.");
+    const world = worldMeshOf(object, CSG);
+    const out = Fillet.roundMesh({ positions: world.positions, indices: world.indices }, { radius: size, mode: edges, quality: options.quality, maxCells: options.maxCells });
+    const rebuilt = normalizedFromWorld(out.positions, out.indices, null);
+    const result = asMeshObject(object, rebuilt, {
+      edge: undefined,
+      feature: Object.assign({}, clone(object.feature || {}), { type: "round_edges", radius_mm: size, edges, cell_mm: Math.round(out.cell * 1000) / 1000, rounded_from: object.primitive }),
+      modifiers: (object.modifiers || []).concat([{ id: "round-" + Date.now().toString(36), type: "round_edges", radius_mm: size, edges, applied: true }])
+    });
+    delete result.edge;
+    return { object: result, exact: false, size, cell: out.cell, triangles: out.triangles };
+  }
+
   function hexOf(color) {
     if (typeof color === "string") return color.toLowerCase();
     if (Array.isArray(color)) return "#" + color.slice(0, 3).map(v => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 255).toString(16).padStart(2, "0")).join("");
@@ -224,7 +259,7 @@
     return { objects: out, settings, renamed: Object.fromEntries(rename), title: Array.isArray(doc) ? "" : String(doc.title || "") };
   }
 
-  const PURE = { recomputeNormals, normalizedFromWorld, worldMeshOf, freezeTransforms, centerPivot, combineMeshes, similarIds, cameraFromView, lightRig, documentationModel, hexOf, mergeSceneDocument };
+  const PURE = { roundObject, recomputeNormals, normalizedFromWorld, worldMeshOf, freezeTransforms, centerPivot, combineMeshes, similarIds, cameraFromView, lightRig, documentationModel, hexOf, mergeSceneDocument };
   if (typeof module !== "undefined" && module.exports) module.exports = PURE;
   if (!global.document) { global.ContinuumSceneTools = PURE; return; }
 
@@ -525,6 +560,38 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
       } catch (e) { notify(e.message, true); }
     });
   }
+  function roundDialog(kind = "round") {
+    const rows = requireOne().filter(o => o.primitive !== "rig");
+    if (!rows.length) throw new Error("Select a solid object to round.");
+    const C = csg(), exactCount = rows.filter(o => (C.EDGED_PRIMITIVES || []).includes(o.primitive)).length;
+    const current = rows.find(o => o.edge)?.edge;
+    const d = dialog(kind === "chamfer" ? "EDIT MESH · CHAMFER EDGES" : "EDIT MESH · ROUND EDGES", `
+      <label class="stField"><span>Edge</span><select id="stEdgeKind"><option value="round">Round (fillet)</option><option value="chamfer">Chamfer (45° cut)</option></select></label>
+      <label class="stField"><span>Size mm</span><input id="stEdgeSize" type="number" min="0" step="0.1" value="${esc(current?.size || 2)}"></label>
+      <label class="stField"><span>Which edges</span><select id="stEdgeWhich"><option value="outer">Outside edges</option><option value="inner">Inside corners</option><option value="both">Both</option></select></label>
+      <label class="stField"><span>Quality</span><select id="stEdgeQuality"><option value="draft">Draft (fast)</option><option value="standard" selected>Standard</option><option value="fine">Fine</option></select></label>
+      <p class="stNote">${exactCount ? `Boxes, plates, cylinders, tubes and cones are rounded exactly and stay editable: open this again to change the size, or set 0 to remove it. ` : ""}${exactCount < rows.length ? `Other shapes (boolean results, meshes, imports) are rebuilt with every edge rounded by rolling a ball of this radius over the part, accurate to about a tenth of a millimetre at Standard. This bakes the shape into a mesh; Undo restores it. Chamfer needs a basic shape.` : ""}</p>`, { small: true, footer: `<button type="button" id="stEdgeApply">APPLY</button>` });
+    d.querySelector("#stEdgeKind").value = kind;
+    d.querySelector("#stEdgeSize").focus();
+    d.querySelector("#stEdgeApply").addEventListener("click", () => {
+      const options = { kind: d.querySelector("#stEdgeKind").value, size: Number(d.querySelector("#stEdgeSize").value), edges: d.querySelector("#stEdgeWhich").value, quality: d.querySelector("#stEdgeQuality").value };
+      try { applyRound(options); closeDialog(); } catch (e) { notify(e.message, true); }
+    });
+  }
+  function applyRound(options) {
+    const rows = requireOne().filter(o => o.primitive !== "rig"), C = csg(), F = global.ContinuumFillet;
+    if (!rows.length) throw new Error("Select a solid object to round.");
+    const results = new Map(), notes = [];
+    for (const o of rows) {
+      const r = roundObject(o, options, C, F);
+      results.set(o.id, r.object);
+      if (r.clamped) notes.push(`${o.name} took ${r.size} mm (its largest)`);
+    }
+    const size = Number(options.size), word = options.kind === "chamfer" ? "Chamfered" : "Rounded";
+    const message = size === 0 ? `Removed edge rounding from ${results.size} object${results.size === 1 ? "" : "s"}.` : `${word} ${options.edges === "inner" ? "inside corners" : options.edges === "both" ? "all edges and corners" : "edges"} at ${size} mm on ${results.size} object${results.size === 1 ? "" : "s"}${notes.length ? "; " + notes.join(", ") : ""}.`;
+    api().mutateScene(scene => { for (let i = 0; i < scene.length; i += 1) if (results.has(scene[i].id)) scene[i] = results.get(scene[i].id); }, { selection: rows.map(o => o.id), message });
+    return Array.from(results.values());
+  }
   function createText(text, options = {}) {
     const T = global.ContinuumTextGeometry, C = csg();
     if (!T || !C?.loopsGeometry) throw new Error("3D text needs the text and geometry engines.");
@@ -665,6 +732,8 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
       api().mutateScene(scene => scene.filter(o => !ids.has(o.id)).concat([combined]), { selection: [combined.id], message: `Combined ${ids.size} objects into one mesh (${combined.mesh.indices.length / 3} triangles). Separate Shells splits it again; Undo restores the originals.` });
       return combined;
     },
+    "round-edges": () => roundDialog("round"),
+    "chamfer-edges": () => roundDialog("chamfer"),
     "text-object": () => textDialog(),
     "save-as": () => saveAsDialog(),
     print: () => printView(),
@@ -711,6 +780,6 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
     global.addEventListener("beforeunload", e => { if (prefs.warnUnsaved && global.CONTINUUM_HAS_UNSAVED?.()) { e.preventDefault(); e.returnValue = ""; } });
   }
 
-  global.ContinuumSceneTools = Object.assign({}, PURE, { run, commands: () => Object.keys(COMMANDS), openPanel, closePanel, createText, preferences: () => clone(prefs), applyPrefs });
+  global.ContinuumSceneTools = Object.assign({}, PURE, { applyRound, run, commands: () => Object.keys(COMMANDS), openPanel, closePanel, createText, preferences: () => clone(prefs), applyPrefs });
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", boot, { once: true }); else boot();
 })(typeof window !== "undefined" ? window : globalThis);
