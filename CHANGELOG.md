@@ -2,6 +2,25 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased — Rendering (batch 11, part 3)
+
+### Camera Sequencer (Rendering › Cameras › Camera Sequencer)
+- Shots on a track: each shot is one camera over a range of scene frames. Shots play back to back, cutting between cameras; camera animation plays inside each shot.
+- Add, rename, retime, switch camera, include/exclude, duplicate and delete shots; drag to reorder; double-click to look through. Every edit is undoable and saved with the project.
+- Play the cut in the viewport, scrub the sequence ruler, record a sequence playblast (WebM), save an EDL (CMX 3600) for editing apps, and render every sequence frame through the Render window's batch (numbered `seq_f0001…`, shot list in the manifest). The Render window's batch can also pick "Camera sequence" directly.
+
+### Graphics-card rendering
+- The path tracer now also runs on the graphics card (WebGL2): same light transport, materials, glass, lights, environment, depth of field and passes as the processor renderer, so denoising, EXR and batch output are unchanged.
+- Shader graphs are compiled to graphics-card code, so procedural textures, image textures (UV, box, UDIM) and bump render there too. Measured against the processor renderer on the same scene: overall image within 0.02%, texture colours within 0.0001%.
+- Render window › Quality & lighting › Render on: Automatic, Graphics card, or Processor. Automatic uses the graphics card unless the browser only has software-emulated WebGL.
+- Large images are traced in strips so a single draw never runs long enough to trip a graphics driver's timeout.
+
+### Sentra
+- New `shot` operation: add a Camera Sequencer shot for a camera and frame range (optionally before another shot).
+
+### Testing
+- New unit tests for the sequence timing, EDL timecode, Sentra shots and the GPU graph compiler; browser tests for the sequencer (shots, cut, reorder, undo, EDL, sequence render) and for graphics-card renders matching the processor.
+
 ## Unreleased — Rendering (batch 11, part 2)
 
 ### Shader graph (Rendering › Lighting / Shading › Shader Graph)

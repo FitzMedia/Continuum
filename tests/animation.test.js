@@ -135,3 +135,54 @@ test("Sentra keys an animation and sets the timeline", () => {
   assert.throws(() => applyPlan([], { units: "mm", ops: [{ op: "add", id: "b", primitive: "plate", size: [10, 2, 10] }, { op: "timeline", start: 10, end: 5 }] }), /after start/);
   assert.throws(() => applyPlan([], { units: "mm", ops: [{ op: "add", id: "b", primitive: "plate", size: [10, 2, 10] }, { op: "key", target: "b", frame: 1, tangent: "wobbly" }] }), /tangent/);
 });
+
+test("camera sequencer: shots play back to back, skip disabled ones, and map to scene frames", () => {
+  const s = { fps: 24, shots: [
+    { id: "a", name: "Wide", cameraId: "c1", start: 1, end: 24 },
+    { id: "off", name: "Cut", cameraId: "c3", start: 1, end: 5, enabled: false },
+    { id: "b", name: "Close", cameraId: "c2", start: 50, end: 59 },
+    { id: "c", name: "Wide again", cameraId: "c1", start: 10, end: 12 }
+  ] };
+  const seq = K.sequenceOf(s);
+  assert.equal(seq.length, 24 + 10 + 3);
+  assert.deepEqual(seq.shots.map(x => [x.id, x.seqStart, x.seqEnd]), [["a", 1, 24], ["b", 25, 34], ["c", 35, 37]]);
+  assert.deepEqual([K.shotAt(s, 24).frame, K.shotAt(s, 25).frame, K.shotAt(s, 25).shot.cameraId, K.shotAt(s, 37).frame], [24, 50, "c2", 12]);
+  assert.equal(K.shotAt(s, 38), null, "past the end");
+  assert.equal(K.sequenceFrames(s).length, 37);
+  assert.deepEqual(K.sequenceFrames(s, 10).map(x => x.seqFrame), [1, 11, 21, 31]);
+  assert.equal(K.sequenceOf({ shots: [{ id: "x", cameraId: "", start: 1, end: 9 }] }).length, 0, "shots without a camera are skipped");
+});
+
+test("camera sequencer EDL: CMX 3600 events with exclusive out points and non-drop timecode", () => {
+  assert.equal(K.timecode(0, 24), "00:00:00:00");
+  assert.equal(K.timecode(24 * 3661 + 5, 24), "01:01:01:05");
+  const edl = K.sequenceEdl({ fps: 25, shots: [{ id: "a", name: "Wide shot!", cameraId: "c", start: 1, end: 25 }, { id: "b", name: "Close", cameraId: "d", start: 100, end: 109 }] }, { title: "Demo" });
+  const lines = edl.split("\n");
+  assert.equal(lines[0], "TITLE: Demo");
+  assert.equal(lines[1], "FCM: NON-DROP FRAME");
+  const events = lines.filter(l => /^\d{3} /.test(l));
+  assert.equal(events.length, 2);
+  // Event 1: source 1–25 (out 26), record 0–25.
+  assert.match(events[0], /^001  WIDESHOT V {5}C {8}00:00:00:01 00:00:01:01 00:00:00:00 00:00:01:00$/);
+  // Event 2 records straight after event 1: 25–35.
+  assert.match(events[1], /^002  CLOSE {4}V {5}C {8}00:00:04:00 00:00:04:10 00:00:01:00 00:00:01:10$/);
+  assert.ok(lines.includes("* FROM CLIP NAME: Wide shot!"));
+});
+
+test("Sentra adds camera-sequencer shots, in order or before another shot, validated", () => {
+  const { scene } = applyPlan([], { units: "mm", ops: [
+    { op: "add", id: "base", primitive: "plate", size: [60, 4, 40], at: [0, 2, 0] },
+    { op: "camera", id: "wideCam", at: [200, 120, 200], target_point: [0, 0, 0] },
+    { op: "camera", id: "closeCam", at: [60, 30, 60], target_point: [0, 0, 0] },
+    { op: "shot", id: "wide", name: "Wide", camera: "wideCam", start: 1, end: 48 },
+    { op: "shot", id: "close", camera: "closeCam" },
+    { op: "shot", id: "open", name: "Opening", camera: "closeCam", start: 200, end: 210, before: "wide" }
+  ] });
+  const settings = K.settingsOf(scene);
+  assert.deepEqual(settings.shots.map(s => [s.id, s.cameraId, s.start, s.end]), [["open", "closeCam", 200, 210], ["wide", "wideCam", 1, 48], ["close", "closeCam", 49, 96]]);
+  assert.equal(settings.max, 210, "the animation range grows to cover every shot");
+  const base = [{ op: "add", id: "b", primitive: "plate", size: [10, 2, 10] }, { op: "camera", id: "cam", at: [50, 50, 50] }];
+  for (const bad of [{ op: "shot", camera: "b" }, { op: "shot", camera: "cam", start: 10, end: 5 }, { op: "shot", camera: "cam", before: "nope" }]) {
+    assert.throws(() => applyPlan([], { units: "mm", ops: base.concat([bad]) }), /must|No shot/);
+  }
+});

@@ -171,6 +171,12 @@
     "#renderStart": ["Render", "Make a realistic image of the chosen camera. It sharpens as samples add up."],
     "#renderStop": ["Stop", "Stop rendering and keep the image so far.", "Esc"],
     "#renderSave": ["Save", "PNG saves the pass as shown. OpenEXR keeps full linear light and every pass."],
+    '[data-rs="device"]': ["Render On", "Graphics card (fast, WebGL2) or processor (all cores). Automatic picks the graphics card when it can; both make the same image."],
+    "#csqAdd": ["Add Shot", "Add a shot for the selected camera (or the next unused one), starting after the last shot."],
+    "#csqPlay": ["Play Sequence", "Play the shots back to back, cutting between their cameras.", "Space"],
+    "#csqPlayblast": ["Sequence Playblast", "Record the viewport through each shot's camera and save it as a WebM video."],
+    "#csqRender": ["Render Sequence", "Render every frame of the sequence with the Render window's layers and format, saved as one ZIP."],
+    "#csqEdl": ["Save EDL", "Save an edit decision list (CMX 3600) so an editing app can rebuild the cut."],
     "#renderBatch": ["Batch Render", "Render each enabled layer from each chosen camera (and frame range) into one ZIP."],
     "#renderClose": ["Close", "Close the render window. Your settings are kept."],
     "#renderFocusTarget": ["Focus on Target", "Set the focus distance to the point the camera looks at."],
@@ -221,7 +227,7 @@
     "#toolFit": ["Frame All", "Fit the whole design in view."]
   };
 
-  const CONTAINERS = ".toolRail, #drawingStudio, #sketchStudio, #blueprintStudio, #scanStudio, #imageForgePanel, #renderStudio, #materialGraph";
+  const CONTAINERS = ".toolRail, #drawingStudio, #sketchStudio, #blueprintStudio, #scanStudio, #imageForgePanel, #renderStudio, #materialGraph, #cameraSequencer";
   const PROFILE_FOR = { home: null, model: "main-3d", draw: "drawing", sketch: "sketch", blueprint: "blueprint", scan: "scan", forge: "image-forge" };
   const SELECTORS = Object.keys(TIPS);
 

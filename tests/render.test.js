@@ -404,3 +404,33 @@ test("denoising halves the noise on surfaces, keeps edges, and keeps textures sh
   for (let i = 0; i < W * H; i++) { const a = albedoAt(i); if (a > 0.7) { light += den[i * 4 + 1]; nl++; } else if (a >= 0 && a < 0.05) { dark += den[i * 4 + 1]; nd++; } }
   assert.ok(nl > 100 && nd > 100 && light / nl > 8 * (dark / nd), `light squares ${(light / nl).toFixed(3)} vs dark ${(dark / nd).toFixed(3)}`);
 });
+
+test("GPU shader graphs: identical graphs share code, outputs set their bits, images pack into one atlas", () => {
+  const G = require("../CONTINUUM SYSTEM/continuum/render-gpu.js");
+  const tex = (w, h) => ({ width: w, height: h, data: new Float32Array(w * h * 4) });
+  const marble = N.PRESETS.marble(), image = N.PRESETS.image("a", "a.png");
+  const udim = N.PRESETS.image("", "tiles");
+  udim.nodes.img.params.udim = { 1001: "a", 1002: "b", 1003: "missing" };
+  const bumpy = N.PRESETS.bumpyPaint();
+  const materials = [{ graph: marble }, { graph: N.PRESETS.marble() }, { graph: image }, { graph: udim }, { graph: bumpy }, { graph: null }];
+  const parts = G.graphProgramParts({ materials, textures: { a: tex(4, 2), b: tex(3, 3) } });
+  assert.equal(parts.count, 4, "the two marble materials share one function");
+  assert.equal(parts.index.get(materials[0]), parts.index.get(materials[1]));
+  assert.equal(parts.index.has(materials[5]), false);
+  // Atlas: image a then b, each once, laid end to end.
+  assert.deepEqual([...parts.atlas.slots.entries()].map(([h, s]) => [h, s.off, s.w, s.h]), [["a", 0, 4, 2], ["b", 8, 3, 3]]);
+  assert.equal(parts.atlas.size, 17);
+  const code = parts.code;
+  // Marble: base colour (bit 1) and the roughness typed on its output (bit 2).
+  assert.match(code, /GOut graph0\(Ctx C\)[\s\S]*?o\.mask = 3;/);
+  // UDIM: one branch per available tile; the missing tile is left out (renders transparent black).
+  assert.match(code, /if \(tile == 1001\)/); assert.match(code, /else if \(tile == 1002\)/); assert.doesNotMatch(code, /tile == 1003/);
+  // Bump: height function evaluated at the point and at two nudged points.
+  assert.match(code, /float g3_height\(Ctx C\)/);
+  assert.match(code, /nudgeCtx\(C, 0, 0\.4\)/);
+  // The full shader carries the graph code and the material hook.
+  const frag = G.fragmentFor(parts);
+  assert.ok(frag.includes("GOut runGraph(int id, Ctx C)") && frag.includes("if (m.graph >= 0)"));
+  assert.ok(!frag.includes("/*GRAPH_"), "placeholders are filled");
+  assert.equal(G.fragmentFor({ count: 0 }), G.FRAG, "scenes without graphs use the plain shader");
+});

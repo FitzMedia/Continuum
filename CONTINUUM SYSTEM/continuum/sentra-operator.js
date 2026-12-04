@@ -29,7 +29,7 @@ const GEOMETRY_TIMEOUT_MS = Number(process.env.SENTRA_CONTINUUM_OPERATOR_GEOMETR
 const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere", "wedge"]);
 const RenderNodes = require("./render-nodes.js");
 const TEXTURE_PRESETS = Object.freeze(["checker", "marble", "wood", "rustyMetal", "bumpyPaint"]);
-const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind"]);
+const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind", "shot"]);
 const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
 const PROFILE_KINDS = Object.freeze(["rect", "circle", "ellipse", "polygon", "slot", "sketch"]);
 const DEFORMS = Object.freeze(["shell", "taper", "twist", "bend", "subdivide", "smooth", "inflate"]);
@@ -551,6 +551,29 @@ function applyPlan(baseScene, plan) {
           if (index >= 0) scene[index] = AnimationKernel.settingsObject(settings); else scene.push(AnimationKernel.settingsObject(settings));
           break;
         }
+        case "shot": {
+          // Camera Sequencer: cut to a camera for a range of scene frames.
+          // Shots play in the order they are added (or before another shot with `before`).
+          const camera = byId(op.camera);
+          if (camera.rig?.kind !== "camera") throw operatorError("shot camera must be a camera.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const settings = AnimationKernel.settingsOf(scene);
+          const shots = Array.isArray(settings.shots) ? settings.shots.slice() : [];
+          const last = shots[shots.length - 1];
+          const start = op.start == null ? (last ? last.end + 1 : settings.start) : Math.round(num(op.start, "start"));
+          const end = op.end == null ? start + Math.round(settings.fps * 2) - 1 : Math.round(num(op.end, "end"));
+          if (!(end >= start)) throw operatorError("shot end must be on or after start.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          if (end - start > 100000) throw operatorError("shot is too long.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const id = safeId(op.id, "shot");
+          if (shots.some(s => s.id === id)) throw operatorError(`A shot "${id}" already exists.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const shot = { id, name: String(op.name || `Shot ${shots.length + 1}`).slice(0, 80), cameraId: camera.id, start, end, enabled: true };
+          const before = op.before == null ? -1 : shots.findIndex(s => s.id === op.before);
+          if (op.before != null && before < 0) throw operatorError(`No shot "${op.before}" to place this one before.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+          if (before >= 0) shots.splice(before, 0, shot); else shots.push(shot);
+          Object.assign(settings, { shots, min: Math.min(settings.min, start), max: Math.max(settings.max, end) });
+          const index = scene.findIndex(AnimationKernel.isSettings);
+          if (index >= 0) scene[index] = AnimationKernel.settingsObject(settings); else scene.push(AnimationKernel.settingsObject(settings));
+          break;
+        }
         case "printer":
           printer = String(op.profile || "");
           break;
@@ -633,6 +656,7 @@ const OP_REFERENCE = Object.freeze({
   check: { op: "check" },
   camera: { op: "camera", id: "hero", at: [160, 120, 160], target_point: [0, 10, 0], fov: 40, f_stop: 2.8, focus_distance: 0 },
   timeline: { op: "timeline", start: 1, end: 48, fps: 24 },
+  shot: { op: "shot", id: "wide", name: "Wide", camera: "hero", start: 1, end: 48 },
   freeze: { op: "freeze", target: "lip" },
   combine: { op: "combine", id: "bracket-mesh", targets: ["base", "lip"] },
   bind: { op: "bind", target: "body", skeleton: "bot-Hips", max_influences: 4 },
@@ -652,7 +676,8 @@ function sceneSummary(scene) {
     skinned_meshes: scene.filter(o => o.skin).length,
     constrained: scene.filter(o => o.constraints?.length).length,
     animated: scene.filter(AnimationKernel.hasAnimation).length,
-    timeline: { start: settings.start, end: settings.end, fps: settings.fps }
+    timeline: { start: settings.start, end: settings.end, fps: settings.fps },
+    shots: AnimationKernel.sequenceOf(settings).shots.map(s => ({ id: s.id, name: s.name, camera: s.cameraId, start: s.start, end: s.end }))
   };
 }
 
