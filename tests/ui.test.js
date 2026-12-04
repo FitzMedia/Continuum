@@ -265,6 +265,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     assert.equal((await tipFor('[data-blueprint-tool="angular"]')).name, "Angular Dimension");
     await page.click('[data-studio-tab="forge"]');
     await page.waitForTimeout(400);
+    await page.click('.forgeStep[data-forge-step="3"]');
     assert.equal((await tipFor('[data-forge-interaction="anchors"]')).name, "Move Anchors");
     assert.deepEqual(errors, []);
     await context.close();
@@ -288,6 +289,30 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     assert.equal(await page.isVisible("#drawingAutoTone"), false);
     await adjustments.click();
     assert.equal(await page.isVisible("#drawingAutoTone"), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Image Forge: five steps show only their own controls", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="forge"]');
+    await page.waitForTimeout(500);
+    const step = () => page.evaluate(() => window.ContinuumForgeSteps.current());
+    assert.equal(await step(), 1);
+    assert.equal(await page.isVisible("#imageFrontChooseInner"), true, "load buttons on step 1");
+    assert.equal(await page.isVisible(".imageForgeBrush"), false, "mask brush waits for step 2");
+    assert.equal(await page.isVisible("#imageForgeBuild3D"), false, "build waits for step 5");
+    await page.click('[data-forge-nav="next"]');
+    assert.equal(await step(), 2);
+    assert.equal(await page.isVisible(".imageForgeBrush"), true);
+    await page.click('.forgeStep[data-forge-step="5"]');
+    assert.equal(await page.isVisible("#imageForgeBuild3D"), true);
+    assert.equal(await page.isVisible(".imageForgeBrush"), false);
+    assert.equal(await page.isVisible('[data-forge-nav="next"]'), false, "no Next on the last step");
+    // Using a control from another step (as menus and Sentra do) jumps to that step.
+    await page.evaluate(() => document.querySelector('[data-forge-interaction="anchors"]').click());
+    assert.equal(await step(), 3);
+    assert.equal(await page.isVisible("#imageForgeAlignViews"), true);
     assert.deepEqual(errors, []);
     await context.close();
   });
