@@ -2412,7 +2412,11 @@
               },
               {
                 "label": "Camera Sequencer",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-sequencer-command=\"open\"]"
+                }
               },
               {
                 "label": "Depth of Field",

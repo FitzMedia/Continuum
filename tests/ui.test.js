@@ -472,6 +472,96 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("Camera Sequencer: shots cut between cameras, reorder, save an EDL and render the sequence", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="model"]');
+    await page.evaluate(() => {
+      const A = window.ContinuumCreatorAPI;
+      const base = { rotation: [0, 0, 0], dimensions: [8, 8, 8], color: [0, 0, 0, 1], visible: true, locked: false, operation: "add", group_id: null, created_from: "test", mesh_hash: "", mesh: null, feature: null, modifiers: [], material: null, source_ids: [] };
+      A.mutateScene(list => {
+        list.push(Object.assign({}, base, { id: A.createId(), name: "Ball", primitive: "sphere", position: [0, 25, 0], dimensions: [50, 50, 50], color: [0.9, 0.3, 0.2, 1], material: { model: "continuum-standard", metalness: 0, roughness: 0.5, emission: 0 } }));
+        list.push(Object.assign({}, base, { id: "camWide", name: "Wide Cam", primitive: "rig", position: [300, 200, 300], rig: { kind: "camera", target: [0, 25, 0], fov: 50 } }));
+        list.push(Object.assign({}, base, { id: "camClose", name: "Close Cam", primitive: "rig", position: [60, 40, 90], rig: { kind: "camera", target: [0, 25, 0], fov: 30 } }));
+      }, { message: "sequencer test scene" });
+    });
+    // Menu: Rendering › Cameras › Camera Sequencer.
+    await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Rendering");
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Cameras")');
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Camera Sequencer/ }).first().click();
+    await page.waitForSelector("#cameraSequencer.open");
+    await page.click("#csqAdd");
+    await page.click("#csqAdd");
+    assert.equal(await page.locator(".csqShot").count(), 2);
+    // Second shot: close camera, frames 100–101; first shot trimmed to 1–2.
+    const ids = await page.evaluate(() => window.ContinuumCameraSequencer.shots().map(s => s.id));
+    await page.evaluate(([a, b]) => { const S = window.ContinuumCameraSequencer; S.updateShot(a, { cameraId: "camWide", start: 1, end: 2 }); S.updateShot(b, { cameraId: "camClose", start: 100, end: 101 }); }, ids);
+    await page.waitForFunction(() => /2 shots · 4 frames/.test(document.querySelector("#csqStatus").textContent));
+    // Sequence frame 3 is the close-up: scene frame 100, looking through the 30° camera.
+    await page.evaluate(() => window.ContinuumCameraSequencer.goto(3));
+    const view = await page.evaluate(() => ({ t: window.ContinuumAnimation.time(), fov: Math.round(window.ContinuumCreatorAPI.viewport().camera.fov * 180 / Math.PI) }));
+    assert.deepEqual(view, { t: 100, fov: 30 });
+    // Drag the second shot in front of the first.
+    await page.waitForFunction(() => document.querySelectorAll(".csqShot").length === 2 && document.querySelector(".csqShot").offsetWidth > 0);
+    const [first, second] = await page.evaluate(() => [...document.querySelectorAll(".csqShot")].map(n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y }; }));
+    await page.mouse.move(second.x + 10, second.y + 20); await page.mouse.down();
+    await page.mouse.move(first.x + 2, first.y + 20, { steps: 6 }); await page.mouse.up();
+    await page.waitForFunction(b => window.ContinuumCameraSequencer.shots()[0].id === b, ids[1]);
+    // Undo restores the order.
+    await page.evaluate(() => document.querySelector("#undoCreator").click());
+    await page.waitForFunction(a => window.ContinuumCameraSequencer.shots()[0].id === a, ids[0]);
+    // EDL.
+    const [edl] = await Promise.all([page.waitForEvent("download"), page.click("#csqEdl")]);
+    const text = require("node:fs").readFileSync(await edl.path(), "utf8");
+    assert.match(text, /^001 {2}SHOT1 /m);
+    assert.match(text, /^002 {2}SHOT2 .* 00:00:04:04 00:00:04:06 00:00:00:02 00:00:00:04$/m);
+    // Render the sequence: four numbered frames in one ZIP, with the shot list in the manifest.
+    await page.evaluate(() => window.ContinuumRender.update({ width: 24, height: 16, samples: 1, denoise: { enabled: false, strength: 1 }, layers: [{ id: "beauty", name: "Beauty", enabled: true, objectIds: null, override: "none" }] }));
+    const [zip] = await Promise.all([page.waitForEvent("download", { timeout: 90000 }), page.click("#csqRender")]);
+    const bytes = require("node:fs").readFileSync(await zip.path());
+    const names = [];
+    for (let i = 0; i + 4 <= bytes.length; i++) if (bytes.readUInt32LE(i) === 0x02014b50) { const n = bytes.readUInt16LE(i + 28); names.push(bytes.slice(i + 46, i + 46 + n).toString()); }
+    assert.deepEqual(names.filter(n => n.endsWith(".png") && !n.startsWith("passes/")).sort(), ["Beauty_seq_f0001.png", "Beauty_seq_f0002.png", "Beauty_seq_f0003.png", "Beauty_seq_f0004.png"]);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("Render on the graphics card: same image as the processor, textured, through the Render window", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click('[data-studio-tab="model"]');
+    const gpu = await page.evaluate(() => window.ContinuumRenderGPU.available());
+    if (!gpu.ok) { t.diagnostic(`GPU renderer unavailable here: ${gpu.reason}`); await context.close(); return; }
+    await page.evaluate(() => {
+      const A = window.ContinuumCreatorAPI, N = window.ContinuumRenderNodes;
+      const make = (name, primitive, position, dimensions, color, graph) => ({ id: A.createId(), name, primitive, position, rotation: [0, 0, 0], dimensions, color, visible: true, locked: false, operation: "add", group_id: null, created_from: "test", mesh_hash: "", mesh: null, feature: null, modifiers: [], material: { model: "continuum-standard", metalness: 0, roughness: 0.5, emission: 0, graph }, source_ids: [] });
+      A.mutateScene(list => {
+        list.push(make("Floor", "plate", [0, 1.5, 0], [300, 3, 300], [0.8, 0.8, 0.8, 1], N.PRESETS.checker()));
+        list.push(make("Ball", "sphere", [0, 30, 0], [50, 50, 50], [0.9, 0.2, 0.1, 1], N.PRESETS.marble()));
+      }, { message: "gpu test scene" });
+    });
+    const renderOn = async device => {
+      await page.evaluate(d => window.ContinuumRender.update({ device: d, width: 48, height: 30, samples: 16, cameraId: "view", denoise: { enabled: false, strength: 1 }, layers: [{ id: "beauty", name: "Beauty", enabled: true, objectIds: null, override: "none" }] }), device);
+      await page.evaluate(() => { const r = document.querySelector("#renderStudio"); if (r) r.dataset.renderState = ""; window.ContinuumRender.renderNow(); });
+      await page.waitForFunction(() => document.querySelector("#renderStudio")?.dataset.renderState === "done", null, { timeout: 90000 });
+      return page.evaluate(() => {
+        const f = window.ContinuumRender.session.frame, out = [];
+        // 6×6 blocks of mean radiance, to compare through the noise.
+        for (let by = 0; by < 5; by++) for (let bx = 0; bx < 8; bx++) { let a = 0; for (let y = by * 6; y < by * 6 + 6; y++) for (let x = bx * 6; x < bx * 6 + 6; x++) { const i = y * 48 + x; a += (f.beauty[i * 4] + f.beauty[i * 4 + 1] + f.beauty[i * 4 + 2]) / f.samples[i]; } out.push(a / 108); }
+        return { blocks: out, device: document.querySelector("#renderStudio").dataset.renderDevice, status: document.querySelector("#renderStatus").textContent };
+      });
+    };
+    const g = await renderOn("gpu"), c = await renderOn("cpu");
+    assert.equal(g.device, "gpu", g.status); assert.match(g.status, /graphics card/);
+    assert.equal(c.device, "cpu"); assert.match(c.status, /processor/);
+    const diff = g.blocks.reduce((s, v, i) => s + Math.abs(v - c.blocks[i]), 0) / c.blocks.reduce((s, v) => s + v, 0);
+    assert.ok(diff < 0.01, `GPU and CPU images differ by ${(diff * 100).toFixed(2)}%`);
+    // Automatic avoids software-emulated WebGL.
+    await page.evaluate(() => window.ContinuumRender.update({ device: "auto" }));
+    const auto = await page.evaluate(() => window.ContinuumRenderGPU.available().software);
+    if (auto) { const a = await renderOn("auto"); assert.equal(a.device, "cpu"); }
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Delete and Ctrl+Z inside a studio never touch the hidden 3D scene", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");

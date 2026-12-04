@@ -331,7 +331,55 @@
     return lines.join("\n");
   }
 
-  const API = { channelLabel, CHANNELS, TRANSFORM, TANGENTS, SETTINGS_ID, DEFAULT_SETTINGS, channelsFor, getValue, setValue, evalCurve, slopes, settingsOf, settingsObject, isSettings, hasAnimation, channelValue, evaluateObject, evaluateScene, setKeys, deleteKeys, moveKeys, setTangents, keyTimes, nextKey, prevKey, eulerFilter, bake, createCache, quatFromEuler, usdFromScene, ensureAnim };
+  // ---------- Camera sequencer -------------------------------------------------
+  // Shots are stored on the scene settings (`settings.shots`). Each shot shows one
+  // camera over a range of scene frames; enabled shots play one after another in
+  // list order, so sequence frame 1 is the first frame of the first shot.
+  function sequenceOf(settings) {
+    const shots = [];
+    let t = 1;
+    for (const raw of settings?.shots || []) {
+      if (!raw || raw.enabled === false || !raw.cameraId) continue;
+      const start = Math.round(Number(raw.start) || 1), end = Math.max(start, Math.round(Number(raw.end) || start));
+      const length = end - start + 1;
+      shots.push(Object.assign({}, raw, { start, end, length, seqStart: t, seqEnd: t + length - 1 }));
+      t += length;
+    }
+    return { shots, length: t - 1 };
+  }
+  // Which shot and scene frame a sequence frame shows (null outside the sequence).
+  function shotAt(settings, seqFrame) {
+    const f = Math.round(Number(seqFrame));
+    const shot = sequenceOf(settings).shots.find(s => f >= s.seqStart && f <= s.seqEnd);
+    return shot ? { shot, frame: shot.start + (f - shot.seqStart), seqFrame: f } : null;
+  }
+  function sequenceFrames(settings, step = 1) {
+    const seq = sequenceOf(settings), out = [], by = Math.max(1, Math.round(Number(step) || 1));
+    for (let f = 1; f <= seq.length; f += by) out.push(shotAt(settings, f));
+    return out;
+  }
+  // CMX 3600 edit decision list: one cut per shot, source = scene frames,
+  // record = sequence frames, both as non-drop-frame timecode.
+  function timecode(frame, fps) {
+    const r = Math.max(1, Math.round(Number(fps) || 24)), f = Math.max(0, Math.round(frame));
+    const two = n => String(n).padStart(2, "0");
+    return `${two(Math.floor(f / (r * 3600)))}:${two(Math.floor(f / (r * 60)) % 60)}:${two(Math.floor(f / r) % 60)}:${two(f % r)}`;
+  }
+  function sequenceEdl(settings, options = {}) {
+    const fps = settings.fps || 24, seq = sequenceOf(settings);
+    const title = String(options.title || "CONTINUUM SEQUENCE").replace(/[\r\n]/g, " ").slice(0, 70);
+    const lines = [`TITLE: ${title}`, "FCM: NON-DROP FRAME", ""];
+    seq.shots.forEach((shot, i) => {
+      const reel = String(options.reel?.(shot) || shot.name || "AX").toUpperCase().replace(/[^A-Z0-9_]/g, "").slice(0, 8) || "AX";
+      // Out points are exclusive in an EDL, so they sit one frame after the last frame shown.
+      lines.push(`${String(i + 1).padStart(3, "0")}  ${reel.padEnd(8)} V     C        ${timecode(shot.start, fps)} ${timecode(shot.end + 1, fps)} ${timecode(shot.seqStart - 1, fps)} ${timecode(shot.seqEnd, fps)}`);
+      lines.push(`* FROM CLIP NAME: ${String(shot.name || reel).replace(/[\r\n]/g, " ")}`);
+      lines.push("");
+    });
+    return lines.join("\n");
+  }
+
+  const API = { channelLabel, CHANNELS, TRANSFORM, TANGENTS, SETTINGS_ID, DEFAULT_SETTINGS, channelsFor, getValue, setValue, evalCurve, slopes, settingsOf, settingsObject, isSettings, hasAnimation, channelValue, evaluateObject, evaluateScene, setKeys, deleteKeys, moveKeys, setTangents, keyTimes, nextKey, prevKey, eulerFilter, bake, createCache, sequenceOf, shotAt, sequenceFrames, sequenceEdl, timecode, quatFromEuler, usdFromScene, ensureAnim };
   global.ContinuumAnimationKernel = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

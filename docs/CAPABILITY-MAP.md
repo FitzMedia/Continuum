@@ -61,7 +61,8 @@ commands, 534 implemented (73%).**
 | Joints (Joint Tool, humanoid skeleton, Orient Joint), IK handles with pole vectors, Bind Skin with automatic weights, Paint / Mirror / Copy / Prune weights, blend shapes, clusters, parent/point/orient/aim/scale constraints, control curves, Set Driven Key, rig hierarchy, character sets | Maya Rigging | ✅ Batch 10 |
 | Particles, fluids, cloth, hair | FX / Bifrost | ⬜ (large) |
 | Path-traced production renderer (progressive, multi-core), interactive render, render layers with material overrides, AOVs (albedo, normal, depth, object ID), colour management (Standard, ACES, AgX, exposure), depth of field, output sizes, PNG and multi-channel OpenEXR, batch render to ZIP | Rendering | ✅ Batch 11 |
-| Shader graph (procedural and image textures, texture placement, bump), UDIM tiles, box projection, edge-aware denoiser | Rendering | ✅ Batch 11 part 2. Camera sequencer and GPU acceleration still ⬜ |
+| Shader graph (procedural and image textures, texture placement, bump), UDIM tiles, box projection, edge-aware denoiser | Rendering | ✅ Batch 11 part 2 |
+| Camera Sequencer (shots, cut playback, sequence playblast, EDL, sequence render), graphics-card path tracing (WebGL2, shader graphs compiled to GPU code, automatic device choice) | Rendering | ✅ Batch 11 part 3 |
 
 ## Sketch vs Fusion and Inventor sketching
 

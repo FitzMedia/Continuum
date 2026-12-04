@@ -34,7 +34,8 @@
       layers: [{ id: "beauty", name: "Beauty", enabled: true, objectIds: null, override: "none" }],
       batch: { cameras: "all", frames: false, start: 1, end: 24, step: 1, format: "png" },
       output: { format: "png" },
-      denoise: { enabled: true, strength: 1 }
+      denoise: { enabled: true, strength: 1 },
+      device: "auto" // auto | gpu | cpu
     });
   }
   const storageKey = () => `continuum.render.settings.${api()?.projectId?.() || "default"}`;
@@ -106,6 +107,22 @@
     return Object.assign(scene, { textures });
   }
 
+  // ---------- device choice ----------
+  const G = global.ContinuumRenderGPU;
+  function gpuInfo() { return G ? G.available() : { ok: false, reason: "The GPU renderer is not loaded." }; }
+  // Automatic uses the graphics card when it is a real one and the scene fits; a
+  // software-emulated WebGL (no graphics card) is slower than the worker pool.
+  function chooseDevice(compiled, s) {
+    const want = s.device || "auto";
+    if (want === "cpu" || !G) return { device: "cpu", note: "" };
+    const info = gpuInfo();
+    if (!info.ok) return { device: "cpu", note: want === "gpu" ? `${info.reason} Using the processor.` : "" };
+    const fit = G.supports(compiled);
+    if (!fit.ok) return { device: "cpu", note: want === "gpu" ? `${fit.reason} Using the processor.` : fit.reason };
+    if (want === "auto" && info.software) return { device: "cpu", note: "" };
+    return { device: "gpu", note: "" };
+  }
+
   // ---------- render session (worker pool) ----------
   class RenderSession {
     constructor() {
@@ -142,7 +159,11 @@
       this.frame = frame;
       this.state = { version, settings: s, compiled, frame, target: Math.max(1, s.samples | 0), queued: 0, jobs: [], pending: 0, started: performance.now(), buildMs: performance.now() - t0, done: false, nextPasses: 1 };
       const promise = new Promise(resolve => { this.state.resolve = resolve; });
-      this.emit("start", { triangles: compiled.triangleCount, buildMs: this.state.buildMs });
+      const device = chooseDevice(compiled, s);
+      this.state.device = device.device;
+      this.state.deviceNote = device.note;
+      this.emit("start", { triangles: compiled.triangleCount, buildMs: this.state.buildMs, device: device.device, note: device.note });
+      if (device.device === "gpu") { this.runGpu(); return promise; }
       const workers = this.pool();
       if (!workers.length) { this.runInline(); return promise; }
       for (const worker of workers) { worker.busy = false; worker.postMessage({ type: "scene", scene: compiled, version }); }
@@ -186,6 +207,33 @@
       }
       this.pump();
     }
+    // Graphics card: trace a growing number of samples per tick (about 30 ms of GPU
+    // work), read the sums back a few times a second, and keep the page responsive.
+    runGpu() {
+      const st = this.state;
+      let tracer;
+      try { tracer = G.createTracer(st.compiled, st.settings); } catch (error) { st.device = "cpu"; st.deviceNote = `Graphics card failed (${error.message}); using the processor.`; this.emit("device", { device: "cpu", note: st.deviceNote }); const workers = this.pool(); if (!workers.length) this.runInline(); else { for (const worker of workers) { worker.busy = false; worker.postMessage({ type: "scene", scene: st.compiled, version: st.version }); } this.pump(); } return; }
+      st.tracer = tracer;
+      let batch = 1, lastRead = 0;
+      const step = () => {
+        if (this.state !== st || st.done) { tracer.dispose(); return; }
+        const left = st.target - tracer.passes;
+        const t0 = performance.now();
+        tracer.pass(Math.min(batch, left));
+        tracer.finish();
+        const ms = performance.now() - t0;
+        if (ms < 15) batch = Math.min(256, batch * 2); else if (ms > 60 && batch > 1) batch = Math.max(1, batch >> 1);
+        const doneNow = tracer.passes >= st.target;
+        if (doneNow || performance.now() - lastRead > 220) {
+          tracer.read(st.frame);
+          lastRead = performance.now();
+          this.emit("progress", this.stats());
+        }
+        if (doneNow) { tracer.dispose(); this.finish(); return; }
+        global.setTimeout(step, 0);
+      };
+      global.setTimeout(step, 0);
+    }
     // Fallback when workers are unavailable: render on the page in small slices.
     runInline() {
       const st = this.state;
@@ -207,7 +255,7 @@
       const s = st.frame.samples;
       for (let i = 0; i < s.length; i++) { if (s[i] < min) min = s[i]; total += s[i]; }
       const seconds = (performance.now() - st.started) / 1000;
-      return { samples: min === Infinity ? 0 : min, target: st.target, seconds, pathsPerSecond: total / Math.max(0.001, seconds), frame: st.frame, settings: st.settings, done: st.done };
+      return { samples: min === Infinity ? 0 : min, target: st.target, seconds, pathsPerSecond: total / Math.max(0.001, seconds), frame: st.frame, settings: st.settings, done: st.done, device: st.device || "cpu", note: st.deviceNote || "" };
     }
     finish() {
       const st = this.state;
@@ -360,6 +408,8 @@
       ${sel("output.format", "Save as", [["png", "PNG image"], ["exr", "OpenEXR (float, with passes)"], ["both", "PNG + EXR"]], "wide")}
       ${chk("transparentBackground", "Transparent background")}`)}
     ${section("sampling", "Quality & lighting", `
+      ${sel("device", "Render on", [["auto", "Automatic (graphics card when it can)"], ["gpu", "Graphics card"], ["cpu", "Processor (all cores)"]], "wide")}
+      <p class="rsHint" id="renderDeviceHint"></p>
       ${num("samples", "Samples per pixel", 'min="1" max="100000" step="1"')}
       ${num("maxBounces", "Light bounces", 'min="1" max="64" step="1"')}
       ${chk("denoise.enabled", "Denoise finished renders")}
@@ -386,7 +436,7 @@
       <button class="rsBtn" type="button" id="renderAddAll">Add layer: everything</button>
       <p class="rsHint">Each enabled layer renders separately in Batch Render. Render uses the first enabled layer.</p>`, true)}
     ${section("batch", "Batch render", `
-      ${sel("batch.cameras", "Cameras", [["all", "Current view + every camera"], ["cameras", "Scene cameras only"], ["current", "Selected camera only"]], "wide")}
+      ${sel("batch.cameras", "Cameras", [["all", "Current view + every camera"], ["cameras", "Scene cameras only"], ["current", "Selected camera only"], ["sequence", "Camera sequence (shots)"]], "wide")}
       ${chk("batch.frames", "Frame range (animation)")}
       ${num("batch.start", "Start frame", 'step="1"')}${num("batch.end", "End frame", 'step="1"')}${num("batch.step", "Every n frames", 'min="1" step="1"')}
       ${sel("batch.format", "Files", [["png", "PNG"], ["exr", "EXR"], ["both", "PNG + EXR"]])}
@@ -425,6 +475,10 @@
       if (rig && key === "dof.focusDistance") value = Number(rig.rig.focusDistance) || 0;
       if (input.type === "checkbox") input.checked = Boolean(value); else input.value = value == null ? "" : value;
     }
+    const gpu = gpuInfo();
+    $("#renderDeviceHint", root).textContent = gpu.ok
+      ? `Graphics card: ${gpu.renderer}${gpu.software ? " (software emulation, so Automatic uses the processor)" : ""}. Both give the same image; the graphics card is usually many times faster.`
+      : `${gpu.reason} Renders use the processor.`;
     $("#renderDofHint", root).textContent = selectedCameraRig()
       ? `Editing depth of field on “${selectedCameraRig().name}”. It is saved with the camera.`
       : "Lower f-stop = blurrier background. Focus distance 0 focuses on the point the camera looks at.";
@@ -569,18 +623,19 @@
     const running = type === "start" || type === "progress";
     $("#renderStop", root).disabled = !running && !batchRunning;
     $("#renderStart", root).disabled = running && !interactive;
-    if (type === "start") { denoised = null; setStatus(`Preparing ${detail.triangles.toLocaleString()} triangles…`); $("#renderBar", root).style.width = "0"; }
+    if (type === "start") { denoised = null; setStatus(`Preparing ${detail.triangles.toLocaleString()} triangles…${detail.note ? ` ${detail.note}` : ""}`); $("#renderBar", root).style.width = "0"; }
     if (type === "progress") {
       draw(false);
       const p = detail;
       $("#renderBar", root).style.width = `${Math.min(100, (p.samples / p.target) * 100)}%`;
-      if (!batchRunning) setStatus(`${p.samples} / ${p.target} samples · ${fmtTime(p.seconds)} · ${fmtRate(p.pathsPerSecond)}`);
+      if (!batchRunning) setStatus(`${p.samples} / ${p.target} samples · ${fmtTime(p.seconds)} · ${fmtRate(p.pathsPerSecond)} · ${p.device === "gpu" ? "graphics card" : "processor"}`);
     }
     if (type === "done") {
       draw(true);
       $("#renderBar", root).style.width = "100%";
       $("#renderSave", root).disabled = false;
-      if (!batchRunning) setStatus(`Done · ${detail.target} samples in ${fmtTime(detail.seconds)} · ${detail.settings.width}×${detail.settings.height}${settings.denoise.enabled && denoised ? ` · denoised in ${fmtTime(denoised.ms / 1000)}` : ""}`);
+      if (!batchRunning) setStatus(`Done · ${detail.target} samples in ${fmtTime(detail.seconds)} · ${detail.settings.width}×${detail.settings.height} · ${detail.device === "gpu" ? "graphics card" : "processor"}${settings.denoise.enabled && denoised ? ` · denoised in ${fmtTime(denoised.ms / 1000)}` : ""}${detail.note ? ` · ${detail.note}` : ""}`);
+      root.dataset.renderDevice = detail.device;
       root.dataset.renderState = "done";
     }
     if (type === "stopped") { draw(true); $("#renderSave", root).disabled = false; if (!batchRunning) setStatus(`Stopped at ${detail?.samples ?? 0} samples.`); root.dataset.renderState = "stopped"; }
@@ -657,6 +712,14 @@
     if (!chosen.length) chosen = cams.slice(0, 1);
     const layers = settings.layers.filter(l => l.enabled);
     const anim = global.ContinuumAnimation;
+    // Camera sequence: every frame of every enabled shot, numbered in sequence order.
+    const AK = global.ContinuumAnimationKernel;
+    if (b.cameras === "sequence" && AK && anim?.setTime) {
+      const frames = AK.sequenceFrames(AK.settingsOf(api()?.scene?.() || []), b.step);
+      const jobs = [];
+      for (const layer of layers) for (const at of frames) jobs.push({ layer, cam: { id: at.shot.cameraId, name: at.shot.name }, frame: at.frame, seqFrame: at.seqFrame, shot: at.shot.name });
+      return jobs;
+    }
     const frames = [];
     if (b.frames && anim?.setTime) for (let f = Number(b.start); f <= Number(b.end); f += Math.max(1, Number(b.step) || 1)) frames.push(f);
     const jobs = [];
@@ -681,7 +744,7 @@
       for (let i = 0; i < jobs.length && batchRunning; i++) {
         const job = jobs[i];
         if (job.frame != null) { anim.setTime(job.frame); api()?.refreshViewport?.(); await new Promise(r => global.setTimeout(r, 30)); }
-        setStatus(`Batch ${i + 1} / ${jobs.length}: ${job.layer.name} · ${job.cam.name}${job.frame != null ? ` · frame ${job.frame}` : ""}`);
+        setStatus(`Batch ${i + 1} / ${jobs.length}: ${job.layer.name} · ${job.cam.name}${job.seqFrame != null ? ` · sequence frame ${job.seqFrame}` : job.frame != null ? ` · frame ${job.frame}` : ""}`);
         const scene = sceneFor({ layer: job.layer, cameraId: job.cam.id });
         if (!scene.objects.length) continue;
         await withTextures(scene);
@@ -689,7 +752,9 @@
         canvas.width = settings.width; canvas.height = settings.height;
         const frame = await session.start(scene, settings);
         if (!frame || !batchRunning) break;
-        const name = [safe(job.layer.name), safe(job.cam.name), job.frame != null ? `f${String(job.frame).padStart(4, "0")}` : ""].filter(Boolean).join("_");
+        const name = job.seqFrame != null
+          ? [safe(job.layer.name), `seq_f${String(job.seqFrame).padStart(4, "0")}`].join("_")
+          : [safe(job.layer.name), safe(job.cam.name), job.frame != null ? `f${String(job.frame).padStart(4, "0")}` : ""].filter(Boolean).join("_");
         if (format === "png" || format === "both") {
           files.push({ name: `${name}.png`, bytes: new Uint8Array(await (await rgbaToPngBlob(K.toDisplay(finalFrame(frame), settings.colorManagement, settings.transparentBackground), frame.width, frame.height)).arrayBuffer()) });
           for (const [pass] of PASSES.slice(1)) if (settings.aovs[pass]) files.push({ name: `passes/${name}_${pass}.png`, bytes: new Uint8Array(await (await rgbaToPngBlob(K.aovToDisplay(frame, pass), frame.width, frame.height)).arrayBuffer()) });
@@ -704,7 +769,8 @@
       batchRunning = false;
       $("#renderStop", root).disabled = true;
       if (files.length) {
-        const manifest = { generator: "Continuum renderer " + K.VERSION, created: new Date().toISOString(), width: settings.width, height: settings.height, samples: settings.samples, colorManagement: settings.colorManagement, files: files.map(f => f.name) };
+        const seqJobs = jobs.filter(j => j.seqFrame != null);
+        const manifest = { generator: "Continuum renderer " + K.VERSION, ...(seqJobs.length ? { sequence: seqJobs.filter(j => j.layer === jobs[0].layer).map(j => ({ frame: j.seqFrame, shot: j.shot, camera: j.cam.id, sceneFrame: j.frame })) } : {}), created: new Date().toISOString(), width: settings.width, height: settings.height, samples: settings.samples, colorManagement: settings.colorManagement, files: files.map(f => f.name) };
         files.push({ name: "manifest.json", bytes: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) });
         download(new Blob([K.encodeZip(files)], { type: "application/zip" }), `${stem()}-batch.zip`);
         setStatus(`${finished ? "Batch done" : "Batch stopped"}: ${files.length - 1} file${files.length === 2 ? "" : "s"} in ${fmtTime((performance.now() - started) / 1000)}, saved as one ZIP.`);
