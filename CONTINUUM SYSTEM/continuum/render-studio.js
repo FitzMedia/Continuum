@@ -33,7 +33,8 @@
       dof: { fStop: 0, focusDistance: 0 },
       layers: [{ id: "beauty", name: "Beauty", enabled: true, objectIds: null, override: "none" }],
       batch: { cameras: "all", frames: false, start: 1, end: 24, step: 1, format: "png" },
-      output: { format: "png" }
+      output: { format: "png" },
+      denoise: { enabled: true, strength: 1 }
     });
   }
   const storageKey = () => `continuum.render.settings.${api()?.projectId?.() || "default"}`;
@@ -44,7 +45,7 @@
     if (!saved) return d;
     return Object.assign(d, saved, {
       environment: Object.assign(d.environment, saved.environment), colorManagement: Object.assign(d.colorManagement, saved.colorManagement),
-      aovs: Object.assign(d.aovs, saved.aovs), dof: Object.assign(d.dof, saved.dof), batch: Object.assign(d.batch, saved.batch), output: Object.assign(d.output, saved.output),
+      aovs: Object.assign(d.aovs, saved.aovs), dof: Object.assign(d.dof, saved.dof), denoise: Object.assign(d.denoise, saved.denoise), batch: Object.assign(d.batch, saved.batch), output: Object.assign(d.output, saved.output),
       layers: Array.isArray(saved.layers) && saved.layers.length ? saved.layers : d.layers
     });
   }
@@ -63,6 +64,46 @@
     if (cam.id === "view") Object.assign(camera, { fStop: Number(settings.dof.fStop) || 0, focusDistance: Number(settings.dof.focusDistance) || 0 });
     const layered = K.applyLayer({ objects: snap.objects }, options.layer || null);
     return { objects: layered.objects, lights: snap.lights, camera, environment: settings.environment, cameraName: cam.name || "Camera", cameras: cams };
+  }
+
+  // ---------- textures ----------
+  // Image textures are project files stored by hash; decode each once and keep it.
+  const textureCache = new Map();
+  function imageHashes(objects) {
+    const hashes = new Set();
+    for (const o of objects) for (const node of Object.values(o.material?.graph?.nodes || {})) {
+      if (node.type !== "image") continue;
+      if (node.params?.image) hashes.add(node.params.image);
+      for (const h of Object.values(node.params?.udim || {})) if (h) hashes.add(h);
+    }
+    return [...hashes].filter(h => /^[a-f0-9]{64}$/.test(h));
+  }
+  async function decodeTexture(hash) {
+    if (textureCache.has(hash)) return textureCache.get(hash);
+    const promise = (async () => {
+      const response = await fetch(`/api/sentra/continuum/artifacts/${hash}`);
+      if (!response.ok) throw new Error(`Texture ${hash.slice(0, 8)} could not be loaded.`);
+      const bitmap = await createImageBitmap(await response.blob());
+      const canvas = doc.createElement("canvas");
+      canvas.width = bitmap.width; canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0);
+      const bytes = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      const data = new Float32Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) data[i] = bytes[i] / 255;
+      return { width: bitmap.width, height: bitmap.height, data };
+    })();
+    textureCache.set(hash, promise);
+    try { return await promise; } catch (error) { textureCache.delete(hash); throw error; }
+  }
+  async function withTextures(scene) {
+    const textures = {};
+    const missing = [];
+    for (const hash of imageHashes(scene.objects)) {
+      try { textures[hash] = await decodeTexture(hash); } catch (_) { missing.push(hash); }
+    }
+    if (missing.length) notify(`${missing.length} texture image${missing.length === 1 ? "" : "s"} could not be loaded and will show as magenta.`, true);
+    return Object.assign(scene, { textures });
   }
 
   // ---------- render session (worker pool) ----------
@@ -263,6 +304,17 @@
   let interactiveTimer = 0;
   let batchRunning = false;
   let lastDraw = 0;
+  let denoised = null; // { frame, source } for the finished frame
+
+  // The denoised version of a finished frame (computed once, when shown or saved).
+  function finalFrame(frame) {
+    if (!frame || !settings.denoise.enabled) return frame;
+    if (denoised && denoised.source === frame && denoised.strength === settings.denoise.strength) return denoised.frame;
+    const started = performance.now();
+    denoised = { source: frame, strength: settings.denoise.strength, frame: K.denoisedFrame(frame, { strength: settings.denoise.strength }) };
+    denoised.ms = performance.now() - started;
+    return denoised.frame;
+  }
 
   function section(id, title, body, collapsed) {
     return `<section class="rsSection${collapsed ? " collapsed" : ""}" data-rs-section="${id}"><h4 tabindex="0" role="button">${title}</h4><div class="rsFields">${body}</div></section>`;
@@ -310,6 +362,8 @@
     ${section("sampling", "Quality & lighting", `
       ${num("samples", "Samples per pixel", 'min="1" max="100000" step="1"')}
       ${num("maxBounces", "Light bounces", 'min="1" max="64" step="1"')}
+      ${chk("denoise.enabled", "Denoise finished renders")}
+      ${num("denoise.strength", "Denoise strength", 'min="0.25" max="4" step="0.25"')}
       ${sel("lighting", "Lights", [["auto", "Scene lights, or studio if none"], ["scene", "Scene lights only"], ["studio", "Studio lighting"]], "wide")}
       ${sel("environment.mode", "Background light", [["studio", "Studio"], ["sky", "Sky"], ["color", "Solid colour"], ["none", "None (black)"]])}
       ${num("environment.intensity", "Strength", 'min="0" max="20" step="0.1"')}
@@ -488,7 +542,7 @@
     saveSettings();
     if (key === "width" || key === "height" || key === "sizePreset") fillFields();
     renderBatchHint();
-    if (key.startsWith("colorManagement") || key === "transparentBackground") draw(true);
+    if (key.startsWith("colorManagement") || key === "transparentBackground" || key.startsWith("denoise")) draw(true);
     else restartIfLive();
   }
 
@@ -501,6 +555,7 @@
     let scene;
     try { scene = sceneFor({ layer: activeLayer(), cameraId: options.cameraId }); } catch (error) { setStatus(error.message); return null; }
     if (!scene.objects.length) { setStatus("Nothing to render: add a visible object first."); $("#renderEmpty", root).hidden = false; return null; }
+    if (imageHashes(scene.objects).length) { setStatus("Loading textures…"); await withTextures(scene); }
     const s = JSON.parse(JSON.stringify(settings));
     if (options.samples) s.samples = options.samples;
     const canvas = $("#renderCanvas", root);
@@ -514,7 +569,7 @@
     const running = type === "start" || type === "progress";
     $("#renderStop", root).disabled = !running && !batchRunning;
     $("#renderStart", root).disabled = running && !interactive;
-    if (type === "start") { setStatus(`Preparing ${detail.triangles.toLocaleString()} triangles…`); $("#renderBar", root).style.width = "0"; }
+    if (type === "start") { denoised = null; setStatus(`Preparing ${detail.triangles.toLocaleString()} triangles…`); $("#renderBar", root).style.width = "0"; }
     if (type === "progress") {
       draw(false);
       const p = detail;
@@ -525,7 +580,7 @@
       draw(true);
       $("#renderBar", root).style.width = "100%";
       $("#renderSave", root).disabled = false;
-      if (!batchRunning) setStatus(`Done · ${detail.target} samples in ${fmtTime(detail.seconds)} · ${detail.settings.width}×${detail.settings.height}`);
+      if (!batchRunning) setStatus(`Done · ${detail.target} samples in ${fmtTime(detail.seconds)} · ${detail.settings.width}×${detail.settings.height}${settings.denoise.enabled && denoised ? ` · denoised in ${fmtTime(denoised.ms / 1000)}` : ""}`);
       root.dataset.renderState = "done";
     }
     if (type === "stopped") { draw(true); $("#renderSave", root).disabled = false; if (!batchRunning) setStatus(`Stopped at ${detail?.samples ?? 0} samples.`); root.dataset.renderState = "stopped"; }
@@ -546,7 +601,10 @@
     const enabled = { albedo: Boolean(frame.albedo), normal: Boolean(frame.normal), depth: Boolean(frame.depth), objectId: Boolean(frame.objectId) };
     $$("[data-rs-pass]", root).forEach(b => { b.disabled = b.dataset.rsPass !== "beauty" && !enabled[b.dataset.rsPass]; });
     if (activePass !== "beauty" && !enabled[activePass]) activePass = "beauty";
-    const bytes = passBytes(frame, activePass, { colorManagement: settings.colorManagement, transparentBackground: settings.transparentBackground && s.transparentBackground });
+    // Finished (or stopped) renders show denoised; renders in progress show the raw samples.
+    const finished = !session.state || session.state.done;
+    const shown = activePass === "beauty" && finished ? finalFrame(frame) : frame;
+    const bytes = passBytes(shown, activePass, { colorManagement: settings.colorManagement, transparentBackground: settings.transparentBackground && s.transparentBackground });
     const canvas = $("#renderCanvas", root);
     if (canvas.width !== frame.width || canvas.height !== frame.height) { canvas.width = frame.width; canvas.height = frame.height; }
     canvas.getContext("2d").putImageData(new ImageData(bytes, frame.width, frame.height), 0, 0);
@@ -572,12 +630,22 @@
     if (!frame) return;
     const name = `${stem()}-render`;
     if (format === "exr") {
-      download(new Blob([K.encodeExr(frame.width, frame.height, K.exrChannels(frame, settings.aovs))], { type: "image/x-exr" }), `${name}.exr`);
+      download(new Blob([K.encodeExr(frame.width, frame.height, exrWithDenoise(frame))], { type: "image/x-exr" }), `${name}.exr`);
     } else {
-      const blob = await rgbaToPngBlob(passBytes(frame, activePass, settings), frame.width, frame.height);
+      const blob = await rgbaToPngBlob(passBytes(activePass === "beauty" ? finalFrame(frame) : frame, activePass, settings), frame.width, frame.height);
       download(blob, `${name}${activePass === "beauty" ? "" : "-" + activePass}.png`);
     }
     notify(`Saved ${name}.${format}`);
+  }
+
+  // EXR: with denoising on, R/G/B hold the denoised image and noisy.R/G/B the raw one.
+  function exrWithDenoise(frame) {
+    const channels = K.exrChannels(frame, settings.aovs);
+    if (!settings.denoise.enabled) return channels;
+    const clean = K.exrChannels(finalFrame(frame), {});
+    channels["noisy.R"] = channels.R; channels["noisy.G"] = channels.G; channels["noisy.B"] = channels.B;
+    channels.R = clean.R; channels.G = clean.G; channels.B = clean.B;
+    return channels;
   }
 
   // ---------- batch ----------
@@ -616,16 +684,17 @@
         setStatus(`Batch ${i + 1} / ${jobs.length}: ${job.layer.name} · ${job.cam.name}${job.frame != null ? ` · frame ${job.frame}` : ""}`);
         const scene = sceneFor({ layer: job.layer, cameraId: job.cam.id });
         if (!scene.objects.length) continue;
+        await withTextures(scene);
         const canvas = $("#renderCanvas", root);
         canvas.width = settings.width; canvas.height = settings.height;
         const frame = await session.start(scene, settings);
         if (!frame || !batchRunning) break;
         const name = [safe(job.layer.name), safe(job.cam.name), job.frame != null ? `f${String(job.frame).padStart(4, "0")}` : ""].filter(Boolean).join("_");
         if (format === "png" || format === "both") {
-          files.push({ name: `${name}.png`, bytes: new Uint8Array(await (await rgbaToPngBlob(K.toDisplay(frame, settings.colorManagement, settings.transparentBackground), frame.width, frame.height)).arrayBuffer()) });
+          files.push({ name: `${name}.png`, bytes: new Uint8Array(await (await rgbaToPngBlob(K.toDisplay(finalFrame(frame), settings.colorManagement, settings.transparentBackground), frame.width, frame.height)).arrayBuffer()) });
           for (const [pass] of PASSES.slice(1)) if (settings.aovs[pass]) files.push({ name: `passes/${name}_${pass}.png`, bytes: new Uint8Array(await (await rgbaToPngBlob(K.aovToDisplay(frame, pass), frame.width, frame.height)).arrayBuffer()) });
         }
-        if (format === "exr" || format === "both") files.push({ name: `${name}.exr`, bytes: K.encodeExr(frame.width, frame.height, K.exrChannels(frame, settings.aovs)) });
+        if (format === "exr" || format === "both") files.push({ name: `${name}.exr`, bytes: K.encodeExr(frame.width, frame.height, exrWithDenoise(frame)) });
       }
     } catch (error) {
       setStatus(`Batch failed: ${error.message}`);
@@ -712,7 +781,8 @@
   global.ContinuumRender = {
     session, command, open, close, isOpen, renderNow, batchRender, setInteractive,
     settings: () => settings, update(patch) { settings = Object.assign(settings || loadSettings(), patch); saveSettings(); if (root) fillFields(); return settings; },
-    scene: options => sceneFor(options || {})
+    scene: options => sceneFor(options || {}),
+    withTextures
   };
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", init); else init();
 })(window);

@@ -2272,7 +2272,11 @@
               },
               {
                 "label": "Shader Graph",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-graph-command=\"open\"]"
+                }
               },
               {
                 "label": "Lights",
@@ -2289,19 +2293,35 @@
             "items": [
               {
                 "label": "Texture Placement",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-graph-command=\"placement\"]"
+                }
               },
               {
                 "label": "Image Textures",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-graph-command=\"image\"]"
+                }
               },
               {
                 "label": "Procedural Textures",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-graph-command=\"procedural\"]"
+                }
               },
               {
                 "label": "UDIM Workflows",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-graph-command=\"udim\"]"
+                }
               }
             ]
           },

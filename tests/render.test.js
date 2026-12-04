@@ -272,3 +272,135 @@ test("smooth shading survives meshes whose triangle winding disagrees with their
     assert.ok(worst < 0.02, `normal error ${worst.toFixed(4)} rad (flat facets are ~0.1)`);
   }
 });
+
+// ---------- shader graphs, textures and denoising (batch 11 part 2) ----------
+const N = require("../CONTINUUM SYSTEM/continuum/render-nodes.js");
+
+test("shader graphs are validated: one output, known nodes, real sockets, no loops", () => {
+  assert.deepEqual(N.validateGraph(N.PRESETS.marble()), []);
+  assert.match(N.validateGraph({ nodes: { a: { type: "checker" } }, links: [] }).join(), /exactly one Material Output/);
+  assert.match(N.validateGraph({ nodes: { o: { type: "output" }, x: { type: "teapot" } }, links: [] }).join(), /Unknown node type/);
+  assert.match(N.validateGraph({ nodes: { o: { type: "output" }, c: { type: "checker" } }, links: [{ from: ["c", "colour"], to: ["o", "baseColor"] }] }).join(), /not an output/);
+  const loop = { nodes: { o: { type: "output" }, a: { type: "mix" }, b: { type: "mix" } }, links: [{ from: ["a", "color"], to: ["b", "a"] }, { from: ["b", "color"], to: ["a", "a"] }, { from: ["a", "color"], to: ["o", "baseColor"] }] };
+  assert.match(N.validateGraph(loop).join(), /loop/);
+  // An invalid graph is ignored by the renderer instead of breaking the render.
+  const scene = K.compileScene({ objects: [Object.assign(quad("q", [0, 0, 0], 100, 1, { color: [0.5, 0.5, 0.5, 1], graph: loop }))] });
+  assert.equal(scene.materials[0].graph, null);
+});
+
+test("a checker graph paints alternating squares in object space, in millimetres", () => {
+  const graph = { nodes: { o: { type: "output" }, c: { type: "checker", params: { size: 10, color1: "#ffffff", color2: "#000000" } } }, links: [{ from: ["c", "color"], to: ["o", "baseColor"] }] };
+  const plane = quad("floor", [0, 0, 0], 200, 1, { color: [0.5, 0.5, 0.5, 1], roughness: 1, specular: 0, graph });
+  plane.localPositions = plane.positions.slice();
+  const scene = K.compileScene({ objects: [plane], lights: [{ type: "directional", position: [0, 100, 0], target: [0, 0, 0], intensity: 1, angle: 0 }], environment: { mode: "none" } });
+  const s = settingsWith({ maxBounces: 1, lighting: "scene" });
+  const at = (x, z) => average(scene, s, [x, 10, z], [0, -1, 0], 4);
+  assert.ok(Math.abs(at(5, 5) - 1) < 1e-3, `white square ${at(5, 5)}`);
+  assert.ok(at(15, 5) < 1e-3, `black square ${at(15, 5)}`);
+  assert.ok(Math.abs(at(15, 15) - 1) < 1e-3, "diagonal neighbour is white again");
+});
+
+test("image textures: bilinear sampling, sRGB decoding, UDIM tiles and box projection", () => {
+  const tex = { width: 2, height: 2, data: Float32Array.of(1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1) };
+  // v points up: v near 1 is the top row (red, green); v near 0 the bottom row (blue, white).
+  assert.deepEqual(Array.from(N.sampleImage(tex, 0.25, 0.75, true)), [1, 0, 0, 1]);
+  assert.deepEqual(Array.from(N.sampleImage(tex, 0.75, 0.25, true)), [1, 1, 1, 1]);
+  const mid = N.sampleImage(tex, 0.5, 0.5, false);
+  assert.ok(mid.every((v, i) => Math.abs(v - [0.5, 0.5, 0.5, 1][i]) < 1e-6), `centre blends all four: ${mid}`);
+  assert.equal(N.udimTile(0.3, 0.2), 1001); assert.equal(N.udimTile(1.5, 0.2), 1002); assert.equal(N.udimTile(0.3, 1.4), 1011);
+  const grey = { width: 1, height: 1, data: Float32Array.of(0.5, 0.5, 0.5, 1) };
+  const node = (params, ctx) => N.NODES.image.eval({ vector: null }, params, Object.assign({ textures: { g: grey, t1: tex, t2: grey }, uv: [0.5, 0.5], object: [0, 0, 0], objectNormal: [0, 1, 0] }, ctx), {});
+  assert.ok(Math.abs(node({ image: "g", colorSpace: "srgb" }).color[0] - 0.2140) < 1e-3, "sRGB 0.5 decodes to linear 0.214");
+  assert.equal(node({ image: "g", colorSpace: "linear" }).color[0], 0.5, "data maps are not decoded");
+  assert.equal(node({ udim: { 1001: "t1", 1002: "g" }, colorSpace: "linear" }, { uv: [1.5, 0.5] }).color[0], 0.5, "u 1.5 reads tile 1002");
+  assert.deepEqual(node({ image: "missing" }).color, [1, 0, 1], "missing images show magenta");
+  assert.equal(node({ image: "g", projection: "box", colorSpace: "linear" }).color[0], 0.5, "box projection needs no UVs");
+});
+
+test("an image in box mode varies across an object with no UV map", () => {
+  const graph = N.PRESETS.image("t", "t.png");
+  graph.nodes.img.params.projection = "box"; graph.nodes.img.params.boxSize = 10; graph.nodes.img.params.colorSpace = "linear";
+  N.matchCoordinates(graph, "img");
+  const coordLink = graph.links.find(l => graph.nodes[l.from[0]].type === "texcoord");
+  assert.equal(coordLink.from[1], "object", "box mode reads object coordinates");
+  const tex = { width: 2, height: 2, data: Float32Array.of(1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1) };
+  const run = N.compileGraph(graph);
+  const seen = new Set();
+  for (let x = 0; x < 10; x += 2.5) for (let z = 0; z < 10; z += 2.5)
+    seen.add(run({ textures: { t: tex }, uv: [0, 0], object: [x, 0, z], objectNormal: [0, 1, 0], world: [x, 0, z] }).base[0].toFixed(2));
+  assert.ok(seen.size > 1, `colour should vary, got ${[...seen]}`);
+  graph.nodes.img.params.projection = "uv"; N.matchCoordinates(graph, "img");
+  assert.equal(coordLink.from[1], "uv", "switching back to UV relinks UVs");
+});
+
+test("UV-mapped image textures render through the whole path", () => {
+  const graph = N.PRESETS.image("hash", "test.png");
+  Object.assign(graph.nodes.img.params, { colorSpace: "linear", interpolation: "closest" });
+  const plane = quad("floor", [0, 0, 0], 100, 1, { color: [1, 1, 1, 1], roughness: 1, specular: 0, graph });
+  plane.uvs = [0, 0, 1, 0, 1, 1, 0, 1]; // corners (-x,-z) (x,-z) (x,z) (-x,z)
+  const tex = { width: 2, height: 1, data: Float32Array.of(0.2, 0.2, 0.2, 1, 0.8, 0.8, 0.8, 1) };
+  const scene = K.compileScene({ objects: [plane], textures: { hash: tex }, lights: [{ type: "directional", position: [0, 100, 0], target: [0, 0, 0], intensity: 1, angle: 0 }], environment: { mode: "none" } });
+  const s = settingsWith({ maxBounces: 1, lighting: "scene" });
+  assert.ok(Math.abs(average(scene, s, [-40, 10, 0], [0, -1, 0], 2) - 0.2) < 0.02, "left half of the image");
+  assert.ok(Math.abs(average(scene, s, [40, 10, 0], [0, -1, 0], 2) - 0.8) < 0.02, "right half of the image");
+});
+
+test("bump mapping tilts the shading normal but not the geometry", () => {
+  const graph = N.PRESETS.bumpyPaint();
+  const flat = quad("p", [0, 0, 0], 200, 1, { color: [0.8, 0.8, 0.8, 1] });
+  const bumpy = Object.assign({}, flat, { material: { color: [0.8, 0.8, 0.8, 1], graph }, localPositions: flat.positions.slice() });
+  const normalsOf = obj => {
+    const scene = K.compileScene({ objects: [obj] });
+    const out = [];
+    for (let k = 0; k < 30; k++) {
+      const o = [-30 + k * 2.1, 10, 3.3], d = [0, -1, 0];
+      const hit = K.intersect(scene, o, d, Infinity), h = K._internal.hitInfo(scene, hit, d);
+      out.push(K._internal.shadeMaterial ? null : null);
+      const ctx = K._internal.surfaceContext(scene, hit, o.map((v, i) => v + d[i] * hit.t), h.ns);
+      const ev = N.compileGraph(scene.materials[0].graph || { nodes: { o: { type: "output" } }, links: [] }, scene.materials[0]);
+      const r = ev(ctx);
+      out.push(r.bump ? Math.hypot(...r.bump) : 0);
+      assert.equal(hit.t.toFixed(6), (10).toFixed(6), "the surface itself stays flat");
+    }
+    return out.filter(v => v !== null);
+  };
+  assert.ok(normalsOf(flat).every(v => v === 0));
+  const tilts = normalsOf(bumpy);
+  assert.ok(Math.max(...tilts) > 0.05 && new Set(tilts.map(v => v.toFixed(3))).size > 10, "the normal varies across the surface");
+});
+
+test("denoising halves the noise on surfaces, keeps edges, and keeps textures sharp", () => {
+  // A checker-textured floor and a ball under a soft light: noisy at 4 samples, reference at 256.
+  const graph = { nodes: { o: { type: "output" }, c: { type: "checker", params: { size: 60, color1: "#e0e0e0", color2: "#303030" } } }, links: [{ from: ["c", "color"], to: ["o", "baseColor"] }] };
+  const floor = quad("floor", [0, 0, 0], 600, 1, { color: [0.7, 0.7, 0.7, 1], roughness: 0.8, graph });
+  floor.localPositions = floor.positions.slice();
+  const scene = K.compileScene({
+    objects: [floor, sphere("ball", [0, 30, 0], 30, { color: [0.8, 0.3, 0.2, 1], roughness: 0.4 })],
+    lights: [{ type: "point", position: [80, 160, 60], intensity: 1.5, radius: 40 }],
+    camera: { eye: [0, 120, 220], target: [0, 20, 0], fov: 0.7 }, environment: { mode: "studio", intensity: 0.4 }
+  });
+  const W = 96, H = 64;
+  const render = spp => { const st = Object.assign(K.defaultSettings(), { width: W, height: H, lighting: "scene", seed: spp }); const f = K.createFrame(W, H, st.aovs); K.renderRows(scene, st, f, 0, H, 0, spp); return f; };
+  const ref = render(256), noisy = render(4);
+  const den = K.denoise(noisy);
+  // Flat areas (uniform surface colour around the pixel) versus edges.
+  const albedoAt = i => (ref.beauty[i * 4 + 3] ? ref.albedo[i * 3] / ref.beauty[i * 4 + 3] : -1);
+  const err = { flat: [0, 0, 0], edge: [0, 0, 0] };
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x, a = albedoAt(i);
+    let flat = true;
+    for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (Math.abs(albedoAt((y + j) * W + x + k) - a) > 0.02) flat = false;
+    const e = err[flat ? "flat" : "edge"];
+    for (let c = 0; c < 3; c++) {
+      const r = ref.beauty[i * 4 + c] / ref.samples[i];
+      e[0] += (noisy.beauty[i * 4 + c] / noisy.samples[i] - r) ** 2; e[1] += (den[i * 4 + c] - r) ** 2; e[2]++;
+    }
+  }
+  const rmse = (e, k) => Math.sqrt(e[k] / e[2]);
+  assert.ok(rmse(err.flat, 1) < 0.55 * rmse(err.flat, 0), `flat areas: ${rmse(err.flat, 0).toFixed(4)} -> ${rmse(err.flat, 1).toFixed(4)}`);
+  assert.ok(rmse(err.edge, 1) <= 1.02 * rmse(err.edge, 0), `edges are not made worse: ${rmse(err.edge, 0).toFixed(4)} -> ${rmse(err.edge, 1).toFixed(4)}`);
+  // Checker squares stay distinct (lighting is filtered with the surface colour divided out).
+  let light = 0, dark = 0, nl = 0, nd = 0;
+  for (let i = 0; i < W * H; i++) { const a = albedoAt(i); if (a > 0.7) { light += den[i * 4 + 1]; nl++; } else if (a >= 0 && a < 0.05) { dark += den[i * 4 + 1]; nd++; } }
+  assert.ok(nl > 100 && nd > 100 && light / nl > 8 * (dark / nd), `light squares ${(light / nl).toFixed(3)} vs dark ${(dark / nd).toFixed(3)}`);
+});

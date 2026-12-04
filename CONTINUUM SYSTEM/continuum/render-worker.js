@@ -1,7 +1,7 @@
 "use strict";
 // Render worker: holds one compiled scene and renders bands of rows on request.
 // Served from the assets route with a policy that allows same-origin scripts only.
-importScripts("/api/sentra/continuum/assets/render-kernel.js");
+importScripts("/api/sentra/continuum/assets/render-nodes.js", "/api/sentra/continuum/assets/render-kernel.js");
 const K = self.ContinuumRenderKernel;
 let scene = null;
 let sceneVersion = -1;

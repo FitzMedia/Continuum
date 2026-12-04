@@ -27,7 +27,8 @@
  * off with the square of distance relative to LIGHT_REFERENCE_MM.
  */
 (function (root) {
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
+  const Nodes = typeof module === "object" && module.exports && typeof require === "function" ? require("./render-nodes.js") : root.ContinuumRenderNodes;
   const LIGHT_REFERENCE_MM = 150;
   const EMISSION_SCALE = 4;
   const RAY_EPS = 1e-3;
@@ -103,8 +104,19 @@
       base, metal, rough, alpha2: Math.max(1e-4, rough * rough),
       transmission: (1 - alpha) * (1 - metal), ior: Number(m?.ior) || 1.5,
       f0d: 0.08 * clamp(m?.specular == null ? 0.5 : Number(m.specular), 0, 1), // dielectric reflectance at normal incidence
-      emission: emission > 0 ? mul(base, emission) : null
+      emission: emission > 0 ? mul(base, emission) : null,
+      emissionStrength: Math.max(0, Number(m?.emission) || 0),
+      graph: m?.graph && Nodes && Nodes.validateGraph(m.graph).length === 0 ? m.graph : null
     };
+  }
+
+  // Shader graphs are compiled lazily in each worker (functions cannot be sent between threads).
+  const graphCache = new WeakMap();
+  function graphEvaluator(m) {
+    if (!m.graph || !Nodes) return null;
+    let fn = graphCache.get(m);
+    if (!fn) { fn = Nodes.compileGraph(m.graph, m); graphCache.set(m, fn); }
+    return fn;
   }
 
   function objectColorId(id) {
@@ -120,6 +132,8 @@
     for (const object of scene.objects || []) {
       const p = object.positions, n = object.normals, idx = object.indices;
       if (!p || !idx || idx.length < 3) continue;
+      const uvs = Array.isArray(object.uvs) || ArrayBuffer.isView(object.uvs) ? (object.uvs.length === (p.length / 3) * 2 ? object.uvs : null) : null;
+      const local = object.localPositions && object.localPositions.length === p.length ? object.localPositions : null;
       const materialIndex = materials.push(compileMaterial(object.material)) - 1;
       const objectIndex = objects.push({ id: String(object.id), name: object.name || "", idColor: objectColorId(object.id) }) - 1;
       for (let i = 0; i + 2 < idx.length; i += 3) {
@@ -133,6 +147,8 @@
           v0, e1, e2,
           n0: hasN ? [n[a], n[a + 1], n[a + 2]] : null, n1: hasN ? [n[b], n[b + 1], n[b + 2]] : null, n2: hasN ? [n[c], n[c + 1], n[c + 2]] : null,
           ng: norm(ng), material: materialIndex, object: objectIndex,
+          uv: uvs ? [uvs[(a / 3) * 2], uvs[(a / 3) * 2 + 1], uvs[(b / 3) * 2], uvs[(b / 3) * 2 + 1], uvs[(c / 3) * 2], uvs[(c / 3) * 2 + 1]] : null,
+          local: local ? [local[a], local[a + 1], local[a + 2], local[b], local[b + 1], local[b + 2], local[c], local[c + 1], local[c + 2]] : null,
           centroid: [(v0[0] + v1[0] + v2[0]) / 3, (v0[1] + v1[1] + v2[1]) / 3, (v0[2] + v1[2] + v2[2]) / 3],
           min: [Math.min(v0[0], v1[0], v2[0]), Math.min(v0[1], v1[1], v2[1]), Math.min(v0[2], v1[2], v2[2])],
           max: [Math.max(v0[0], v1[0], v2[0]), Math.max(v0[1], v1[1], v2[1]), Math.max(v0[2], v1[2], v2[2])]
@@ -140,11 +156,13 @@
       }
     }
     const bvh = buildBvh(tris);
-    const packed = packTriangles(bvh.order.map(i => tris[i]));
+    const needsAttributes = materials.some(m => m.graph);
+    const packed = packTriangles(bvh.order.map(i => tris[i]), needsAttributes);
     return {
       version: VERSION,
       triangleCount: tris.length,
-      tri: packed.tri, triInfo: packed.info,
+      tri: packed.tri, triInfo: packed.info, triAttr: packed.attr,
+      textures: scene.textures || {},
       nodeBounds: bvh.bounds, nodeData: bvh.data, nodeCount: bvh.count,
       materials, objects,
       lights: compileLights(scene),
@@ -155,17 +173,26 @@
   }
 
   // Triangles as one Float32Array: v0, e1, e2, ng, n0, n1, n2 (21 floats).
-  function packTriangles(list) {
+  // With shader graphs, attr holds per-vertex UVs (6) and object-space positions (9).
+  // info[2] flags: 1 = vertex normals, 2 = UVs, 4 = object-space positions.
+  function packTriangles(list, withAttributes) {
     const tri = new Float32Array(list.length * 21);
     const info = new Int32Array(list.length * 3);
+    const attr = withAttributes ? new Float32Array(list.length * 15) : null;
     list.forEach((t, i) => {
       const o = i * 21;
       tri.set(t.v0, o); tri.set(t.e1, o + 3); tri.set(t.e2, o + 6); tri.set(t.ng, o + 9);
       const fallback = t.ng;
       tri.set(t.n0 ? norm(t.n0) : fallback, o + 12); tri.set(t.n1 ? norm(t.n1) : fallback, o + 15); tri.set(t.n2 ? norm(t.n2) : fallback, o + 18);
-      info[i * 3] = t.material; info[i * 3 + 1] = t.object; info[i * 3 + 2] = t.n0 ? 1 : 0;
+      info[i * 3] = t.material; info[i * 3 + 1] = t.object;
+      let flags = t.n0 ? 1 : 0;
+      if (attr) {
+        if (t.uv) { attr.set(t.uv, i * 15); flags |= 2; }
+        if (t.local) { attr.set(t.local, i * 15 + 6); flags |= 4; }
+      }
+      info[i * 3 + 2] = flags;
     });
-    return { tri, info };
+    return { tri, info, attr };
   }
 
   // Binned SAH BVH. Nodes: bounds (6 floats); data = [leftChildOrFirstTri, triCount] (count 0 = inner node).
@@ -333,13 +360,67 @@
     ]);
     // Inside or outside comes from the vertex normals (they point outwards in Continuum
     // meshes even when a mesh's triangle winding does not); without them, from the face.
-    const hasVertexNormals = scene.triInfo[hit.tri * 3 + 2] === 1;
+    const hasVertexNormals = (scene.triInfo[hit.tri * 3 + 2] & 1) === 1;
     const front = dot(hasVertexNormals ? ns : ng, dir) < 0;
     // Turn each normal toward the incoming ray on its own, so smooth shading survives either winding.
     if (dot(ng, dir) > 0) ng = mul(ng, -1);
     if (dot(ns, dir) > 0) ns = mul(ns, -1);
     const info = scene.triInfo;
     return { ng, ns, front, material: scene.materials[info[hit.tri * 3]], object: info[hit.tri * 3 + 1] };
+  }
+
+  // Surface attributes for shader graphs: UV, object-space position/normal, and a way to
+  // nudge the shading point along the surface (for bump mapping).
+  function surfaceContext(scene, hit, p, ns) {
+    const T = scene.tri, o = hit.tri * 21, w = 1 - hit.u - hit.v;
+    const flags = scene.triInfo[hit.tri * 3 + 2];
+    const A = scene.triAttr, a = hit.tri * 15;
+    const e1 = [T[o + 3], T[o + 4], T[o + 5]], e2 = [T[o + 6], T[o + 7], T[o + 8]];
+    const hasUv = A && (flags & 2), hasLocal = A && (flags & 4);
+    const uvAt = (bu, bv) => hasUv ? [(1 - bu - bv) * A[a] + bu * A[a + 2] + bv * A[a + 4], (1 - bu - bv) * A[a + 1] + bu * A[a + 3] + bv * A[a + 5]] : [0, 0];
+    const localAt = (bu, bv, world) => hasLocal ? [0, 1, 2].map(k => (1 - bu - bv) * A[a + 6 + k] + bu * A[a + 9 + k] + bv * A[a + 12 + k]) : world;
+    let objectNormal = scene.tri.slice(o + 9, o + 12);
+    if (hasLocal) {
+      const l1 = [A[a + 9] - A[a + 6], A[a + 10] - A[a + 7], A[a + 11] - A[a + 8]], l2 = [A[a + 12] - A[a + 6], A[a + 13] - A[a + 7], A[a + 14] - A[a + 8]];
+      objectNormal = norm(cross(l1, l2));
+    }
+    // Barycentric change for a world-space step d within the triangle plane.
+    const e11 = dot(e1, e1), e12 = dot(e1, e2), e22 = dot(e2, e2), det = e11 * e22 - e12 * e12 || 1e-12;
+    const baryStep = d => { const d1 = dot(d, e1), d2 = dot(d, e2); return [(e22 * d1 - e12 * d2) / det, (e11 * d2 - e12 * d1) / det]; };
+    const [t, b] = basis(ns);
+    const ctx = {
+      world: p, uv: uvAt(hit.u, hit.v), object: localAt(hit.u, hit.v, p), normal: ns, objectNormal, textures: scene.textures,
+      tangent: t, bitangent: b,
+      nudge(axis, h) {
+        const d = mul(axis === 0 ? t : b, h), [du, dv] = baryStep(d);
+        const world = add(p, d);
+        return Object.assign({}, ctx, { world, uv: uvAt(hit.u + du, hit.v + dv), object: localAt(hit.u + du, hit.v + dv, world), nudge: null });
+      }
+    };
+    return ctx;
+  }
+
+  // Apply a material's shader graph at this point. Returns a material object (possibly the same one).
+  function shadeMaterial(scene, m, hit, p, h) {
+    const evaluate = graphEvaluator(m);
+    if (!evaluate) return { m, ns: h.ns };
+    const ctx = surfaceContext(scene, hit, p, h.ns);
+    const out = evaluate(ctx);
+    const base = out.base || m.base, metal = out.metal ?? m.metal, rough = out.rough ?? m.rough;
+    const emissionStrength = out.emission ?? m.emissionStrength;
+    const alpha = out.alpha ?? (1 - m.transmission / Math.max(1e-6, 1 - m.metal || 1));
+    const shaded = {
+      base, metal, rough, alpha2: Math.max(1e-4, rough * rough), ior: m.ior, f0d: m.f0d,
+      transmission: out.alpha != null ? (1 - alpha) * (1 - metal) : m.transmission,
+      emission: emissionStrength > 0 ? mul(base, emissionStrength * EMISSION_SCALE) : null,
+      emissionStrength
+    };
+    let ns = h.ns;
+    if (out.bump) {
+      ns = norm(add(ns, add(mul(ctx.tangent, out.bump[0]), mul(ctx.bitangent, out.bump[1]))));
+      if (dot(ns, h.ng) < 0.02) ns = h.ns;
+    }
+    return { m: shaded, ns };
   }
 
   // ---------- lights ----------
@@ -520,7 +601,9 @@
       }
       const p = add(o, mul(d, hit.t));
       const h = hitInfo(scene, hit, d);
-      const m = h.material;
+      const shaded = shadeMaterial(scene, h.material, hit, p, h);
+      const m = shaded.m;
+      h.ns = shaded.ns;
       if (depth === 0 && firstHit) {
         firstHit.albedo = m.base; firstHit.normal = h.ns; firstHit.depth = hit.t; firstHit.object = h.object;
       }
@@ -602,7 +685,7 @@
   // A frame can hold a band of rows (rowOffset, rows) of a taller image (height).
   function createFrame(width, height, aovs, rowOffset = 0, rows = height) {
     const n = width * rows;
-    const frame = { width, height, rowOffset, rows, samples: new Uint32Array(n), beauty: new Float32Array(n * 4) };
+    const frame = { width, height, rowOffset, rows, samples: new Uint32Array(n), beauty: new Float32Array(n * 4), lumSq: new Float32Array(n) };
     if (aovs?.albedo) frame.albedo = new Float32Array(n * 3);
     if (aovs?.normal) frame.normal = new Float32Array(n * 3);
     if (aovs?.depth) frame.depth = new Float32Array(n);
@@ -630,6 +713,7 @@
           frame.beauty[i * 4 + 1] += ok ? c[1] : 0;
           frame.beauty[i * 4 + 2] += ok ? c[2] : 0;
           frame.beauty[i * 4 + 3] += first.miss ? 0 : 1;
+          if (ok) { const l = lum(c); frame.lumSq[i] += l * l; }
           if (!first.miss && first.albedo) {
             if (frame.albedo) { frame.albedo[i * 3] += first.albedo[0]; frame.albedo[i * 3 + 1] += first.albedo[1]; frame.albedo[i * 3 + 2] += first.albedo[2]; }
             if (frame.normal) { frame.normal[i * 3] += first.normal[0]; frame.normal[i * 3 + 1] += first.normal[1]; frame.normal[i * 3 + 2] += first.normal[2]; }
@@ -648,8 +732,107 @@
     const offset = (band.rowOffset || 0) * into.width, n = band.width * band.rows;
     for (let i = 0; i < n; i++) into.samples[offset + i] += band.samples[i];
     const addInto = (key, comps) => { if (!into[key] || !band[key]) return; const a = into[key], b = band[key], o = offset * comps; for (let i = 0; i < n * comps; i++) a[o + i] += b[i]; };
-    addInto("beauty", 4); addInto("albedo", 3); addInto("normal", 3); addInto("depth", 1); addInto("objectId", 3);
+    addInto("beauty", 4); addInto("lumSq", 1); addInto("albedo", 3); addInto("normal", 3); addInto("depth", 1); addInto("objectId", 3);
     return into;
+  }
+
+  // ---------- denoiser ----------
+  // Edge-avoiding a-trous wavelet filter (Dammertz et al. 2010) with variance-guided colour
+  // weights (as in SVGF, Schied et al. 2017). Lighting is filtered with the surface colour
+  // divided out, so texture detail stays sharp; normals, depth and coverage stop blur at edges.
+  // Returns a new beauty array of averaged (not summed) RGBA, the same layout as beauty.
+  function denoise(frame, options = {}) {
+    const w = frame.width, h = frame.height, n = w * h;
+    const iterations = Math.max(1, Math.min(6, options.iterations || 4));
+    const strength = Math.max(0.1, Number(options.strength) || 1);
+    const spp = new Float32Array(n);
+    const cov = new Float32Array(n), alb = new Float32Array(n * 3), nrm = new Float32Array(n * 3), dep = new Float32Array(n);
+    let light = new Float32Array(n * 3), variance = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const s = frame.samples[i] || 1;
+      spp[i] = s;
+      const c = frame.beauty[i * 4 + 3];
+      cov[i] = c / s;
+      const r = frame.beauty[i * 4] / s, g = frame.beauty[i * 4 + 1] / s, b = frame.beauty[i * 4 + 2] / s;
+      let a = [1, 1, 1];
+      if (c > 0 && frame.albedo) a = [frame.albedo[i * 3] / c, frame.albedo[i * 3 + 1] / c, frame.albedo[i * 3 + 2] / c].map(v => Math.max(0.02, v));
+      alb[i * 3] = a[0]; alb[i * 3 + 1] = a[1]; alb[i * 3 + 2] = a[2];
+      light[i * 3] = r / a[0]; light[i * 3 + 1] = g / a[1]; light[i * 3 + 2] = b / a[2];
+      if (c > 0 && frame.normal) { const nx = frame.normal[i * 3] / c, ny = frame.normal[i * 3 + 1] / c, nz = frame.normal[i * 3 + 2] / c, l = Math.hypot(nx, ny, nz) || 1; nrm[i * 3] = nx / l; nrm[i * 3 + 1] = ny / l; nrm[i * 3 + 2] = nz / l; }
+      dep[i] = c > 0 && frame.depth ? frame.depth[i] / c : 0;
+      // Variance of the pixel's mean brightness, in demodulated units.
+      const mean = lum([r, g, b]), meanSq = (frame.lumSq ? frame.lumSq[i] : mean * mean * s) / s;
+      const al = Math.max(0.02, lum(a));
+      variance[i] = Math.max(0, meanSq - mean * mean) / s / (al * al);
+    }
+    // A few samples give a poor per-pixel variance estimate, so average it over a 3x3
+    // neighbourhood (same coverage only) before filtering, as SVGF does.
+    {
+      const g = [1 / 4, 1 / 2, 1 / 4], smoothed = new Float32Array(n);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        let sw = 0, sv = 0;
+        for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+          const yy = y + j, xx = x + k;
+          if (yy < 0 || yy >= h || xx < 0 || xx >= w) continue;
+          const q = yy * w + xx;
+          if ((cov[q] > 0.5) !== (cov[p] > 0.5)) continue;
+          const wt = g[j + 1] * g[k + 1];
+          sw += wt; sv += wt * variance[q];
+        }
+        smoothed[p] = sv / sw;
+      }
+      variance = smoothed;
+    }
+    const kernel = [1 / 16, 1 / 4, 3 / 8, 1 / 4, 1 / 16];
+    for (let it = 0; it < iterations; it++) {
+      const step = 1 << it;
+      const out = new Float32Array(n * 3), outVar = new Float32Array(n);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        const lp = lum([light[p * 3], light[p * 3 + 1], light[p * 3 + 2]]);
+        const sigmaL = 2 * Math.sqrt(variance[p]) * strength + 1e-4; // strength 1 = tuned default; higher = smoother
+        const zp = dep[p], covered = cov[p] > 0.5;
+        let sw = 0, sr = 0, sg = 0, sb = 0, sv = 0;
+        for (let j = -2; j <= 2; j++) {
+          const yy = y + j * step;
+          if (yy < 0 || yy >= h) continue;
+          for (let k = -2; k <= 2; k++) {
+            const xx = x + k * step;
+            if (xx < 0 || xx >= w) continue;
+            const q = yy * w + xx;
+            if ((cov[q] > 0.5) !== covered) continue;
+            let wt = kernel[j + 2] * kernel[k + 2];
+            if (q !== p) {
+              if (covered) {
+                const nd = nrm[p * 3] * nrm[q * 3] + nrm[p * 3 + 1] * nrm[q * 3 + 1] + nrm[p * 3 + 2] * nrm[q * 3 + 2];
+                wt *= Math.pow(Math.max(0, nd), 64);
+                wt *= Math.exp(-Math.abs(zp - dep[q]) / (0.02 * zp * step + 1e-3));
+              }
+              const lq = lum([light[q * 3], light[q * 3 + 1], light[q * 3 + 2]]);
+              wt *= Math.exp(-Math.abs(lp - lq) / sigmaL);
+            }
+            if (!(wt > 0)) continue;
+            sw += wt; sr += wt * light[q * 3]; sg += wt * light[q * 3 + 1]; sb += wt * light[q * 3 + 2]; sv += wt * wt * variance[q];
+          }
+        }
+        out[p * 3] = sr / sw; out[p * 3 + 1] = sg / sw; out[p * 3 + 2] = sb / sw;
+        outVar[p] = sv / (sw * sw);
+      }
+      light = out; variance = outVar;
+    }
+    const result = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      result[i * 4] = light[i * 3] * alb[i * 3]; result[i * 4 + 1] = light[i * 3 + 1] * alb[i * 3 + 1]; result[i * 4 + 2] = light[i * 3 + 2] * alb[i * 3 + 2];
+      result[i * 4 + 3] = cov[i];
+    }
+    return result;
+  }
+
+  // A frame-like view whose beauty is the denoised result (samples = 1), for display and saving.
+  function denoisedFrame(frame, options) {
+    const beauty = denoise(frame, options);
+    return Object.assign({}, frame, { beauty, samples: new Uint32Array(frame.width * frame.height).fill(1), denoised: true });
   }
 
   // ---------- colour management ----------
@@ -846,8 +1029,8 @@
   const RenderKernel = {
     VERSION, LIGHT_REFERENCE_MM, EMISSION_SCALE, VIEW_TRANSFORMS: Object.fromEntries(Object.entries(VIEW_TRANSFORMS).map(([k, v]) => [k, v.label])),
     defaultSettings, compileScene, intersect, intersectBrute, renderRows, createFrame, mergeFrame, toDisplay, aovToDisplay,
-    exrChannels, encodeExr, decodeExr, encodeZip, crc32, applyLayer, srgbToLinear, linearToSrgb, environment,
-    _internal: { evalOpaque, sampleVndf, makeRng, studioLights, tracePath, cameraRay, hitInfo }
+    exrChannels, denoise, denoisedFrame, encodeExr, decodeExr, encodeZip, crc32, applyLayer, srgbToLinear, linearToSrgb, environment,
+    _internal: { evalOpaque, sampleVndf, makeRng, studioLights, tracePath, cameraRay, hitInfo, surfaceContext }
   };
   if (typeof module === "object" && module.exports) module.exports = RenderKernel;
   root.ContinuumRenderKernel = RenderKernel;

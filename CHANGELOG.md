@@ -2,6 +2,29 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased — Rendering (batch 11, part 2)
+
+### Shader graph (Rendering › Lighting / Shading › Shader Graph)
+- Node editor for materials: drag nodes, connect sockets, edit settings in the side panel; changes save to the selected objects and a small path-traced preview sphere updates live.
+- Nodes: Texture Coordinates, Texture Placement (move, rotate, scale), Checker, Noise, Voronoi, Wave, Gradient, Image, Colour Ramp, Mix, Math, Invert, Bump, colour and number values. Outputs drive base colour, roughness, metalness, emission, transparency and bump.
+- Presets to start from: checker, marble, wood, rusty metal, bumpy paint, image texture.
+- Graphs are checked before saving (one output, real sockets, no loops) and the problems are listed in plain words.
+
+### Textures
+- Image textures uploaded into the project (stored by content hash), with smooth or pixel-sharp sampling, sRGB or data (linear) colour, and repeat.
+- UV projection, or box projection from three sides for objects with no UV map. Built-in shapes switch to box automatically.
+- UDIM: load a set of tiles at once; tile numbers come from the file names (e.g. `paint.1002.png`).
+- Procedural textures are measured in millimetres, so they keep their size on objects of any size.
+
+### Denoiser
+- Finished renders are denoised (edge-aware, guided by albedo, normal, depth and per-pixel variance). On the test scene, noise on flat areas drops by more than half while edges and textures stay sharp. Can be turned off or made stronger; EXR files keep the raw image as `noisy.R/G/B`.
+
+### Sentra
+- Material operations accept `texture` (checker, marble, wood, rustyMetal, bumpyPaint, or none).
+
+### Testing
+- New kernel tests for graph validation, millimetre-scaled checkers, image sampling, UDIM, box projection, UV textures through the renderer, bump mapping and the denoiser; a browser test covering presets, image upload, UDIM and a denoised textured render.
+
 ## Unreleased — Rendering (batch 11, part 1)
 
 ### Render window (Rendering › Render)
