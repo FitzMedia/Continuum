@@ -2,6 +2,10 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased — Pictures for Sentra
+
+- **scene-render.js:** renders any Continuum scene to a PNG outside the browser with the same path tracer and denoiser as Rendering › Render, using the scene's first shot or camera, or an automatic three-quarter view that frames everything. Hard edges keep crisp shading. Sentra's workbench uses it to show a picture of every part and scene she builds.
+
 ## Unreleased — Effects (batch 12, part 2): liquids, smoke and fire
 
 - **Liquids** (FX › Fluids › Liquid Simulation, Pour Liquid, Fill Object with Liquid): a block or ball of liquid, a pour from a nozzle (width, speed, direction, frames), or any object turned into liquid. Position-based fluid solver: the liquid keeps its volume (within a few percent), splashes off the ground, colliders and rigid bodies, stays inside an optional tank, and is pushed by wind and turbulence. Thickness (water to honey) and surface tension (droplets pull round). A smooth, sealed surface is rebuilt every frame and shows in the viewport, renders and playblasts.
