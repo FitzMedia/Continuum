@@ -1,8 +1,8 @@
 "use strict";
 // FX workspace for the 3D studio (Bifrost / nCloth / nHair-class basics):
 // particle systems and emitters, particle instancer, fields (gravity, wind,
-// turbulence, vortex, radial, drag), rigid bodies and colliders, cloth, ropes
-// and hair. Simulations run in fx-kernel.js; this file creates the effects,
+// turbulence, vortex, radial, drag), rigid bodies and colliders, cloth, ropes,
+// hair, liquids, smoke and fire (fx-fluids.js). Simulations run in fx-kernel.js; this file creates the effects,
 // edits them in the Effects panel, and shows the simulated result in the
 // viewport (and so in renders, playblasts and the camera sequencer) at the
 // current frame. Results are recomputed from the scene (they are
@@ -141,6 +141,25 @@
     }, `${target.name} is now cloth (${rx}×${rz} grid). Add a collider under it and press Play.`);
     openPanel(target.id);
   }
+  // Liquids: a block of liquid, a pour from a nozzle, or filling an object's shape.
+  const Fluids = () => global.ContinuumFluids;
+  function createLiquid(mode = "box") {
+    const D = Fluids().DEFAULTS.liquid, target = solids()[0];
+    if (mode === "object" && !target) { notify("Select the object to fill with liquid.", true); return; }
+    const rig = Object.assign({ kind: "liquid" }, clone(D), mode === "nozzle" ? { source: "nozzle", size: [16, 16, 16], start: 1, end: 48 } : mode === "object" ? { source: "object", object: target.id } : { source: "box", size: [60, 60, 60] });
+    const position = mode === "object" ? target.position.slice() : mode === "nozzle" ? [0, 150, 0] : [0, 80, 0];
+    const o = baseObject(uniqueName(mode === "object" ? `${target.name} liquid` : mode === "nozzle" ? "Pour" : "Liquid"), { position, color: [0.35, 0.62, 0.95, 1], material: { model: "continuum-standard", metalness: 0, roughness: 0.05, emission: 0 }, rig });
+    return add([o], mode === "object" ? `${target.name} becomes liquid when you press Play.` : mode === "nozzle" ? "Added a pour (frames 1–48). Press Play." : "Added a block of liquid. Press Play to drop it.");
+  }
+  function createSmoke(fire = false) {
+    const D = Fluids().DEFAULTS.smoke, source = solids()[0];
+    const rig = Object.assign({ kind: "smoke" }, clone(D), fire ? { fuel: 1, temperature: 1.2, density: 0.4 } : {}, source ? { source: source.id } : {});
+    const base = source ? source.position.slice() : [0, 0, 0];
+    const position = [base[0], (source ? base[1] - (source.dimensions?.[1] || 20) / 2 : 0) + rig.size[1] / 2, base[2]];
+    const o = baseObject(uniqueName(fire ? "Fire" : "Smoke"), { position, rig, color: fire ? [1, 0.5, 0.12, 1] : [0.72, 0.74, 0.78, 1] });
+    return add([o], `${fire ? "Fire" : "Smoke"} ${source ? `from ${source.name}` : "at the bottom of its box"}: ${rig.size.join(" × ")} mm. Press Play.`);
+  }
+
   // A display mesh for an effect's rest shape: simulate frame 0 of just that effect.
   function restMesh(effect, others) {
     const s = new FX.Simulation(() => others.concat([effect]), { fps: 24, start: 1, meshOf });
@@ -199,7 +218,7 @@
   function removeEffect(id) {
     const o = scene().find(x => x.id === id);
     if (!o) return;
-    if (o.primitive === "rig" && (o.rig?.kind === "particles" || o.rig?.kind === "field")) { api().mutateScene(list => { const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); }, { message: `Removed ${o.name}.` }); }
+    if (o.primitive === "rig" && ["particles", "field", "liquid", "smoke"].includes(o.rig?.kind)) { api().mutateScene(list => { const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); }, { message: `Removed ${o.name}.` }); }
     else if (o.fx?.rope || o.fx?.hair) { api().mutateScene(list => { const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); }, { message: `Removed ${o.name}.` }); }
     else patchObjects([id], x => { delete x.fx; }, `${o.name} is no longer simulated.`);
     reset();
@@ -229,7 +248,7 @@
 .fxHint{color:#6f8781;font-size:11.5px;line-height:1.45}
 #fxCommands{display:none}`;
   let root = null, focusId = null;
-  const kindOf = o => o.rig?.kind === "particles" ? "Particles" : o.rig?.kind === "field" ? `${o.rig.type || "turbulence"} field` : o.fx?.rigid ? (o.fx.rigid.type === "passive" ? "Passive rigid body" : "Rigid body") : o.fx?.cloth ? "Cloth" : o.fx?.rope ? "Rope" : o.fx?.hair ? "Hair" : o.fx?.collider ? "Collider" : "";
+  const kindOf = o => o.rig?.kind === "particles" ? "Particles" : o.rig?.kind === "liquid" ? "Liquid" : o.rig?.kind === "smoke" ? (Number(o.rig.fuel) > 0 ? "Fire" : "Smoke") : o.rig?.kind === "field" ? `${o.rig.type || "turbulence"} field` : o.fx?.rigid ? (o.fx.rigid.type === "passive" ? "Passive rigid body" : "Rigid body") : o.fx?.cloth ? "Cloth" : o.fx?.rope ? "Rope" : o.fx?.hair ? "Hair" : o.fx?.collider ? "Collider" : "";
   const effects = () => scene().filter(o => kindOf(o));
   // Field specs: [path, label, type, options]
   const SPECS = {
@@ -240,6 +259,8 @@
     cloth: [["pin", "Pin", "select", [["none", "Nothing (falls freely)"], ["top", "Top edge"], ["corners", "Corners"], ["left", "Left edge"], ["right", "Right edge"], ["back", "Back edge"]]], ["pinTo", "Pins follow", "object"], ["stretch", "Stretch resistance", "number"], ["bend", "Bend resistance", "number"], ["mass", "Weight (kg/m²)", "number"], ["damping", "Damping", "number"], ["friction", "Friction", "number"], ["thickness", "Thickness (mm)", "number"]],
     rope: [["segments", "Segments", "number"], ["radius", "Radius (mm)", "number"], ["stiffness", "Stiffness", "number"], ["pinStart", "Pin the start", "check"], ["startTo", "Start follows", "object"], ["pinEnd", "Pin the end", "check"], ["endTo", "End follows", "object"]],
     hair: [["count", "Hairs", "number"], ["length", "Length (mm)", "number"], ["lengthRandom", "Length variation", "number"], ["segments", "Segments", "number"], ["thickness", "Thickness (mm)", "number"], ["stiffness", "Stiffness", "number"], ["curl", "Curl", "number"], ["seed", "Random seed", "number"]],
+    liquid: [["source", "Liquid from", "select", [["box", "A block (size below)"], ["sphere", "A ball (size below)"], ["object", "Fill an object's shape"], ["nozzle", "A pour (nozzle)"]]], ["object", "Object to fill", "object"], ["size", "Size or nozzle width (x, y, z mm)", "vector"], ["spacing", "Particle spacing (mm)", "number"], ["viscosity", "Thickness (0 water … 1 honey)", "number"], ["tension", "Surface tension", "number"], ["speed", "Pour speed (mm/s)", "number"], ["direction", "Pour direction (x, y, z)", "vector"], ["start", "Pour from frame", "number"], ["end", "Pour to frame", "number"], ["tank", "Tank (w, h, d mm; blank = none)", "vector"], ["max", "Most particles", "number"], ["iterations", "Solver passes", "number"]],
+    smoke: [["size", "Box size (x, y, z mm)", "vector"], ["resolution", "Detail (cells on the longest side)", "number"], ["source", "Emit from", "object"], ["sourceRadius", "Source size when none (mm)", "number"], ["density", "Smoke", "number"], ["temperature", "Heat", "number"], ["fuel", "Fuel (more than 0 = fire)", "number"], ["start", "First frame", "number"], ["end", "Last frame", "number"], ["buoyancy", "Rise", "number"], ["weight", "Smoke weight", "number"], ["vorticity", "Swirl detail", "number"], ["dissipation", "Fade", "number"], ["cooling", "Cooling", "number"], ["burnRate", "Burn rate", "number"], ["flameHeat", "Flame heat", "number"], ["smokeFromFire", "Smoke from flames", "number"], ["threshold", "Visible from density", "number"]],
     solver: [["gravity", "Gravity (mm/s²)", "number"], ["substeps", "Steps per frame", "number"], ["ground", "Ground plane", "check"], ["groundHeight", "Ground height (mm)", "number"]]
   };
   const getPath = (obj, path) => path.split(".").reduce((v, k) => (v == null ? v : v[k]), obj);
@@ -251,7 +272,7 @@
       if (type === "select") return `<label class="wide">${label}<select ${attr}>${options.map(([k, t]) => `<option value="${k}"${String(v) === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
       if (type === "object") return `<label class="wide">${label}<select ${attr}><option value="">None</option>${objects.map(o => `<option value="${esc(o.id)}"${o.id === v ? " selected" : ""}>${esc(o.name)}</option>`).join("")}</select></label>`;
       if (type === "check") return `<label class="chk wide"><input type="checkbox" ${attr}${v !== false && v != null ? " checked" : ""}>${label}</label>`;
-      if (type === "vector") return `<label class="wide">${label}<input ${attr} value="${esc((v || [0, 0, 0]).join(", "))}"></label>`;
+      if (type === "vector") return `<label class="wide">${label}<input ${attr} value="${esc(v == null ? "" : (Array.isArray(v) ? v : [v, v, v]).join(", "))}"></label>`;
       return `<label>${label}<input type="number" step="any" ${attr} value="${esc(v ?? "")}"></label>`;
     }).join("")}</div>`;
   }
@@ -261,7 +282,7 @@
     root = doc.createElement("section");
     root.id = "fxPanel"; root.className = "fxPanel"; root.setAttribute("aria-label", "Effects");
     root.innerHTML = `<div class="fxHead"><strong>Effects</strong><button class="fxIcon fxBtn" id="fxClose" type="button" aria-label="Close effects panel">✕</button></div><div class="fxBody" id="fxBody"></div>
-<div id="fxCommands">${["panel", "particles", "emitter", "instancer", "field", "rigid", "collider", "cloth", "rope", "hair", "bake", "reset"].map(c => `<button type="button" data-fx-command="${c}"></button>`).join("")}</div>`;
+<div id="fxCommands">${["panel", "particles", "emitter", "instancer", "field", "rigid", "collider", "cloth", "rope", "hair", "liquid", "pour", "fill", "smoke", "fire", "bake", "reset"].map(c => `<button type="button" data-fx-command="${c}"></button>`).join("")}</div>`;
     doc.body.appendChild(root);
     root.querySelector("#fxClose").addEventListener("click", () => root.classList.remove("open"));
     root.querySelectorAll("[data-fx-command]").forEach(b => b.addEventListener("click", () => command(b.dataset.fxCommand)));
@@ -285,12 +306,12 @@
     const solver = solverOf(scene());
     let editor = "";
     if (o) {
-      const groups = o.rig?.kind === "particles" ? [["particles", FX.merge(FX.DEFAULTS.particles, o.rig)]] : o.rig?.kind === "field" ? [["field", FX.merge(FX.DEFAULTS.field, o.rig)]] : [];
+      const groups = o.rig?.kind === "particles" ? [["particles", FX.merge(FX.DEFAULTS.particles, o.rig)]] : o.rig?.kind === "field" ? [["field", FX.merge(FX.DEFAULTS.field, o.rig)]] : o.rig?.kind === "liquid" ? [["liquid", Fluids().merge(Fluids().DEFAULTS.liquid, o.rig)]] : o.rig?.kind === "smoke" ? [["smoke", Fluids().merge(Fluids().DEFAULTS.smoke, o.rig)]] : [];
       for (const k of ["rigid", "collider", "cloth", "rope", "hair"]) if (o.fx?.[k]) groups.push([k, FX.merge(FX.DEFAULTS[k], o.fx[k])]);
       editor = `<h4>${esc(o.name)} · ${esc(kindOf(o))}</h4>${groups.map(([g, d]) => fieldsHtml(g, d)).join("")}<div class="fxRow"><button class="fxBtn" type="button" data-fx-act="remove">Remove effect</button></div>`;
     }
     root.querySelector("#fxBody").innerHTML = `
-<div class="fxRow"><button class="fxBtn" type="button" data-fx-act="add-particles">Particles</button><button class="fxBtn" type="button" data-fx-act="add-field">Field</button><button class="fxBtn" type="button" data-fx-act="add-rigid">Rigid body</button><button class="fxBtn" type="button" data-fx-act="add-collider">Collider</button><button class="fxBtn" type="button" data-fx-act="add-cloth">Cloth</button><button class="fxBtn" type="button" data-fx-act="add-rope">Rope</button><button class="fxBtn" type="button" data-fx-act="add-hair">Hair</button></div>
+<div class="fxRow"><button class="fxBtn" type="button" data-fx-act="add-particles">Particles</button><button class="fxBtn" type="button" data-fx-act="add-field">Field</button><button class="fxBtn" type="button" data-fx-act="add-rigid">Rigid body</button><button class="fxBtn" type="button" data-fx-act="add-collider">Collider</button><button class="fxBtn" type="button" data-fx-act="add-cloth">Cloth</button><button class="fxBtn" type="button" data-fx-act="add-rope">Rope</button><button class="fxBtn" type="button" data-fx-act="add-hair">Hair</button><button class="fxBtn" type="button" data-fx-act="add-liquid">Liquid</button><button class="fxBtn" type="button" data-fx-act="add-smoke">Smoke</button><button class="fxBtn" type="button" data-fx-act="add-fire">Fire</button></div>
 <div class="fxList">${list.length ? list.map(x => `<button type="button" data-fx-pick="${esc(x.id)}" class="${x.id === focusId ? "active" : ""}"><span>${esc(x.name)}</span><small>${esc(kindOf(x))}</small></button>`).join("") : `<p class="fxHint">No effects yet. Select objects and add one above, or use the FX menus.</p>`}</div>
 ${editor}
 <h4>Solver</h4>${fieldsHtml("solver", solver)}
@@ -303,7 +324,8 @@ ${editor}
     let value = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? (el.value === "" ? null : el.value) : el.value;
     const spec = SPECS[group].find(s => s[0] === path);
     if (spec[2] === "number") value = num(value, 0);
-    if (spec[2] === "vector") { const parts = String(value).split(/[ ,]+/).map(Number).filter(Number.isFinite); if (parts.length !== 3) { notify("Type three numbers: x, y, z.", true); return; } value = parts; }
+    if (spec[2] === "vector" && path === "tank" && !String(value).trim()) value = null;
+    else if (spec[2] === "vector") { const parts = String(value).split(/[ ,]+/).map(Number).filter(Number.isFinite); if (parts.length !== 3) { notify("Type three numbers: x, y, z.", true); return; } value = parts; }
     if (group === "solver") {
       const s = AK.settingsOf(scene()); s.fx = Object.assign({}, FX.SOLVER_DEFAULTS, s.fx || {}); setPath(s.fx, path, value);
       api().mutateScene(list => { const i = list.findIndex(AK.isSettings); const node = AK.settingsObject(s); if (i >= 0) list[i] = node; else list.push(node); }, { message: "Changed the solver settings." });
@@ -311,7 +333,7 @@ ${editor}
     }
     const id = focusId;
     patchObjects([id], o => {
-      if (group === "particles" || group === "field") { setPath(o.rig, path, value); if (group === "field" && path === "type") o.name = uniqueName(`${value[0].toUpperCase()}${value.slice(1)} field`); }
+      if (["particles", "field", "liquid", "smoke"].includes(group)) { setPath(o.rig, path, value); if (group === "field" && path === "type") o.name = uniqueName(`${value[0].toUpperCase()}${value.slice(1)} field`); }
       else { o.fx = Object.assign({}, o.fx); o.fx[group] = Object.assign({}, o.fx[group]); setPath(o.fx[group], path, value); }
     }, "Changed an effect.");
     if (group === "rope" || group === "hair") refreshRest(id);
@@ -330,6 +352,11 @@ ${editor}
       case "cloth": makeCloth(); break;
       case "rope": createRope(); break;
       case "hair": createHair(); break;
+      case "liquid": createLiquid("box"); break;
+      case "pour": createLiquid("nozzle"); break;
+      case "fill": createLiquid("object"); break;
+      case "smoke": createSmoke(false); break;
+      case "fire": createSmoke(true); break;
       case "bake": bake(); break;
       case "reset": reset(); break;
       default: break;
@@ -345,5 +372,5 @@ ${editor}
     if (sig !== panelSig) { panelSig = sig; drawPanel(); }
   }, 600);
 
-  global.ContinuumFX = { display, ensure, reset, command, openPanel, bake, simulation: () => simulationFor(scene()), createField, createParticles, removeEffect };
+  global.ContinuumFX = { display, ensure, reset, command, openPanel, bake, simulation: () => simulationFor(scene()), createField, createParticles, createLiquid, createSmoke, removeEffect };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -30,6 +30,7 @@ const PRIMITIVES = Object.freeze(["plate", "cylinder", "tube", "cone", "sphere",
 const RenderNodes = require("./render-nodes.js");
 const FXKernel = require("./fx-kernel.js");
 const Fillet = require("./fillet-engine.js");
+const Fluids = require("./fx-fluids.js");
 const TEXTURE_PRESETS = Object.freeze(["checker", "marble", "wood", "rustyMetal", "bumpyPaint"]);
 const PLAN_OPS = Object.freeze(["add", "cut", "hole", "extrude", "boolean", "deform", "material", "group", "move", "resize", "rotate", "remove", "pattern", "mirror", "printer", "check", "camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind", "shot", "effect", "round"]);
 const LIGHT_TYPES = Object.freeze(["point", "spot", "directional"]);
@@ -588,7 +589,7 @@ function applyPlan(baseScene, plan) {
         case "effect": {
           // Effects (FX menu): rigid bodies, colliders, cloth, particles, fields, ropes, hair.
           const kind = String(op.kind || "");
-          const KINDS = ["rigid", "passive", "collider", "cloth", "particles", "field", "rope", "hair"];
+          const KINDS = ["rigid", "passive", "collider", "cloth", "particles", "field", "rope", "hair", "liquid", "smoke", "fire"];
           if (!KINDS.includes(kind)) throw operatorError(`effect kind must be one of ${KINDS.join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
           const settings = op.settings && typeof op.settings === "object" ? op.settings : {};
           const unit = (v, name, lo, hi) => { const n = num(v, name); if (!(n >= lo && n <= hi)) throw operatorError(`${name} must be ${lo}–${hi}.`, "CONTINUUM_OPERATOR_PLAN_INVALID"); return n; };
@@ -610,6 +611,33 @@ function applyPlan(baseScene, plan) {
               target.fx.cloth = FXKernel.merge(FXKernel.DEFAULTS.cloth, Object.assign({}, settings, { pin, resolution: undefined }));
               delete target.fx.rigid; delete target.fx.collider;
             } else target.fx.rigid = FXKernel.merge(FXKernel.DEFAULTS.rigid, Object.assign({}, settings, { type: kind === "passive" ? "passive" : "active" }));
+            break;
+          }
+          if (kind === "liquid" || kind === "smoke" || kind === "fire") {
+            // Liquids (block, ball, pour, or filling an object) and smoke / fire in a box.
+            const D = Fluids.DEFAULTS[kind === "liquid" ? "liquid" : "smoke"];
+            const rig = Fluids.merge(D, settings);
+            const object = sceneObject({ id: safeId(op.id, kind), name: op.name || (kind === "liquid" ? "Liquid" : kind === "fire" ? "Fire" : "Smoke"), primitive: "rig", position: vec3(op.at, "at", kind === "liquid" ? [0, 80, 0] : [0, 150, 0]), dimensions: [10, 10, 10] });
+            if (kind === "liquid") {
+              if (!["box", "sphere", "object", "nozzle"].includes(rig.source)) throw operatorError("liquid source must be box, sphere, object or nozzle.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+              if (op.target) { const t = byId(op.target); rig.source = "object"; rig.object = t.id; if (op.at == null) object.position = t.position.slice(); }
+              else if (rig.source === "object") throw operatorError("liquid source object needs a target to fill.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+              rig.size = positiveSize(Array.isArray(rig.size) ? rig.size : [rig.size, rig.size, rig.size], "size");
+              unit(rig.spacing, "spacing", 1, 100); unit(rig.viscosity, "viscosity", 0, 1); unit(rig.tension, "tension", 0, 2); unit(rig.max, "max", 10, 60000);
+              if (rig.tank != null) rig.tank = positiveSize(rig.tank, "tank");
+              // Keep Sentra's drafts small enough to simulate quickly.
+              const count = rig.source === "nozzle" ? 0 : (rig.source === "sphere" ? Math.PI / 6 : 1) * rig.size[0] * rig.size[1] * rig.size[2] / rig.spacing ** 3;
+              if (count > 60000) throw operatorError(`That liquid would need about ${Math.round(count)} particles; use a larger spacing or a smaller size (at most 60000).`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+              object.color = [0.35, 0.62, 0.95, 1]; object.material = { model: "continuum-standard", metalness: 0, roughness: 0.05, emission: 0 };
+              object.rig = Object.assign({ kind: "liquid" }, rig);
+            } else {
+              if (kind === "fire" && settings.fuel == null) { rig.fuel = 1; rig.temperature = settings.temperature ?? 1.2; rig.density = settings.density ?? 0.4; }
+              rig.size = positiveSize(Array.isArray(rig.size) ? rig.size : [rig.size, rig.size, rig.size], "size");
+              unit(rig.resolution, "resolution", 8, 96); unit(rig.fuel, "fuel", 0, 10);
+              if (op.target) rig.source = byId(op.target).id; else if (rig.source) byId(rig.source);
+              object.rig = Object.assign({ kind: "smoke" }, rig);
+            }
+            addObject(object);
             break;
           }
           if (kind === "particles" || kind === "field") {
@@ -754,6 +782,9 @@ const OP_REFERENCE = Object.freeze({
   timeline: { op: "timeline", start: 1, end: 48, fps: 24 },
   shot: { op: "shot", id: "wide", name: "Wide", camera: "hero", start: 1, end: 48 },
   effect: { op: "effect", kind: "rigid", target: "base", settings: { mass: 2, bounce: 0.3 } },
+  liquid: { op: "effect", kind: "liquid", id: "water", at: [0, 80, 0], settings: { source: "box", size: [60, 60, 60], spacing: 4, viscosity: 0.05, tension: 0.4 } },
+  pour: { op: "effect", kind: "liquid", id: "pour", at: [0, 150, 0], settings: { source: "nozzle", size: [16, 16, 16], speed: 400, direction: [0, -1, 0], start: 1, end: 48 } },
+  fire: { op: "effect", kind: "fire", id: "campfire", target: "logs", settings: { size: [200, 300, 200], resolution: 32 } },
   add_rounded: { op: "add", id: "case", primitive: "plate", size: [80, 30, 50], at: [0, 15, 0], round: 4 },
   round: { op: "round", target: "trimmed", radius: 2, edges: "both" },
   chamfer: { op: "round", target: "base", kind: "chamfer", radius: 1.5 },

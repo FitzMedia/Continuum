@@ -2189,11 +2189,43 @@
             "items": [
               {
                 "label": "Liquid Simulation",
-                "status": "planned"
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"liquid\"]"
+                }
               },
               {
-                "label": "Smoke / Fire",
-                "status": "planned"
+                "label": "Pour Liquid",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"pour\"]"
+                }
+              },
+              {
+                "label": "Fill Object with Liquid",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"fill\"]"
+                }
+              },
+              {
+                "label": "Smoke",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"smoke\"]"
+                }
+              },
+              {
+                "label": "Fire",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-fx-command=\"fire\"]"
+                }
               },
               {
                 "label": "Aero Simulation",
