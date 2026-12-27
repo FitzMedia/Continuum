@@ -33,7 +33,7 @@
   const RAIL_MOVED = [
     "toolHome", "toolDrawing", "toolScan", "toolBlueprint", "toolImage3D",
     "toolExplode", "toolObjects", "toolFiles", "toolDuplicate", "toolDelete",
-    "toolGrid", "toolConstraints", "toolXray", "toolSnapshot"
+    "toolConstraints", "toolXray", "toolSnapshot"
   ];
 
   const CSS = `
@@ -41,31 +41,31 @@
 .topbar{z-index:200!important;position:relative}
 .topbar>.creationFlow{display:none!important}
 .topbar>.brand span{display:none!important}
-.shellProject{display:flex;align-items:center;gap:6px;max-width:220px;height:30px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:#dbe6e2;font:600 13px/1 Inter,Segoe UI,Arial,sans-serif;cursor:pointer}
-.shellProject:hover{border-color:var(--line2,#2a3a40);background:rgba(255,255,255,.03)}
+.shellProject{display:flex;align-items:center;gap:6px;max-width:220px;height:30px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);font:600 13px/1 var(--font);cursor:pointer}
+.shellProject:hover{border-color:var(--line2,rgb(var(--line2-rgb)));background:rgba(255,255,255,.03)}
 .shellProject b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.shellProject i{font-style:normal;color:#7f949c;font-size:10px}
+.shellProject i{font-style:normal;color:var(--muted);font-size:11.5px}
 .shellTabs{flex:1 1 auto;display:flex;align-items:stretch;justify-content:center;gap:2px;height:48px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .shellTabs::-webkit-scrollbar{display:none}
-.shellTab{position:relative;flex:0 0 auto;padding:0 14px;border:0;background:transparent;color:#8a9ea6;font:600 13px/48px Inter,Segoe UI,Arial,sans-serif;letter-spacing:.01em;cursor:pointer;white-space:nowrap}
-.shellTab:hover{color:#e8f0ed}
-.shellTab[aria-selected="true"]{color:#f2f7f5}
-.shellTab[aria-selected="true"]:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:var(--signal,#62d9bb)}
-.shellTab:focus-visible,.shellIconButton:focus-visible,.shellProject:focus-visible{outline:2px solid var(--signal,#62d9bb);outline-offset:-2px}
+.shellTab{position:relative;flex:0 0 auto;padding:0 14px;border:0;background:transparent;color:var(--muted);font:600 13px/48px var(--font);letter-spacing:.01em;cursor:pointer;white-space:nowrap}
+.shellTab:hover{color:var(--text)}
+.shellTab[aria-selected="true"]{color:var(--text)}
+.shellTab[aria-selected="true"]:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:var(--signal,rgb(var(--accent-rgb)))}
+.shellTab:focus-visible,.shellIconButton:focus-visible,.shellProject:focus-visible{outline:2px solid var(--signal,rgb(var(--accent-rgb)));outline-offset:-2px}
 .topbar>.topStatus{gap:6px!important}
 .topbar>.topStatus>*:not(#coreBadge):not(.shellMore){display:none!important}
-#coreBadge.shellSentra{height:30px;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:8px;border:1px solid rgba(98,217,187,.35);background:rgba(98,217,187,.07);color:#cfeee5;font:600 13px/1 Inter,Segoe UI,Arial,sans-serif;letter-spacing:0;text-transform:none}
-#coreBadge.shellSentra:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--signal,#62d9bb);box-shadow:0 0 8px rgba(98,217,187,.6)}
+#coreBadge.shellSentra{height:30px;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:8px;border:1px solid rgb(var(--accent-rgb) / 0.35);background:rgb(var(--accent-rgb) / 0.07);color:var(--text);font:600 13px/1 var(--font);letter-spacing:0;text-transform:none}
+#coreBadge.shellSentra:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--signal,rgb(var(--accent-rgb)));box-shadow:0 0 8px rgb(var(--accent-rgb) / 0.6)}
 .shellMore{position:relative}
-.shellIconButton{width:32px;height:30px;border:1px solid var(--line2,#2a3a40);border-radius:8px;background:transparent;color:#c4d2cd;font:700 16px/1 Inter,Segoe UI,Arial,sans-serif;cursor:pointer}
-.shellIconButton:hover,.shellIconButton[aria-expanded="true"]{background:rgba(255,255,255,.05);color:#fff}
-.shellMenu{position:absolute;right:0;top:36px;z-index:300;min-width:230px;padding:6px;border:1px solid var(--line2,#2a3a40);border-radius:10px;background:#0b1114;box-shadow:0 18px 50px rgba(0,0,0,.55);display:none}
+.shellIconButton{width:32px;height:30px;border:1px solid var(--line2,rgb(var(--line2-rgb)));border-radius:8px;background:transparent;color:var(--soft);font:700 16px/1 var(--font);cursor:pointer}
+.shellIconButton:hover,.shellIconButton[aria-expanded="true"]{background:rgba(255,255,255,.05);color:var(--text)}
+.shellMenu{position:absolute;right:0;top:36px;z-index:300;min-width:230px;padding:6px;border:1px solid var(--line2,rgb(var(--line2-rgb)));border-radius:10px;background:rgb(var(--bg1-rgb));box-shadow:0 18px 50px rgba(0,0,0,.55);display:none}
 .shellMenu.open{display:block}
-.shellMenu button{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#dbe6e2;font:500 13px/1.2 Inter,Segoe UI,Arial,sans-serif;text-align:left;cursor:pointer;letter-spacing:0;text-transform:none}
-.shellMenu button:hover{background:rgba(98,217,187,.09)}
-.shellMenu hr{border:0;border-top:1px solid var(--line,#1c272b);margin:5px 2px}
-.shellMenu .shellStatus{padding:6px 10px 4px;color:#7f949c;font:500 11.5px/1.45 Inter,Segoe UI,Arial,sans-serif}
-.shellMenu .shellStatus b{color:#b9cbc5;font-weight:600}
+.shellMenu button{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:var(--text);font:500 13px/1.2 var(--font);text-align:left;cursor:pointer;letter-spacing:0;text-transform:none}
+.shellMenu button:hover{background:rgb(var(--accent-rgb) / 0.09)}
+.shellMenu hr{border:0;border-top:1px solid var(--line,rgb(var(--line-rgb)));margin:5px 2px}
+.shellMenu .shellStatus{padding:6px 10px 4px;color:var(--muted);font:500 11.5px/1.45 var(--font)}
+.shellMenu .shellStatus b{color:var(--soft);font-weight:600}
 
 /* One studio at a time, always under the header. */
 body.shell-surface .topbar.continuumMenusReady{height:var(--shell-h)!important;padding-bottom:0!important}
@@ -87,10 +87,10 @@ ${RAIL_MOVED.map(id => `#${id}`).join(",")}{display:none!important}
 
 /* Canvas: one hint, one selection card, plain view buttons. */
 .viewportTopLeft .viewportChip.signal,#viewLabel{display:none!important}
-.viewControls button.shellActive{color:var(--signal,#62d9bb)!important;border-color:rgba(98,217,187,.45)!important}
+.viewControls button.shellActive{color:var(--signal,rgb(var(--accent-rgb)))!important;border-color:rgb(var(--accent-rgb) / 0.45)!important}
 .viewportHelp{display:none!important}
 .viewportWrap.shell-help .viewportHelp{display:block!important}
-.shellHelpToggle{position:absolute;left:12px;bottom:12px;z-index:6;width:28px;height:28px;border:1px solid var(--line2,#2a3a40);border-radius:50%;background:rgba(6,9,11,.85);color:#c4d2cd;font:700 13px/1 Inter,Segoe UI,Arial,sans-serif;cursor:pointer}
+.shellHelpToggle{position:absolute;left:12px;bottom:12px;z-index:6;width:28px;height:28px;border:1px solid var(--line2,rgb(var(--line2-rgb)));border-radius:50%;background:rgb(var(--bg0-rgb) / 0.85);color:var(--soft);font:700 13px/1 var(--font);cursor:pointer}
 .viewportWrap.shell-help .shellHelpToggle{left:auto;right:12px}
 @media(min-width:901px){#selectionCallout{display:none!important}}
 .inspectorFooter{display:none!important}
@@ -113,18 +113,18 @@ ${RAIL_MOVED.map(id => `#${id}`).join(",")}{display:none!important}
 /* Draw: one Export menu instead of five buttons. */
 #drawingExportProject,#drawingExportSvg,#drawingExportPng,#drawingExportJpg,#drawingExportWebp{display:none!important}
 .shellExportWrap{position:relative;display:inline-flex}
-.shellExportMenu{position:absolute;top:calc(100% + 4px);right:0;z-index:400;min-width:200px;padding:5px;border:1px solid #2c3a40;border-radius:9px;background:#0b1114;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none}
+.shellExportMenu{position:absolute;top:calc(100% + 4px);right:0;z-index:400;min-width:200px;padding:5px;border:1px solid rgb(var(--line2-rgb));border-radius:9px;background:rgb(var(--bg1-rgb));box-shadow:0 16px 40px rgba(0,0,0,.55);display:none}
 .shellExportMenu.open{display:block}
-.shellExportMenu button{display:block!important;width:100%;height:auto!important;padding:7px 10px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#dbe6e2!important;font:500 12.5px/1.2 Inter,Segoe UI,Arial,sans-serif!important;letter-spacing:0!important;text-align:left!important;text-transform:none!important}
-.shellExportMenu button:hover{background:rgba(98,217,187,.1)!important}
-.shellExportMenu small{color:#7f949c;margin-left:6px}
+.shellExportMenu button{display:block!important;width:100%;height:auto!important;padding:7px 10px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:var(--text)!important;font:500 12.5px/1.2 var(--font)!important;letter-spacing:0!important;text-align:left!important;text-transform:none!important}
+.shellExportMenu button:hover{background:rgb(var(--accent-rgb) / 0.1)!important}
+.shellExportMenu small{color:var(--muted);margin-left:6px}
 #drawingPopOut.shellIcon{font-size:14px!important;padding:0 10px!important}
 /* Draw: navigator off by default (Window › Navigator), and out of the canvas corner. */
 .drawingStudio .drawingNavigator{left:auto!important;top:auto!important;right:24px!important;bottom:52px!important}
 .drawingCanvasScrollLabel{display:none!important}
 /* Draw: collapsible panel sections. */
 .shellSectionHead{cursor:pointer;user-select:none;display:flex!important;align-items:center;gap:6px}
-.shellSectionHead:before{content:"▾";font-size:10px;color:#7f949c;transition:transform .12s}
+.shellSectionHead:before{content:"▾";font-size:11.5px;color:var(--muted);transition:transform .12s}
 .shellSectionHead.collapsed:before{transform:rotate(-90deg)}
 .shellCollapsed{display:none!important}
 `;
@@ -172,6 +172,7 @@ ${RAIL_MOVED.map(id => `#${id}`).join(",")}{display:none!important}
     const tab = activeTab();
     document.body.classList.toggle("shell-surface", tab !== "model");
     document.body.classList.toggle("shell-home", tab === "home");
+    document.body.dataset.activeStudio = tab;
     if (tab === lastTab) return;
     lastTab = tab;
     $$(".shellTab").forEach(button => {
@@ -290,7 +291,7 @@ ${RAIL_MOVED.map(id => `#${id}`).join(",")}{display:none!important}
     const apply = $("#applyCommand");
     if (apply) apply.textContent = "Preview";
     const reset = $("#resetWorking");
-    if (reset) reset.textContent = "Discard All Changes";
+    if (reset) reset.textContent = "Discard all changes";
 
     const lead = $(".creatorHomeLead");
     if (lead) lead.textContent = "Describe what you want to make, open a studio, or drop in a file to start from.";

@@ -45,6 +45,14 @@
               }
             },
             {
+              "label": "Export 3MF",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#modelExport3mf"
+              }
+            },
+            {
               "label": "Export STL",
               "status": "implemented",
               "action": {
@@ -179,6 +187,30 @@
               "action": {
                 "type": "click",
                 "selector": "#toolSketch"
+              }
+            },
+            {
+              "label": "Sketch on Ground Plane",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#sketchPlaneGround"
+              }
+            },
+            {
+              "label": "Sketch on Front Plane",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#sketchPlaneFront"
+              }
+            },
+            {
+              "label": "Sketch on Side Plane",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#sketchPlaneSide"
               }
             },
             {

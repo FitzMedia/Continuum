@@ -637,7 +637,7 @@
             lit=uColor.rgb*0.20+shade(N,V,L,vec3(1.0),rough,metal,f0)+vec3(0.05,0.13,0.15)*rim;
           }
           vec3 base=lit + uColor.rgb*uEmission;
-          base=mix(base,vec3(0.49,0.91,0.81),uSelected*0.48);
+          base=mix(base,vec3(0.58,0.67,1.0),uSelected*0.38);
           float alpha=uXray>0.5?min(uColor.a,0.34):uColor.a;
           gl_FragColor=vec4(base,alpha);
         }
@@ -1634,7 +1634,7 @@
       if(this.destroyed)return;
       const gl=this.gl,size=this.resize();
       this.cameraMatrices(size);
-      gl.clearColor(0.025,0.04,0.055,1);
+      gl.clearColor(0.118,0.128,0.145,1);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       if(this.showGrid)this.drawGrid();
       const opaque=this.objects.filter(o=>o.alpha>=0.99);
@@ -1703,7 +1703,7 @@
     }
 
     drawGrid() {
-      this.drawLineMesh(this.gridMesh,mat4Translation(this.gridCenter[0],-Math.max(EPS,this.gridStep*.005),this.gridCenter[2]),[0.18,0.32,0.35,0.32],1);
+      this.drawLineMesh(this.gridMesh,mat4Translation(this.gridCenter[0],-Math.max(EPS,this.gridStep*.005),this.gridCenter[2]),[0.62,0.67,0.77,0.42],1);
     }
 
     drawAxes() {

@@ -23,29 +23,29 @@
 
   const CSS = `
 .drawingAdjustments{display:grid;gap:6px;margin:4px 0 8px}
-.drawingAdjBlock{border:1px solid #29363c;border-radius:6px;padding:6px;background:#0b1114}
-.drawingAdjBlock.on{border-color:rgba(98,217,187,.5);box-shadow:inset 2px 0 #62d9bb}
+.drawingAdjBlock{border:1px solid rgb(var(--line-rgb));border-radius:6px;padding:6px;background:rgb(var(--bg1-rgb))}
+.drawingAdjBlock.on{border-color:rgb(var(--accent-rgb) / 0.5);box-shadow:inset 2px 0 rgb(var(--accent-rgb))}
 .drawingAdjBlock.flash{animation:drawingAdjFlash .9s ease}
-@keyframes drawingAdjFlash{0%{box-shadow:0 0 0 2px rgba(98,217,187,.75)}100%{box-shadow:none}}
+@keyframes drawingAdjFlash{0%{box-shadow:0 0 0 2px rgb(var(--accent-rgb) / 0.75)}100%{box-shadow:none}}
 .drawingAdjHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.drawingAdjHead label{display:flex;align-items:center;gap:5px;color:#c9d3cf;font-size:11px;font-weight:800;letter-spacing:.08em;margin:0}
-.drawingAdjHead input{accent-color:#62d9bb}
-.drawingAdjHead select{width:auto;border:1px solid #364247;background:#070b0d;color:#edf3f0;border-radius:5px;padding:3px 4px;font-size:11px}
+.drawingAdjHead label{display:flex;align-items:center;gap:5px;color:var(--soft);font-size:11.5px;font-weight:800;letter-spacing:.08em;margin:0}
+.drawingAdjHead input{accent-color:rgb(var(--accent-rgb))}
+.drawingAdjHead select{width:auto;border:1px solid rgb(var(--line2-rgb));background:rgb(var(--bg0-rgb));color:var(--text);border-radius:5px;padding:3px 4px;font-size:11.5px}
 .drawingAdjBody{margin-top:6px}
 .drawingAdjGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.drawingAdjGrid label{display:block;color:#7f8c93;font-size:10.5px;margin-bottom:2px;white-space:nowrap}
-.drawingAdjGrid input{width:100%;box-sizing:border-box;border:1px solid #364247;background:#070b0d;color:#edf3f0;border-radius:4px;padding:4px 3px;font-size:11px}
-.drawingCurveEditor{display:block;width:100%;aspect-ratio:1;background:#070b0d;border:1px solid #2c393f;border-radius:5px;touch-action:none;cursor:crosshair}
-.drawingCurveEditor .grid{stroke:#1c272c;stroke-width:1}
-.drawingCurveEditor .hist{fill:rgba(140,160,168,.22)}
-.drawingCurveEditor .diag{stroke:#33444b;stroke-dasharray:3 3}
-.drawingCurveEditor .curve{fill:none;stroke:#62d9bb;stroke-width:1.6}
-.drawingCurveEditor .pt{fill:#070b0d;stroke:#62d9bb;stroke-width:1.5;cursor:grab}
-.drawingCurveEditor .pt.active{fill:#62d9bb}
-.drawingAdjSlider{display:grid;grid-template-columns:58px minmax(0,1fr) 28px;align-items:center;gap:5px;color:#7f8c93;font-size:10.5px;margin-top:3px}
-.drawingAdjSlider input{accent-color:#62d9bb;width:100%}
-.drawingAdjSlider output{color:#c9d3cf;text-align:right;font-size:11px}
-.drawingAdjNote{color:#69777e;font-size:10.5px;line-height:1.45;margin-top:4px}
+.drawingAdjGrid label{display:block;color:var(--muted);font-size:11.5px;margin-bottom:2px;white-space:nowrap}
+.drawingAdjGrid input{width:100%;box-sizing:border-box;border:1px solid rgb(var(--line2-rgb));background:rgb(var(--bg0-rgb));color:var(--text);border-radius:4px;padding:4px 3px;font-size:11.5px}
+.drawingCurveEditor{display:block;width:100%;aspect-ratio:1;background:rgb(var(--bg0-rgb));border:1px solid rgb(var(--line2-rgb));border-radius:5px;touch-action:none;cursor:crosshair}
+.drawingCurveEditor .grid{stroke:var(--on-accent);stroke-width:1}
+.drawingCurveEditor .hist{fill:var(--muted)}
+.drawingCurveEditor .diag{stroke:var(--dim);stroke-dasharray:3 3}
+.drawingCurveEditor .curve{fill:none;stroke:rgb(var(--accent-rgb));stroke-width:1.6}
+.drawingCurveEditor .pt{fill:var(--on-accent);stroke:rgb(var(--accent-rgb));stroke-width:1.5;cursor:grab}
+.drawingCurveEditor .pt.active{fill:rgb(var(--accent-rgb))}
+.drawingAdjSlider{display:grid;grid-template-columns:58px minmax(0,1fr) 28px;align-items:center;gap:5px;color:var(--muted);font-size:11.5px;margin-top:3px}
+.drawingAdjSlider input{accent-color:rgb(var(--accent-rgb));width:100%}
+.drawingAdjSlider output{color:var(--soft);text-align:right;font-size:11.5px}
+.drawingAdjNote{color:var(--muted);font-size:11.5px;line-height:1.45;margin-top:4px}
 `;
 
   function sliderRow(id, label, min, max, value) {

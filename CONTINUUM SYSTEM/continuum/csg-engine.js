@@ -699,10 +699,66 @@
     return protect(new Solid(polygons));
   }
 
+  // Move every edge of a counter-clockwise loop inward by d (outward if negative).
+  function insetLoop(points, d) {
+    const n=points.length,edge=i=>{const a=points[i],b=points[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l];};
+    const steep=()=>new Error("The draft angle is too steep for this depth: the sides would cross. Use a smaller angle or less depth.");
+    const out=points.map((p,i)=>{
+      const e1=edge((i-1+n)%n),e2=edge(i),n1=[-e1[1],e1[0]],n2=[-e2[1],e2[0]],k=1+n1[0]*n2[0]+n1[1]*n2[1];
+      if(k<.02)throw steep();
+      return [p[0]+(n1[0]+n2[0])/k*d,p[1]+(n1[1]+n2[1])/k*d];
+    });
+    for(let i=0;i<n;i+=1){const e=edge(i),a=out[i],b=out[(i+1)%n];if((b[0]-a[0])*e[0]+(b[1]-a[1])*e[1]<=1e-6)throw steep();}
+    const side=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    for(let i=0;i<n;i+=1)for(let j=i+2;j<n;j+=1){
+      if(i===0&&j===n-1)continue;
+      const a=out[i],b=out[i+1],c=out[j],e=out[(j+1)%n];
+      if(side(a,b,c)*side(a,b,e)<0&&side(c,e,a)*side(c,e,b)<0)throw steep();
+    }
+    return out;
+  }
+
+  // Extrusion whose sides lean: sections run low to high along the normal and
+  // each one insets the outline by its own amount. Edges stay parallel, so every
+  // side face is flat.
+  function extrudeSections(loop, frame, sections) {
+    let points=loop.map(p=>[Number(p[0])||0,Number(p[1])||0]);
+    points=points.filter((p,i)=>{const q=points[(i+1)%points.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>1e-6;});
+    if(sketchKernel().signedArea(points)<0)points.reverse();
+    const rings2=sections.map(s=>Math.abs(s.inset)<1e-9?points:insetLoop(points,s.inset));
+    const {center,normal,u,v}=frame,map=(p,w)=>center.plus(u.times(p[0])).plus(v.times(p[1])).plus(normal.times(w)).toArray();
+    const rings=rings2.map((ring,i)=>ring.map(p=>map(p,sections[i].w))),polygons=[],last=rings.length-1,n=points.length;
+    for(const t of triangulateLoop2d(rings2[0]).triangles)polygons.push(polygon([rings[0][t[2]],rings[0][t[1]],rings[0][t[0]]]));
+    for(const t of triangulateLoop2d(rings2[last]).triangles)polygons.push(polygon([rings[last][t[0]],rings[last][t[1]],rings[last][t[2]]]));
+    for(let r=0;r<last;r+=1)for(let i=0;i<n;i+=1){const j=(i+1)%n;polygons.push(polygon([rings[r][i],rings[r][j],rings[r+1][j],rings[r+1][i]]));}
+    return protect(new Solid(polygons));
+  }
+
+  // Where an extrusion starts and stops along the sketch normal.
+  //   one side - from the sketch outward (or into the part, for a cut)
+  //   both     - half the depth each way
+  //   through  - cuts only: past the far side of the part, whatever its size
+  function extrusionSpan(options) {
+    const {operation,depth,extent}=options,overlap=Math.min(.2,Math.max(.02,depth*.01));
+    if(extent==="through"){
+      if(operation!=="cut")throw new Error("Through all is for cuts. Choose Cut, or give this extrusion a depth.");
+      if(!options.base)throw new Error("Select the part to cut through first.");
+      let low=Infinity,high=-Infinity;
+      for(const poly of options.base.polygons)for(const vertex of poly.vertices){const w=vertex.pos.minus(options.center).dot(options.normal);low=Math.min(low,w);high=Math.max(high,w);}
+      // From a face, only material behind that face is removed. A sketch on an
+      // open plane can sit in the middle of a part, so it cuts both ways.
+      return {start:low-1,end:options.openPlane?high+1:overlap};
+    }
+    if(extent==="both")return {start:-depth/2,end:depth/2};
+    if(operation==="join")return {start:-overlap,end:depth};
+    if(operation==="cut")return {start:-depth,end:overlap};
+    return {start:0,end:depth};
+  }
+
   // Extrude nested closed 2D loops (outer boundaries, holes, islands in holes)
   // between start and end along the frame normal. Nesting is decided by
   // containment, so loop winding does not matter.
-  function solidFromLoops(loops, frame, start, end) {
+  function solidFromLoops(loops, frame, start, end, draft = 0) {
     const kernel=sketchKernel();
     const loopInfo=loops.map((loop,index)=>({loop,index,area:kernel.signedArea(loop),absArea:Math.abs(kernel.signedArea(loop)),sample:loop[0]})).sort((a,b)=>b.absArea-a.absArea);
     const roots=[];
@@ -716,7 +772,15 @@
     }
     let result=null;
     for(const info of loopInfo){
-      const solid=extrudeSketchLoop(info.loop,frame,start,end);
+      const hole=info.nesting%2===1;let solid;
+      if(draft){
+        // Material narrows away from the sketch: outlines shrink, holes open up.
+        // A span that crosses the sketch plane leans both ways from it.
+        const lean=Math.tan(draft*Math.PI/180)*(hole?-1:1),low=Math.min(start,end),high=Math.max(start,end),far=high-low;
+        const away=low<0&&high>0&&Math.min(-low,high)>.25?null:Math.abs(high)>=Math.abs(low)?1:-1;
+        const at=w=>({w,inset:lean*(away===null?Math.abs(w):w*away)});
+        solid=extrudeSections(info.loop,frame,away===null&&far>0?[at(low),at(0),at(high)]:[at(low),at(high)]);
+      } else solid=extrudeSketchLoop(info.loop,frame,start,end);
       if(info.nesting%2===0)result=result?result.union(solid):solid;
       else if(result)result=result.subtract(solid);
     }
@@ -743,18 +807,35 @@
     const frame=normalizedFaceFrame(options);
     const start=Number.isFinite(Number(options.start))?Number(options.start):0;
     const end=Number.isFinite(Number(options.end))?Number(options.end):Math.max(.1,Number(options.depth)||8);
-    const result=solidFromLoops(loops,frame,start,end);
+    const result=solidFromLoops(loops,frame,start,end,Number(options.draft)||0);
     if(!result||!result.polygons.length)throw new Error("The sketch profiles did not produce a valid closed solid.");
     return {solid:result,frame,solved,loops,start,end};
   }
 
-  function entitySketchGeometry(baseObject, options = {}) {
+  // Shared by the real feature and its preview, so the two can never disagree.
+  function entitySketchTool(baseObject, options = {}) {
     const operation=["new_body","join","cut"].includes(options.operation)?options.operation:"new_body";
     const depth=Math.max(.1,Number(options.depth)||8),flip=options.flip_direction===true;
     const normal=Vector.from(options.normal||[0,1,0]).unit().times(flip?-1:1);
-    const overlap=Math.min(.2,Math.max(.02,depth*.01));
-    let start=0,end=depth;if(operation==="join"){start=-overlap;end=depth;}if(operation==="cut"){start=-depth;end=overlap;}
-    const tool=sketchProfileSolidFromEntities(Object.assign({},options,{normal:normal.toArray(),start,end,depth}));
+    const extent=["both","through"].includes(options.extent)?options.extent:"one";
+    const draft=Number(options.draft)||0;
+    if(Math.abs(draft)>60)throw new Error("Keep the draft angle between -60 and 60 degrees.");
+    const {start,end}=extrusionSpan({operation,depth,extent,normal,center:Vector.from(options.center||[0,0,0]),openPlane:options.openPlane===true,base:extent==="through"&&baseObject?solidFromObject(baseObject):null});
+    const tool=sketchProfileSolidFromEntities(Object.assign({},options,{normal:normal.toArray(),start,end,depth,draft}));
+    return {tool,operation,depth,flip,extent,draft,start,end,normal};
+  }
+
+  // Plain triangles for drawing: the shape being added or removed, and the part.
+  function extrusionPreview(baseObject, options = {}) {
+    const {tool,operation,start,end,normal}=entitySketchTool(baseObject,options);
+    const fan=solid=>solid.polygons.flatMap(poly=>poly.vertices.slice(2).map((vertex,i)=>[poly.vertices[0],poly.vertices[i+1],vertex].map(v=>v.pos.toArray())));
+    const middle=[0,1].map(axis=>{const v=tool.loops.flat().map(p=>p[axis]);return (Math.min(...v)+Math.max(...v))/2;});
+    const center=tool.frame.center.plus(tool.frame.u.times(middle[0])).plus(tool.frame.v.times(middle[1]));
+    return {tool:fan(tool.solid),base:baseObject?fan(solidFromObject(baseObject)):[],center:center.toArray(),normal:normal.toArray(),reach:operation==="cut"&&options.extent!=="both"?start:end};
+  }
+
+  function entitySketchGeometry(baseObject, options = {}) {
+    const {tool,operation,depth,flip,extent,draft,start,end}=entitySketchTool(baseObject,options);
     let solid=tool.solid;
     if(operation!=="new_body"){
       if(!baseObject)throw new Error("Select the source solid for this sketch feature.");
@@ -763,7 +844,7 @@
     }
     const geometry=solidToCreatorGeometry(solid);
     return Object.assign({},geometry,{sketch:{
-      operation,depth_mm:depth,flip_direction:flip,entity_count:tool.solved.sketch.entities.length,constraint_count:tool.solved.sketch.constraints.length,
+      operation,depth_mm:extent==="through"?end-start:depth,extent,draft_deg:draft,flip_direction:flip,entity_count:tool.solved.sketch.entities.length,constraint_count:tool.solved.sketch.constraints.length,
       constraint_status:tool.solved.status,degrees_of_freedom:tool.solved.degrees_of_freedom,closed_profiles:tool.loops.length,
       entities:JSON.parse(JSON.stringify(tool.solved.sketch.entities)),constraints:JSON.parse(JSON.stringify(tool.solved.sketch.constraints)),
       face_point_mm:tool.frame.center.toArray(),face_normal:tool.frame.normal.toArray(),face_u_axis:tool.frame.u.toArray(),face_v_axis:tool.frame.v.toArray()
@@ -837,13 +918,25 @@
     });
   }
 
-  function solidToCreatorGeometry(solid) {
+  function faceMerge() {
+    let module_=global.ContinuumFaceMerge;
+    if(!module_&&typeof require==="function"){
+      try{require("./face-merge.js");module_=global.ContinuumFaceMerge;}
+      catch(_){}
+    }
+    return module_||null;
+  }
+
+  function solidToCreatorGeometry(solid, options = {}) {
     const positions=[],normals=[],indices=[];
     let vertexCount=0;
     const pushTriangle=(tri,normal)=>{for(const p of tri){positions.push(p[0],p[1],p[2]);normals.push(normal.x,normal.y,normal.z);indices.push(vertexCount++);}};
     const sourcePolygons=solid.polygons.filter(poly=>poly.vertices.length>=3);
-    const loops=resolveTJunctions(sourcePolygons);
-    sourcePolygons.forEach((poly,index)=>{
+    // Whole faces when they can be rebuilt sealed; otherwise the original pieces.
+    const merged=options.merge===false?null:faceMerge()?.merge(sourcePolygons.map(poly=>({loop:poly.vertices.map(vertex=>vertex.pos.toArray()),normal:poly.plane.normal.toArray(),w:poly.plane.w})));
+    if(merged)merged.triangles.forEach((ids,i)=>pushTriangle(ids.map(id=>merged.points[id]),Vector.from(merged.normals[i])));
+    const loops=merged?[]:resolveTJunctions(sourcePolygons);
+    if(!merged)sourcePolygons.forEach((poly,index)=>{
       const loop=loops[index],normal=poly.plane.normal;
       if(loop.length===poly.vertices.length){
         // Untouched convex polygon: a simple fan from its first vertex.
@@ -1106,6 +1199,60 @@
     return triangles;
   }
 
+  // PLY (the usual 3D scanner format): ASCII and binary, either byte order.
+  // Only positions and faces are read; colours and normals are skipped.
+  function parsePly(buffer) {
+    const bytes=new Uint8Array(buffer);
+    const head=new TextDecoder("latin1").decode(bytes.subarray(0,Math.min(bytes.length,65536)));
+    const marker=head.match(/end_header\r?\n/);
+    if(!/^ply\r?\n/.test(head)||!marker)throw new Error("This PLY file has no readable header.");
+    const header=head.slice(0,marker.index),bodyStart=marker.index+marker[0].length;
+    const format=(header.match(/^format\s+(\S+)/m)||[])[1];
+    if(!["ascii","binary_little_endian","binary_big_endian"].includes(format))throw new Error("This PLY format is not supported.");
+    const SIZE={char:1,uchar:1,int8:1,uint8:1,short:2,ushort:2,int16:2,uint16:2,int:4,uint:4,int32:4,uint32:4,float:4,float32:4,double:8,float64:8};
+    const elements=[];
+    for(const line of header.split(/\r?\n/)){
+      const word=line.trim().split(/\s+/);
+      if(word[0]==="element")elements.push({name:word[1],count:Number(word[2]),props:[]});
+      else if(word[0]==="property"&&elements.length){
+        const list=word[1]==="list",types=list?[word[2],word[3]]:[word[1]];
+        if(types.some(type=>!SIZE[type]))throw new Error("This PLY file uses a number type Continuum does not know.");
+        elements[elements.length-1].props.push({list,types,name:word[word.length-1]});
+      }
+    }
+    if(elements.some(e=>!Number.isInteger(e.count)||e.count<0||e.count>2e7))throw new Error("This PLY file is damaged or too large.");
+    let next;
+    if(format==="ascii"){
+      const words=new TextDecoder("latin1").decode(bytes.subarray(bodyStart)).split(/\s+/);let at=words[0]===""?1:0;
+      next=()=>{if(at>=words.length)throw new Error("This PLY file ends too early.");return Number(words[at++]);};
+    } else {
+      const view=new DataView(buffer),little=format==="binary_little_endian";let at=bodyStart;
+      next=type=>{
+        const size=SIZE[type];if(at+size>bytes.length)throw new Error("This PLY file ends too early.");
+        let value;
+        if(type==="float"||type==="float32")value=view.getFloat32(at,little);else if(size===8)value=view.getFloat64(at,little);
+        else if(type==="char"||type==="int8")value=view.getInt8(at);else if(size===1)value=view.getUint8(at);
+        else if(type==="short"||type==="int16")value=view.getInt16(at,little);else if(size===2)value=view.getUint16(at,little);
+        else if(type==="int"||type==="int32")value=view.getInt32(at,little);else value=view.getUint32(at,little);
+        at+=size;return value;
+      };
+    }
+    const points=[],triangles=[];
+    for(const element of elements)for(let i=0;i<element.count;i+=1){
+      const point=[0,0,0];
+      for(const prop of element.props){
+        if(!prop.list){const value=next(prop.types[0]);const axis=element.name==="vertex"?"xyz".indexOf(prop.name):-1;if(axis>=0&&prop.name.length===1)point[axis]=value;continue;}
+        const count=next(prop.types[0]),ids=[];
+        if(!(count>=0&&count<=100000))throw new Error("This PLY file is damaged.");
+        for(let k=0;k<count;k+=1)ids.push(next(prop.types[1]));
+        if(element.name==="face"&&/^vertex_(index|indices)$/.test(prop.name))for(let k=1;k+1<ids.length;k+=1){const t=[points[ids[0]],points[ids[k]],points[ids[k+1]]];if(t.every(Boolean))triangles.push(t);}
+      }
+      if(element.name==="vertex"){if(!point.every(Number.isFinite))throw new Error("This PLY file has a point that is not a number.");points.push(point);}
+    }
+    if(!triangles.length)throw new Error(points.length?"This scan is only loose points, with no surface yet. In your scanner's software, export it as a mesh and open that.":"This PLY file is empty.");
+    return {header,triangles};
+  }
+
   function declaredUpAxis(text) {
     const source=String(text||"");
     const patterns=[/\bup[_ -]?axis\s*[:=]?\s*([xyz])\b/i,/\baxis[_ -]?up\s*[:=]?\s*([xyz])\b/i,/\b([xyz])\s*[- ]?up\b/i];
@@ -1156,8 +1303,13 @@
       format = "obj";
       sourceText = new TextDecoder("utf-8").decode(arrayBuffer);
       triangles = parseObj(sourceText);
+    } else if (name.endsWith(".ply")) {
+      format = "ply";
+      const ply = parsePly(arrayBuffer);
+      sourceText = ply.header;
+      triangles = ply.triangles;
     } else {
-      throw new Error("Choose an STL or OBJ model.");
+      throw new Error("Choose an STL, OBJ or PLY model.");
     }
     const orientation=orientTrianglesToYUp(triangles,options,declaredUpAxis(sourceText));
     triangles=orientation.triangles;
@@ -1284,7 +1436,10 @@
   function signedVolume(triangles){let v=0;for(const [a,b,c] of triangles)v+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;return v;}
 
   function watertightTriangles(geometry) {
-    const result=repairTJunctions(worldTrianglesFromGeometry(geometry));
+    const raw=worldTrianglesFromGeometry(geometry),sealed=meshIntegrity(raw);
+    // Already closed (whole faces from face-merge.js): repairing could only add splinters.
+    if(sealed.watertight)return {triangles:raw,integrity:sealed,summary:{method:"continuum.already-sealed.v1",raw_triangle_count:raw.length,repaired_triangle_count:raw.length,split_source_triangle_count:0,inserted_edge_vertex_uses:0}};
+    const result=repairTJunctions(raw);
     result.integrity=meshIntegrity(result.triangles);
     if(!result.integrity.watertight&&result.integrity.largest_open_edge_mm<=0.01){
       // Close sub-0.01 mm BSP micro-gaps by welding; keep the result only if it
@@ -1303,10 +1458,19 @@
 
   function faceNormal(triangle){const n=v3cross(v3sub(triangle[1],triangle[0]),v3sub(triangle[2],triangle[0]));const l=v3len(n)||1;return [n[0]/l,n[1]/l,n[2]/l];}
 
-  function binaryStlFromGeometry(geometry, name = "SENTRA Continuum Model") {
+  function exportTriangles(geometry, zUp) {
     const triangles=watertightTriangles(geometry).triangles;
+    // (x, y, z) -> (x, -z, y): a rotation, so faces stay outward and nothing mirrors.
+    return zUp?triangles.map(triangle=>triangle.map(p=>[p[0],p[2]===0?0:-p[2],p[1]])):triangles;
+  }
+
+  function binaryStlFromGeometry(geometry, name = "Continuum Model", options = {}) {
+    // Up axis defaults to Z: slicers and printers stand a part on X/Y. The label
+    // goes first so a long project name can never push it out of the 80 bytes.
+    const zUp=options.upAxis!=="y";
+    const triangles=exportTriangles(geometry,zUp);
     const buffer=new ArrayBuffer(84+triangles.length*50);const view=new DataView(buffer);const header=new Uint8Array(buffer,0,80);
-    const text=(String(name)+" · feature-based draft").slice(0,80);for(let i=0;i<text.length;i+=1)header[i]=text.charCodeAt(i)&255;
+    const text=((zUp?"Z-up":"Y-up")+" mm Continuum "+String(name)).slice(0,80);for(let i=0;i<text.length;i+=1)header[i]=text.charCodeAt(i)&255;
     view.setUint32(80,triangles.length,true);let offset=84;
     for(const triangle of triangles){
       for(const value of faceNormal(triangle)){view.setFloat32(offset,value,true);offset+=4;}
@@ -1316,9 +1480,10 @@
     return buffer;
   }
 
-  function objFromGeometry(geometry, name = "Continuum Model") {
-    const triangles=watertightTriangles(geometry).triangles;
-    const lines=["# Continuum editable model export (watertight)","o "+String(name||"Continuum_Model").replace(/\s+/g,"_")];
+  function objFromGeometry(geometry, name = "Continuum Model", options = {}) {
+    const zUp=options.upAxis!=="y";
+    const triangles=exportTriangles(geometry,zUp);
+    const lines=["# Continuum model export (watertight, millimetres)","# up axis: "+(zUp?"z":"y"),"o "+String(name||"Continuum_Model").replace(/\s+/g,"_")];
     const index=new Map();const faces=[];
     const vertexId=point=>{const key=point.map(value=>Number(value).toFixed(6)).join(" ");if(!index.has(key)){index.set(key,index.size+1);lines.push("v "+key);}return index.get(key);};
     triangles.forEach(triangle=>faces.push([triangle.map(vertexId),faceNormal(triangle)]));
@@ -1327,7 +1492,7 @@
     return lines.join("\n") + "\n";
   }
 
-  const API={edgedPrimitiveMesh,maxEdgeSize,edgeSpec,EDGED_PRIMITIVES,worldPoint:(point,transform)=>transformPoint(Vector.from(point),transform).toArray(),solidFromLoops,loopsGeometry,isRig,solidObjects,repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
+  const API={edgedPrimitiveMesh,maxEdgeSize,edgeSpec,EDGED_PRIMITIVES,worldPoint:(point,transform)=>transformPoint(Vector.from(point),transform).toArray(),solidFromLoops,loopsGeometry,isRig,solidObjects,repairTJunctions,watertightTriangles,meshIntegrity,exportIntegrity,worldTrianglesFromGeometry,Vector,Vertex,Plane,Polygon,Node,Solid,solidFromObject,combineObjects,sketchGeometry,faceSketchGeometry,entitySketchGeometry,extrusionPreview,insetLoop,parsePly,solveSketchConstraints,holeGeometry,sceneGeometry,drawingProfileGeometry,trianglesFromObjects,creatorGeometryFromMesh,importModel,binaryStlFromGeometry,objFromGeometry,hashMesh,declaredUpAxis,triangleSpans,resolveSourceUpAxis,orientPointToYUp,orientTrianglesToYUp};
   global.ContinuumCSG=API;
   if(typeof module!=="undefined"&&module.exports)module.exports=API;
 })(typeof window!=="undefined"?window:globalThis);
