@@ -630,6 +630,8 @@
     } catch(error){notify(error.message||String(error),true);return false;}
   }
 
+  // Picture models are smooth and dense: keep the shape, drop the triangles that add nothing.
+  function slimPart(mesh) { const slim=window.ContinuumMeshSlim,size=Math.max(...mesh.bounds.max.map((value,axis)=>value-mesh.bounds.min[axis])); return slim.toPart(slim.slimMesh(mesh,Math.max(.03,Math.min(.1,size*.0008))),mechanicalEngine().hashMesh); }
   async function commitImageProjection(payload = {}) {
     try {
       const scan=payload.settings?.scanMetadata||null;
@@ -676,7 +678,16 @@
         requestAnimationFrame(()=>viewport?.fit?.());
         return true;
       }
-      const geometry=mechanicalEngine().creatorGeometryFromMesh(payload.mesh);
+      if(payload.parts?.length){
+        // The parts touch, so neighbors get slightly different tones to tell them apart.
+        const tones=[[0.80,0.83,0.88,1],[0.62,0.69,0.80,1],[0.72,0.80,0.80,1],[0.74,0.71,0.82,1],[0.86,0.82,0.76,1]],colors={core:[0.30,0.34,0.42,1]},build=Date.now().toString(36);
+        const objects=payload.parts.map((part,index)=>meshFeatureObject(slimPart(part.mesh),{name:part.name,color:colors[part.side]||tones[index%tones.length],created_from:"image-projection",feature:{type:"image_projection_part",truth_state:"rough_visual_hull",side:part.side,build,...(index?{}:{settings:clone(payload.settings||{}),sources:clone(payload.sources||{})}),created_at:new Date().toISOString()}}));
+        explodedViewActive=false;
+        mutateCreatorScene(scene=>{scene.push(...objects);},{selection:objects.map(object=>object.id),message:`Added ${objects.length} separate parts. Each one can be moved, colored, hidden or printed on its own.`});
+        requestAnimationFrame(()=>viewport?.fit?.());
+        return true;
+      }
+      const geometry=!scan&&payload.settings?.mode==="form"&&/pictures/.test(payload.stats?.method||"")?slimPart(payload.mesh):mechanicalEngine().creatorGeometryFromMesh(payload.mesh);
       const feature={
         type:scan?"scan_projection":"image_projection",
         truth_state:String(payload.truth_state||"rough_visual_hull"),
@@ -1043,7 +1054,7 @@
   }
 
   function closeFloatingPanels(except) {
-    ["addShapePanel","studio3dPanel","geometryCorePanel","objectPanel","sketchPanel","solidPanel","holePanel","patternPanel","modelIoPanel","partIntelPanel"].forEach(id=>{if(id===except)return;const panel=byId(id);panel?.classList.remove("open");panel?.setAttribute("aria-hidden","true");});
+    ["addShapePanel","studio3dPanel","geometryCorePanel","objectPanel","sketchPanel","solidPanel","holePanel","patternPanel","modelIoPanel","partIntelPanel","referencePanel"].forEach(id=>{if(id===except)return;const panel=byId(id);panel?.classList.remove("open");panel?.setAttribute("aria-hidden","true");});
     if(except!=="sketchPanel" && byId("toolSketch") && toolMode!=="face-sketch")byId("toolSketch").classList.remove("active");
   }
   function toggleFloatingPanel(id) {
@@ -1326,7 +1337,7 @@
   function partKind(item) {
     const made={hole:"Hole cut",boolean:"Combined",round_edges:"Rounded edges",text:"3D text",pattern:"Repeated copy"}[item.feature?.type];
     if(made)return made;
-    if(item.primitive==="rig")return {camera:"Camera",light:"Light",joint:"Joint"}[item.rig?.kind]||"Helper";
+    if(item.primitive==="rig")return {camera:"Camera",light:"Light",joint:"Joint",reference:"Reference picture"}[item.rig?.kind]||"Helper";
     if(item.primitive==="mesh")return /import/.test(item.created_from||"")?"Imported model":item.feature?.type?"Sketched part":"Mesh";
     return item.primitive.charAt(0).toUpperCase()+item.primitive.slice(1);
   }
@@ -2186,7 +2197,8 @@
                 if(!targets.has(item.id)||item.locked)return;
                 if(positionDelta)item.position=item.position.map((current,index)=>Number(current)+positionDelta[index]);
                 if(rotationDelta)item.rotation=item.rotation.map((current,index)=>Number(current)+rotationDelta[index]);
-                if(dimensionRatio)item.dimensions=item.dimensions.map((current,index)=>Math.max(.1,Number(current)*dimensionRatio[index]));
+                if(dimensionRatio&&item.rig?.kind==="reference"){const r=dimensionRatio.reduce((best,n)=>Math.abs(n-1)>Math.abs(best-1)?n:best,1);item.dimensions=[item.dimensions[0]*r,item.dimensions[1]*r,item.dimensions[2]];}
+                else if(dimensionRatio)item.dimensions=item.dimensions.map((current,index)=>Math.max(.1,Number(current)*dimensionRatio[index]));
               });
             },{selection:Array.from(selected),recordHistory:record});
             return;

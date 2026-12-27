@@ -26,6 +26,8 @@ const BROWSER_ASSETS = new Set([
   "continuum.css",
   "look.js",
   "psd-reader.js",
+  "mesh-slim.js",
+  "reference-pictures.js",
   "image-forge-views.js",
   "drawing-psd.js",
   "everyday-tools.js",

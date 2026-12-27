@@ -297,6 +297,14 @@
               "heading": "From the real world"
             },
             {
+              "label": "Reference pictures…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#openReferencePictures"
+              }
+            },
+            {
               "label": "3D from pictures…",
               "status": "implemented",
               "action": {
@@ -687,7 +695,23 @@
               }
             },
             {
-              "label": "Side view",
+              "label": "Back view",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-view=\"back\"]"
+              }
+            },
+            {
+              "label": "Left view",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-view=\"left\"]"
+              }
+            },
+            {
+              "label": "Right view",
               "status": "implemented",
               "action": {
                 "type": "click",

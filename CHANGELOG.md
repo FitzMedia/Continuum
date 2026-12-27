@@ -2,7 +2,16 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
-## Unreleased: easier to use
+## Unreleased: pictures and PSD
+
+- New: PSD and PSB files open in Draw with their layers, groups, masks and blend modes, and load as pictures in Image Forge, Scan and Home. Text and layer effects come in as pictures, and a note says what did not carry over.
+- New: Reference pictures (Add › Reference pictures…). Front, back, left, right and top pictures stand behind the model, line up by the object in them, and can be moved, resized, faded, mirrored and locked. They save with the project and are never exported or printed.
+- New: Back and Left view buttons. Front, Back, Left, Right and Top are now flat, with no perspective, and the grid shows in the side views too.
+- New: Pen (Add › Custom shape (pen)…). Click for corners, drag for curves, close it, and make it solid.
+- Image Forge combines two or more pictures into one solid, loads several files at once by name, and treats a line drawing as separate parts: each closed area is its own solid, and the parts touch along the lines. One picture is enough; with a back drawing as well, the parts sit on a core. Lines can also be grooves in one piece.
+- Large drawings are saved without hitting the browser's storage limit.
+
+## Easier to use
 
 **Find, save, undo mistakes**
 - New: Find a tool (Ctrl+K, or the button in the header). Type what you want in everyday words, such as "screw hole" or "fillet". It opens the right studio and runs the tool.

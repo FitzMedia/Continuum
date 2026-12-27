@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const ROOT = path.join(__dirname, "..", "CONTINUUM SYSTEM", "continuum");
-const { buildFromViews, finishMesh } = require(path.join(ROOT, "image-forge-views.js"));
+const { buildFromViews, buildParts, finishMesh } = require(path.join(ROOT, "image-forge-views.js"));
 
 const ball = (c, r) => (x, y, z) => ((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2 <= 1;
 const limb = (a, b, ra, rb) => { const d = b.map((v, i) => v - a[i]), l = d.reduce((s, v) => s + v * v, 0); return (x, y, z) => { const p = [x, y, z], t = Math.max(0, Math.min(1, d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / l)); return Math.hypot(...p.map((v, i) => v - a[i] - d[i] * t)) <= ra + (rb - ra) * t; }; };
@@ -57,6 +57,36 @@ test("the finished mesh is sealed, and drawn lines become grooves", () => {
   const mesh = finishMesh(parts.buildAdaptiveLayeredMesh(lined.active, lined.zFront, lined.zBack, lined.nx, lined.ny, lined.widthMm, lined.heightMm), lined);
   const geometry = CSG.creatorGeometryFromMesh({ positions: Array.from(mesh.positions), indices: Array.from(mesh.indices) });
   assert.ok(CSG.watertightTriangles(geometry).integrity.watertight);
+});
+
+test("areas closed off by lines become separate sealed parts that touch", () => {
+  const parts = global.ContinuumImageForgeParts, CSG = require(path.join(ROOT, "csg-engine.js"));
+  const drawn = view => { const out = { ...view, luminance: view.luminance.slice() }; for (const [v, broken] of [[.2, 0], [.42, 1], [.55, 0], [.8, 0]]) { const row = Math.round(ny * v); for (let x = 0; x < nx; x += 1) if (!broken || Math.abs(x - nx / 2) > 1) for (const k of [0, 1]) out.luminance[(row + k) * nx + x] = .2; } return out; };
+  const views = { ...VIEWS, front: drawn(VIEWS.front), back: drawn(VIEWS.back) }, built = buildFromViews(views, SETTINGS), split = buildParts(built, parts);
+  if (process.env.SHOW) console.log(split.parts.map(p => [p.name, p.mesh.bounds.min.map(n => +n.toFixed(1)), p.mesh.bounds.max.map(n => +n.toFixed(1))].join(" ")).join("\n"));
+  // Head and shoulders, chest, and so on: the four lines cross the body and the arms, and the legs are two pieces.
+  assert.ok(split.front >= 7 && split.front <= 13, `${split.front} front parts`); assert.equal(split.front, split.back);
+  assert.equal(split.parts.at(-1).name, "Core");
+  for (const part of split.parts) assert.ok(CSG.watertightTriangles(CSG.creatorGeometryFromMesh({ positions: Array.from(part.mesh.positions), indices: Array.from(part.mesh.indices) })).integrity.watertight, part.name);
+  // Neighbors share the very same points along the line between them: no space, no step.
+  const spots = part => new Set(Array.from({ length: part.mesh.positions.length / 3 }, (_, i) => [0, 1, 2].map(k => part.mesh.positions[i * 3 + k].toFixed(3)).join())), a = spots(split.parts[0]), b = spots(split.parts[1]);
+  assert.ok([...a].filter(key => b.has(key)).length > 40, "the head and the chest meet along their whole edge");
+  const alone = buildParts(buildFromViews({ front: views.front, side: views.side }, SETTINGS), parts);
+  assert.deepEqual([alone.back, alone.parts.length, alone.parts.some(part => part.name === "Core")], [0, split.front, false], "without lines on the back each area is one solid piece");
+  // Simplified for the project: far fewer triangles, still sealed, same size.
+  const { slimMesh, toPart } = require(path.join(ROOT, "mesh-slim.js")); let before = 0, after = 0;
+  for (const part of split.parts) {
+    const slim = toPart(slimMesh(part.mesh, .05), CSG.hashMesh); before += part.mesh.indices.length / 3; after += slim.triangle_count;
+    const solid = CSG.watertightTriangles(CSG.sceneGeometry([{ id: "p", primitive: "mesh", visible: true, operation: "add", ...slim }]));
+    assert.ok(solid.integrity.watertight, `${part.name} stays sealed`);
+    for (let k = 0; k < 3; k += 1) assert.ok(Math.abs(slim.dimensions[k] - (part.mesh.bounds.max[k] - part.mesh.bounds.min[k])) < .3, `${part.name} keeps its size`);
+  }
+  if (process.env.SHOW) console.log("triangles", before, after);
+  assert.ok(after < before * .4, `${before} to ${after}`);
+  const whole = finishMesh(parts.buildAdaptiveLayeredMesh(built.active, built.zFront, built.zBack, built.nx, built.ny, built.widthMm, built.heightMm), built).bounds;
+  for (let k = 0; k < 3; k += 1) assert.ok(Math.abs(split.mesh.bounds.max[k] - whole.max[k]) < 1 && Math.abs(split.mesh.bounds.min[k] - whole.min[k]) < 1, "the parts keep the full size");
+  assert.equal(buildParts(buildFromViews(VIEWS, SETTINGS), parts), null, "no lines, no parts");
+  assert.equal(buildParts(buildFromViews(views, { ...SETTINGS, lines: "off" }), parts), null);
 });
 
 module.exports = { VIEWS, SETTINGS, overlap, buildFromViews, finishMesh };

@@ -132,6 +132,10 @@
     ];
   }
 
+  function mat4Flat(halfHeight, aspect, reach) {
+    return [1 / (halfHeight * aspect), 0, 0, 0, 0, 1 / halfHeight, 0, 0, 0, 0, -1 / reach, 0, 0, 0, 0, 1];
+  }
+
   function mat4LookAt(eye, center, up) {
     const z = normalize(sub(eye, center));
     const x = normalize(cross(up, z));
@@ -678,6 +682,18 @@
         model: gl.getUniformLocation(this.lineProgram,"uModel"),
         color: gl.getUniformLocation(this.lineProgram,"uColor")
       };
+      this.pictureProgram = createProgram(gl, `
+        attribute vec2 aCorner; uniform mat4 uViewProj; uniform mat4 uModel; uniform float uFlip; varying vec2 vAt;
+        void main(){ vAt = vec2(uFlip > .5 ? .5 - aCorner.x : aCorner.x + .5, .5 - aCorner.y); gl_Position = uViewProj * uModel * vec4(aCorner, 0.0, 1.0); }
+      `, `
+        precision mediump float; uniform sampler2D uPicture; uniform float uAlpha; uniform float uHideWhite; varying vec2 vAt;
+        void main(){ vec4 c = texture2D(uPicture, vAt); float low = min(c.r, min(c.g, c.b)); float a = c.a * uAlpha * mix(1.0, 1.0 - smoothstep(.82, .97, low), uHideWhite); if(a < .01) discard; gl_FragColor = vec4(c.rgb, a); }
+      `);
+      this.pictureLoc = { corner: gl.getAttribLocation(this.pictureProgram, "aCorner") };
+      for (const name of ["ViewProj", "Model", "Flip", "Picture", "Alpha", "HideWhite"]) this.pictureLoc[name] = gl.getUniformLocation(this.pictureProgram, "u" + name);
+      this.pictureCorners = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.pictureCorners);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.5, -.5, .5, -.5, -.5, .5, .5, .5]), gl.STATIC_DRAW);
+      this.pictures = new Map();
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
@@ -1097,6 +1113,12 @@
       for (const creator of this.creatorScene) {
         if (!creator.visible) continue;
         if (creator.primitive === "rig") {
+          if (creator.rig?.kind === "reference") {
+            const turn = creator.rotation.map(value => Number(value || 0) * Math.PI / 180), size = [creator.dimensions[0], creator.dimensions[1], 0.1];
+            addObject({ objectId:creator.id, semanticId:"creator."+creator.id, label:creator.name, mesh:this.meshes.box, position:creator.position.slice(), rotation:turn, dimensions:size, model:compose(creator.position,turn,size),
+              color:[1,1,1,1], alpha:1, anchor:creator.position.slice(), creatorObject:creator, locked:creator.locked, reference:creator.rig, pickable:!creator.locked, cpuMesh:this.meshData.box });
+            continue;
+          }
           // Cameras and lights: a small pickable marker; the gizmo is drawn as lines.
           const rigColor = creator.rig?.kind === "joint" ? [0.9,0.6,0.95,0.6] : creator.rig?.kind === "control" ? [0.35,0.75,1,0.35] : creator.rig?.kind === "ik" ? [0.95,0.45,0.45,0.6] : creator.rig?.kind === "light" ? [...(creator.rig.color || [1, 0.85, 0.4]).slice(0, 3), 0.55] : [0.38, 0.86, 0.75, 0.55];
           const markerSize = ["joint","control","ik","cluster"].includes(creator.rig?.kind) ? 3.5 : 6;
@@ -1136,10 +1158,11 @@
       // "Fit" frames the parts themselves; the wider bounds still size the grid.
       const partsMin = [Infinity, Infinity, Infinity], partsMax = [-Infinity, -Infinity, -Infinity];
       for (const creator of this.creatorScene) {
-        if (creator.visible === false || creator.primitive === "rig") continue;
+        if (creator.visible === false || (creator.primitive === "rig" && creator.rig?.kind !== "reference")) continue;
         const turned = (creator.rotation || []).some(value => Number(value)), reach = Math.hypot(...creator.dimensions.map(value => Number(value) || 0)) / 2;
+        const facing = creator.primitive === "rig" ? compose([0, 0, 0], creator.rotation.map(value => Number(value || 0) * Math.PI / 180), creator.dimensions) : null;
         for (let axis = 0; axis < 3; axis += 1) {
-          const half = turned ? reach : Math.max(0.1, Number(creator.dimensions[axis]) || 0.1) / 2;
+          const half = facing ? (Math.abs(facing[axis]) + Math.abs(facing[4 + axis])) / 2 : turned ? reach : Math.max(0.1, Number(creator.dimensions[axis]) || 0.1) / 2;
           partsMin[axis] = Math.min(partsMin[axis], Number(creator.position[axis] || 0) - half);
           partsMax[axis] = Math.max(partsMax[axis], Number(creator.position[axis] || 0) + half);
           boundsMin[axis] = Math.min(boundsMin[axis], Number(creator.position[axis] || 0) - half);
@@ -1215,9 +1238,14 @@
       canvas.addEventListener("contextmenu", event => event.preventDefault());
       canvas.addEventListener("pointerdown", event => {
         const rect = canvas.getBoundingClientRect();
-        const hit = event.button === 0
+        let hit = event.button === 0
           ? this.pick(event.clientX - rect.left, event.clientY - rect.top)
           : null;
+
+        // A chosen reference picture can be dragged even where a part stands in front of it.
+        const picture = event.button === 0 && this.toolMode === "move" ? this.objects.find(object => object.reference && object.semanticId === this.selectedSemanticId && object.pickable !== false && this.facesCamera(object)) : null;
+        const over = picture && this.pick(event.clientX - rect.left, event.clientY - rect.top, [picture]);
+        if (over) hit = over;
 
         // Move mode must behave like a creator tool: grab the object itself.
         // Axis handles remain available for exact one-axis movement.
@@ -1275,7 +1303,12 @@
 
         if (this.pointer.mode === "creator-direct-move") {
           let position;
-          if (this.pointer.verticalOnly) {
+          if (this.pointer.original.rig?.kind === "reference") {
+            // Pictures slide in the plane of the screen, exactly under the pointer.
+            const forward = normalize(sub(this.camera.target, this.eye)), right = normalize(cross(forward, Math.abs(forward[1]) > .999 ? [0, 0, -1] : [0, 1, 0])), up = cross(right, forward);
+            const perPixel = 2 * this.camera.distance * Math.tan((this.camera.fov || Math.PI / 4) / 2) / Math.max(1, canvas.clientHeight);
+            position = this.pointer.original.position.map((value, axis) => value + right[axis] * totalX * perPixel - up[axis] * totalY * perPixel);
+          } else if (this.pointer.verticalOnly) {
             const worldPerPixel = this.camera.distance / Math.max(420, Number(canvas.clientHeight) || 620);
             position = this.pointer.original.position.slice();
             position[1] = this.snapValue(Number(position[1]) - totalY * worldPerPixel, this.snapSize);
@@ -1317,6 +1350,7 @@
         }
 
         if (this.pointer.mode === "orbit") {
+          this.camera.flat = false;
           this.camera.yaw -= dx * 0.008;
           this.camera.pitch = clamp(this.camera.pitch - dy * 0.008, -1.35, 1.35);
         } else {
@@ -1508,7 +1542,7 @@
     lookThrough(item) {
       if(!item||item.primitive!=="rig"||item.rig?.kind!=="camera")return false;
       const target=(item.rig.target||[0,0,0]).map(Number),v=sub(item.position,target),d=Math.max(1e-3,Math.hypot(v[0],v[1],v[2]));
-      this.camera.target=target.slice();this.camera.distance=d;this.camera.pitch=Math.asin(Math.max(-1,Math.min(1,v[1]/d)));this.camera.yaw=Math.atan2(v[0],v[2]);
+      this.camera.flat=false;this.camera.target=target.slice();this.camera.distance=d;this.camera.pitch=Math.asin(Math.max(-1,Math.min(1,v[1]/d)));this.camera.yaw=Math.atan2(v[0],v[2]);
       this.camera.fov=Math.max(5,Math.min(150,Number(item.rig.fov)||45))*Math.PI/180;
       this.requestRender();return true;
     }
@@ -1516,7 +1550,7 @@
     drawRigGizmos() {
       if(this.showRigs===false)return;
       for(const item of this.creatorScene||[]){
-        if(item.primitive!=="rig"||item.visible===false)continue;
+        if(item.primitive!=="rig"||item.visible===false||item.rig?.kind==="reference")continue;
         const rig=item.rig||{},target=rig.target||[0,0,0],selected=this.selectedCreatorIds.has(item.id);
         if(["joint","ik","control","cluster"].includes(rig.kind)){this.drawRigControlGizmo(item,selected);continue;}
         const key=JSON.stringify([item.position,target,rig.kind,rig.type,rig.fov,rig.cone]);
@@ -1602,9 +1636,10 @@
       this.camera.fov = Math.PI / 4;
       const target = this.modelCenter || [15,20,0];
       this.camera.target = target.slice();
-      if (name === "front") { this.camera.yaw=0; this.camera.pitch=0; }
-      else if (name === "right") { this.camera.yaw=Math.PI/2; this.camera.pitch=0; }
-      else if (name === "top") { this.camera.yaw=0; this.camera.pitch=1.48; }
+      // Straight-on views are flat, with no perspective, so parts and reference pictures line up.
+      const straight = { front: [0, 0], back: [Math.PI, 0], right: [Math.PI / 2, 0], left: [-Math.PI / 2, 0], top: [0, 1.5705], bottom: [0, -1.5705] }[name];
+      this.camera.flat = Boolean(straight);
+      if (straight) { this.camera.yaw = straight[0]; this.camera.pitch = straight[1]; }
       else { this.camera.yaw=0.82; this.camera.pitch=0.48; }
       this.camera.distance=this.fitDistance || 155;
       this.requestRender();
@@ -1638,7 +1673,7 @@
       const view=mat4LookAt(this.eye,this.camera.target,[0,1,0]);
       const radius=Math.max(EPS,positiveFinite(this.modelRadius,1)),distance=Math.max(radius*1e-9,positiveFinite(this.camera.distance,radius));
       const {near,far}=clipPlanes(distance,radius);
-      const projection=mat4Perspective(Number(this.camera.fov)||Math.PI/4,Math.max(.05,size.width/size.height),near,far);
+      const projection=this.camera.flat?mat4Flat(distance*Math.tan((Number(this.camera.fov)||Math.PI/4)/2),Math.max(.05,size.width/size.height),distance+radius*12):mat4Perspective(Number(this.camera.fov)||Math.PI/4,Math.max(.05,size.width/size.height),near,far);
       this.viewProj=mat4Multiply(projection,view);
     }
 
@@ -1649,21 +1684,24 @@
       gl.clearColor(0.118,0.128,0.145,1);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       if(this.showGrid)this.drawGrid();
-      const opaque=this.objects.filter(o=>o.alpha>=0.99);
-      const translucent=this.objects.filter(o=>o.alpha<0.99);
+      this.drawPictures(false);
+      const shown=this.objects.filter(o=>!o.reference);
+      const opaque=shown.filter(o=>o.alpha>=0.99);
+      const translucent=shown.filter(o=>o.alpha<0.99);
       const mode=this.displayMode||"shaded";
       if(mode==="wireframe"){
         // Pure wireframe shows hidden edges too, like Maya's default wireframe.
         gl.disable(gl.DEPTH_TEST);
-        this.objects.forEach(o=>this.drawObjectEdges(o,false));
+        shown.forEach(o=>this.drawObjectEdges(o,false));
         gl.enable(gl.DEPTH_TEST);
       } else {
         // Push filled triangles back slightly so overlaid edges never z-fight.
         if(mode==="shaded-wireframe"){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);}
         opaque.forEach(o=>this.drawObject(o));
         translucent.forEach(o=>this.drawObject(o));
-        if(mode==="shaded-wireframe"){gl.disable(gl.POLYGON_OFFSET_FILL);this.objects.forEach(o=>this.drawObjectEdges(o,true));}
+        if(mode==="shaded-wireframe"){gl.disable(gl.POLYGON_OFFSET_FILL);shown.forEach(o=>this.drawObjectEdges(o,true));}
       }
+      this.drawPictures(true);
       this.drawRigGizmos();
       if(this.showFaceNormals)this.drawFaceNormals();
       if(this.showConstraints && this.clearance)this.drawClearance();
@@ -1714,8 +1752,52 @@
       gl.drawArrays(gl.LINES,0,mesh.count);
     }
 
+    // Reference pictures: shown only from the side they face, so they never block the other views.
+    pictureTexture(hash) {
+      const known = this.pictures.get(hash); if (known) return known.texture;
+      const entry = { texture: null }; this.pictures.set(hash, entry);
+      const image = new Image();
+      image.onload = () => {
+        const gl = this.gl, fit = n => Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 4096, 2 ** Math.round(Math.log2(Math.max(2, n)) + .2)), canvas = document.createElement("canvas");
+        canvas.width = fit(image.naturalWidth); canvas.height = fit(image.naturalHeight); canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        const texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        entry.texture = texture; this.requestRender();
+      };
+      image.onerror = () => { entry.failed = true; };
+      image.src = `/api/sentra/continuum/artifacts/${hash}`;
+      return null;
+    }
+    facesCamera(object) {
+      const m = object.model, normal = [m[8], m[9], m[10]], toEye = this.camera.flat ? sub(this.eye, this.camera.target) : sub(this.eye, object.position);
+      return normal[0] * toEye[0] + normal[1] * toEye[1] + normal[2] * toEye[2] > 1e-4 * Math.hypot(...normal) * Math.hypot(...toEye); // edge-on is not facing
+    }
+    drawPictures(over) {
+      const gl = this.gl, loc = this.pictureLoc;
+      for (const object of this.objects) {
+        const picture = object.reference; if (!picture || Boolean(picture.over) !== over || !this.facesCamera(object)) continue;
+        const texture = /^[a-f0-9]{64}$/.test(picture.image || "") ? this.pictureTexture(picture.image) : null; if (!texture) continue;
+        gl.useProgram(this.pictureProgram); gl.bindBuffer(gl.ARRAY_BUFFER, this.pictureCorners); gl.enableVertexAttribArray(loc.corner); gl.vertexAttribPointer(loc.corner, 2, gl.FLOAT, false, 0, 0);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture); gl.uniform1i(loc.Picture, 0);
+        gl.uniformMatrix4fv(loc.ViewProj, false, new Float32Array(this.viewProj)); gl.uniformMatrix4fv(loc.Model, false, new Float32Array(object.model));
+        gl.uniform1f(loc.Flip, picture.flip ? 1 : 0); gl.uniform1f(loc.Alpha, clamp(Number(picture.opacity ?? .7), .05, 1)); gl.uniform1f(loc.HideWhite, picture.hideWhite ? 1 : 0);
+        gl.disable(gl.CULL_FACE); gl.depthMask(false); if (over) gl.disable(gl.DEPTH_TEST);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+        if (this.selectedCreatorIds.has(object.creatorObject.id)) { const [w, h] = [.5, .5], p = (x, y) => transformPoint(object.model, [x, y, 0]), c = [p(-w, -h), p(w, -h), p(w, h), p(-w, h)]; this.drawLineMesh(this.cachedLines("picture" + JSON.stringify(c), () => c.flatMap((a, i) => [...a, ...c[(i + 1) % 4]])), mat4Identity(), [0.98, 0.78, 0.35, 1], 1); }
+      }
+    }
+
     drawGrid() {
       this.drawLineMesh(this.gridMesh,mat4Translation(this.gridCenter[0],-Math.max(EPS,this.gridStep*.005),this.gridCenter[2]),[0.62,0.67,0.77,0.42],1);
+      // Seen straight from the side the ground is only a line, so the grid stands up behind the work too.
+      if (this.camera.flat && Math.abs(this.camera.pitch) < .01) {
+        const side = Math.abs(Math.sin(this.camera.yaw)) > .5, c = this.gridCenter;
+        this.gl.depthMask(false);
+        this.drawLineMesh(this.gridMesh, side ? compose([0, 0, c[2]], [0, 0, Math.PI / 2], [1, 1, 1]) : compose([c[0], 0, 0], [Math.PI / 2, 0, 0], [1, 1, 1]), [0.62,0.67,0.77,0.2], 1);
+        this.gl.depthMask(true);
+      }
     }
 
     drawAxes() {
@@ -1795,15 +1877,15 @@
       return best;
     }
 
-    pick(x,y) {
+    pick(x,y,among) {
       const rect=this.canvas.getBoundingClientRect();
       const ndcX=(x/rect.width)*2-1,ndcY=1-(y/rect.height)*2;
       const inv=mat4Invert(this.viewProj);if(!inv)return null;
       const near=transformPoint(inv,[ndcX,ndcY,-1]),far=transformPoint(inv,[ndcX,ndcY,1]);
       const dir=normalize(sub(far,near));
       let best=null,bestDistance=Infinity;
-      for(const object of this.objects){
-        if(object.pickable===false)continue;
+      for(const object of among||this.objects){
+        if(object.pickable===false||(object.reference&&!this.facesCamera(object)))continue;
         const invModel=mat4Invert(object.model);if(!invModel)continue;
         const localOrigin=transformPoint(invModel,near),localDir=normalize(transformDirection(invModel,dir));
         const t=rayAabb(localOrigin,localDir,object.mesh.bounds.min,object.mesh.bounds.max);if(t==null)continue;

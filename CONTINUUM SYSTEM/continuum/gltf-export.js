@@ -74,7 +74,7 @@
     const CSG = options.CSG || global.ContinuumCSG;
     if (!CSG?.solidFromObject) throw new Error("The CSG engine is required for glTF export.");
     const all = (objects || []).filter(object => object && object.visible !== false);
-    const rigs = all.filter(object => object.primitive === "rig");
+    const rigs = all.filter(object => object.primitive === "rig" && object.rig?.kind !== "reference");
     const visible = all.filter(object => object.primitive !== "rig");
     if (!visible.length) throw new Error("There is no visible geometry to export.");
 

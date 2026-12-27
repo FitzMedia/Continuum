@@ -1330,7 +1330,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
   await t.test("the pen draws a custom shape with corners and curves and turns it into a solid", async () => {
     const { page, context, errors } = await openPage();
     await openStudio(page, "main-3d");
-    await page.click("#toolAdd"); await page.click("#addCustomShape");
+    await page.click("#toolAdd"); await page.click("#addCustomShape"); await page.waitForTimeout(700); // the sketch window slides open
     assert.equal(await page.evaluate(() => window.ContinuumSketchStudio.instance.tool), "pen");
     const box = await page.evaluate(() => window.ContinuumSketchStudio.instance.canvas.getBoundingClientRect().toJSON()), at = (x, y) => [box.x + box.width / 2 + x * 5, box.y + box.height / 2 - y * 5];
     const click = p => page.mouse.click(...p);
@@ -1347,6 +1347,61 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await page.waitForFunction(() => window.ContinuumCreatorAPI.scene().length > 0);
     const solid = await page.evaluate(() => { const row = window.ContinuumCreatorAPI.scene().at(-1); return { size: row.dimensions, sealed: window.ContinuumCSG.watertightTriangles(window.ContinuumCSG.sceneGeometry([row])).integrity.watertight }; });
     assert.ok(solid.sealed && solid.size[0] >= 39.9 && Math.max(solid.size[1], solid.size[2]) > 22, JSON.stringify(solid));
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("reference pictures line up, drag, resize, save, and stay out of exports", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    const picture = (w, h, x, y, bw, bh) => page.evaluate(([w, h, x, y, bw, bh]) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#246"; g.fillRect(x, y, bw, bh); return c.toDataURL("image/png").split(",")[1]; }, [w, h, x, y, bw, bh]);
+    const files = []; for (const [name, ...size] of [["front.png", 200, 300, 40, 30, 100, 240], ["right.png", 400, 400, 100, 100, 100, 200], ["back.png", 150, 260, 30, 10, 100, 240]]) files.push({ name, mimeType: "image/png", buffer: Buffer.from(await picture(...size), "base64") });
+    await page.evaluate(() => document.querySelector("#openReferencePictures").click());
+    await page.setInputFiles("#referenceFiles", files);
+    await page.waitForFunction(() => window.ContinuumCreatorAPI.scene().filter(o => o.rig?.kind === "reference").length === 3);
+    const rows = () => page.evaluate(() => window.ContinuumCreatorAPI.scene().filter(o => o.rig?.kind === "reference").map(o => ({ id: o.id, view: o.rig?.view, position: o.position, dimensions: o.dimensions, tall: o.rig ? o.dimensions[1] * o.rig.subject.h : 0 })));
+    const first = await rows(); assert.ok(Math.max(...first.map(row => row.tall)) - Math.min(...first.map(row => row.tall)) < .01, "one shared height");
+    const front = first.find(row => row.view === "front");
+    assert.deepEqual(first.map(row => row.view), ["front", "right", "back"]);
+    await page.evaluate(() => { const box = document.querySelector('[data-rp-set="height"]'); box.value = "200"; box.dispatchEvent(new Event("change", { bubbles: true })); });
+    front.position = (await rows()).find(row => row.id === front.id).position;
+    // The picture is really drawn, in Front view and not from behind.
+    const shows = async view => { await page.click(`.viewControls [data-view="${view}"]`); await page.waitForTimeout(400); return page.evaluate(() => { const v = window.ContinuumCreatorAPI.viewport(); return v.objects.filter(o => o.reference && v.facesCamera(o) && v.pictures.get(o.reference.image)?.texture).map(o => o.reference.view); }); };
+    assert.deepEqual(await shows("front"), ["front"]); assert.deepEqual(await shows("back"), ["back"]); assert.deepEqual(await shows("right"), ["right"]);
+    // A part in front does not stop the chosen picture from being dragged; it follows the pointer exactly.
+    await page.evaluate(() => window.ContinuumCreatorAPI.mutateScene(s => { s.push({ id: "body", name: "Body", primitive: "box", position: [0, 100, 0], rotation: [0, 0, 0], dimensions: [200, 200, 30], visible: true, operation: "add", color: [.4, .6, .9, 1] }); }, {}));
+    await page.click(`[data-rp-row="${front.id}"] [data-rp="look"]`);
+    const at = await page.evaluate(() => { const v = window.ContinuumCreatorAPI.viewport(), r = v.canvas.getBoundingClientRect(), a = v.project([30, 60, 0]), b = v.project([50, 90, 0]); return [[r.left + a.x, r.top + a.y], [r.left + b.x, r.top + b.y]]; });
+    await page.mouse.move(...at[0]); await page.mouse.down(); await page.mouse.move(...at[1], { steps: 5 }); await page.mouse.up();
+    const moved = (await rows()).find(row => row.id === front.id), body = await page.evaluate(() => window.ContinuumCreatorAPI.objectById("body"));
+    assert.ok(Math.abs(moved.position[0] - front.position[0] - 20) < 1.1 && Math.abs(moved.position[1] - front.position[1] - 30) < 1.1, JSON.stringify([front, moved]));
+    assert.deepEqual(body.position, [0, 100, 0]);
+    await page.fill(`[data-rp-row="${front.id}"] [data-rp-set="size"]`, "250"); await page.keyboard.press("Tab");
+    const sized = (await rows()).find(row => row.id === front.id);
+    assert.ok(Math.abs(sized.tall - 250) < .1 && Math.abs(sized.dimensions[0] / sized.dimensions[1] - 200 / 300) < 1e-3);
+    await page.click('[data-rp="swap"]'); assert.equal((await rows())[1].view, "left");
+    await page.click('[data-rp="align"]');
+    const tall = (await rows()).filter(row => row.view).map(row => row.tall); assert.ok(Math.max(...tall) - Math.min(...tall) < .01);
+    const solids = await page.evaluate(() => window.ContinuumCSG.sceneGeometry(window.ContinuumCreatorAPI.scene().filter(o => o.rig || o.id === "body")).world_bounds); assert.ok(solids.max[0] <= 100.01 && solids.max[2] <= 15.01, "pictures are not part of the model");
+    await page.keyboard.press("Control+s"); await page.waitForFunction(() => !window.ContinuumCreatorAPI.hasUnsaved());
+    await page.reload({ waitUntil: "networkidle" });
+    assert.equal((await rows()).length, 3);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("a line drawing becomes separate parts, one for each area between the lines", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "image-forge");
+    const draw = (w, lines) => page.evaluate(([w, lines]) => { const c = document.createElement("canvas"); c.width = w + 40; c.height = 340; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, 340); g.strokeStyle = "#235"; g.lineWidth = 3; g.strokeRect(20, 20, w, 300); for (const y of lines) { g.beginPath(); g.moveTo(20, y); g.lineTo(20 + w, y); g.stroke(); } return c.toDataURL("image/png").split(",")[1]; }, [w, lines]);
+    const files = []; for (const [name, w, lines] of [["front.png", 200, [120, 220]], ["side.png", 100, []]]) files.push({ name, mimeType: "image/png", buffer: Buffer.from(await draw(w, lines), "base64") });
+    const before = await page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
+    await page.setInputFiles("#imageFrontInput", files);
+    await page.waitForFunction(() => /Loaded/.test(document.querySelector("#notice").textContent), null, { timeout: 60000 });
+    await page.evaluate(() => document.querySelector("#imageForgeCommit").click());
+    await page.waitForFunction(n => window.ContinuumCreatorAPI.scene().length > n, before, { timeout: 60000 });
+    const parts = await page.evaluate(n => window.ContinuumCreatorAPI.scene().slice(n).map(o => [o.name, window.ContinuumCSG.watertightTriangles(window.ContinuumCSG.sceneGeometry([o])).integrity.watertight]), before);
+    assert.deepEqual(parts, [["Part 1", true], ["Part 2", true], ["Part 3", true]]);
     assert.deepEqual(errors, []);
     await context.close();
   });

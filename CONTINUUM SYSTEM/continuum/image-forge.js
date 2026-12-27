@@ -1382,7 +1382,8 @@
         for(const view of VIEW_KEYS){if(this.sources[view])sources[view]={name:this.sources[view].name,pixels:[this.sources[view].originalWidth,this.sources[view].originalHeight],scope:this.sources[view].scope,region:this.sources[view].region,projection:this.sources[view].projection,reference_transform:JSON.parse(JSON.stringify(this.sources[view].referenceTransform||{})),manual_landmarks:JSON.parse(JSON.stringify(this.sources[view].manualLandmarks||{})),manual_evidence_points:JSON.parse(JSON.stringify(cleanManualEvidencePoints(this.sources[view].manualEvidencePoints,view))),learning_recorded_at:this.sources[view].guidanceLearnedAt||null};}
         const accepted=await this.onCommit({
           name:this.settings.name||"Image-Derived Draft",
-          mesh:JSON.parse(JSON.stringify(this.currentMesh)),
+          mesh:this.currentParts?null:JSON.parse(JSON.stringify(this.currentMesh)),
+          parts:this.currentParts&&this.reconstructionMode==="visual_hull"?JSON.parse(JSON.stringify(this.currentParts)):null,
           settings:JSON.parse(JSON.stringify(this.settings)),
           stats:JSON.parse(JSON.stringify(this.currentStats||{})),
           sources,
@@ -1931,6 +1932,12 @@
       return true;
     }
 
+    // One picture is enough when it is a line drawing with closed-off areas.
+    drawnParts() {
+      if (this.settings.lines === "off" || this.settings.lines === "on") return false;
+      try { const V = global.ContinuumFourView, built = V.buildFromViews({ front: this.sources.front }, { ...this.settings, detail: 120 }); return (built.drawing || this.settings.lines === "parts") && V.areas(built.active, built.lines, built.nx, built.ny, built.distance).count > 1; } catch (_) { return false; }
+    }
+
     generate(options = {}) {
       try {
         if (!this.sources.front) throw new Error("Load a front image before generating a 3D draft.");
@@ -1945,17 +1952,20 @@
         if (this.settings.mode === "relief") result = generateReliefMesh(this.sources, this.settings);
         else if (this.settings.mode === "linework") result = generateLineworkMesh(this.sources, this.settings);
         else if (this.settings.assumption === "rotational_form") result = generateRotationalMesh(this.sources, this.settings);
-        else if (this.settings.assumption !== "flat_extrusion" && (this.sources.side || this.sources.back || this.sources.top)) {
+        else if (this.settings.assumption !== "flat_extrusion" && (this.sources.side || this.sources.back || this.sources.top || this.drawnParts())) {
           // Two or more pictures: build from all of them (image-forge-views.js).
           const s=this.settings,built=global.ContinuumFourView.buildFromViews(this.sources,{...s,detail:clamp(s.resolution*5,60,320),keepSize:Boolean(s.keepSize||s.blueprintDimensions)});
           const repairs=resolveLayerDiagonalPinches(built.active,built.zFront,built.zBack,built.occupancy,built.nx,built.ny);
           s.widthMm=Number(built.widthMm.toFixed(3));s.depthMm=Number(built.depthMm.toFixed(3));
-          result={mesh:global.ContinuumFourView.finishMesh(buildAdaptiveLayeredMesh(built.active,built.zFront,built.zBack,built.nx,built.ny,built.widthMm,built.heightMm),built),stats:{nx:built.nx,ny:built.ny,topologyRepairs:repairs,method:`${built.views} pictures`,assumption:s.assumption,surface:built.grooves?"drawn lines cut in as grooves":"smooth",notes:built.notes,outline_match:built.match}};
+          const wanted=s.lines==="parts"||(s.lines==="auto"&&built.drawing),split=wanted?global.ContinuumFourView.buildParts(built,{buildAdaptiveLayeredMesh,resolveLayerDiagonalPinches}):null,pictures=built.views===1?"1 picture":`${built.views} pictures`;
+          if(split)result={mesh:split.mesh,parts:split.parts,stats:{nx:built.nx,ny:built.ny,topologyRepairs:repairs,method:`${pictures}: ${split.parts.length} separate parts${split.back?` (${split.front} front, ${split.back} back, and the core)`:""}`,assumption:s.assumption,surface:"one part for each area between the lines, touching",notes:built.notes,outline_match:built.match}};
+          else result={mesh:global.ContinuumFourView.finishMesh(buildAdaptiveLayeredMesh(built.active,built.zFront,built.zBack,built.nx,built.ny,built.widthMm,built.heightMm),built),stats:{nx:built.nx,ny:built.ny,topologyRepairs:repairs,method:`${built.views} pictures`,assumption:s.assumption,surface:built.grooves?"drawn lines cut in as grooves":"smooth",notes:built.notes,outline_match:built.match}};
         }
         else result = generateFormMesh(this.sources, this.settings);
         this.reconstructionMode = "visual_hull";
         this.intelligentAssembly = null;
         this.currentMesh = result.mesh;
+        this.currentParts = result.parts || null;
         this.currentStats = { ...result.stats, truth_state: "rough_visual_hull", reconstruction_mode: "visual_hull" };
         const viewportStats = this.viewport.setCustomMesh(result.mesh, {
           semanticId: "image.interpretation",
