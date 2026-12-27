@@ -22,6 +22,10 @@ Release notes, newest first. The first part is the release history; the second p
 - Parts list: rename, hide, lock and delete on each row. Import and export, Repeat, Combine and the inspector are in plain words.
 - New shapes stand on the ground beside what is there, instead of floating.
 
+**Sentra**
+- 20 new guides, so every menu in every studio has one, including what moved in this update.
+- She can make screw holes with countersunk or cap heads, and her check reports bed contact, overhangs and PLA weight.
+
 **Fixed**
 - Parts and grid lines showing through each other when zoomed in.
 - Fit left the model off-center.

@@ -2,7 +2,8 @@
 // How-to guides Sentra uses to teach the owner Continuum's studio tools.
 // Returned with the operator link's `capabilities` as `owner_guides`.
 // Every `menu` path must name a working menu command (tests enforce it), so
-// Sentra never sends the owner to a tool that does not exist.
+// Sentra never sends the owner to a tool that does not exist. `covers` lists the
+// menus a guide teaches ("studio/Menu"); tests fail when any menu has no guide.
 const GUIDES = Object.freeze([
   {
     id: "custom-shape",
@@ -82,6 +83,7 @@ const GUIDES = Object.freeze([
   },
   {
     id: "animate",
+    covers: ["main-3d/Animation"],
     title: "Animate parts (keyframes)",
     when: "Show how a mechanism moves, make a turntable, explain an assembly.",
     menu: ["Animation › Playback › Time slider", "Animation › Key › Set key", "Animation › Key › Auto key", "Animation › Curves › Graph editor", "Animation › Curves › Dope sheet", "Animation › Playback › Playblast", "Animation › Cache › Export animated glTF", "Animation › Cache › Export USD animation (.usda)"],
@@ -95,6 +97,7 @@ const GUIDES = Object.freeze([
   },
   {
     id: "rig",
+    covers: ["main-3d/Rigging"],
     title: "Rig a character or mechanism",
     when: "A figure that should bend at joints, or linked parts that follow each other.",
     menu: ["Rigging › Skeleton › Humanoid skeleton (with IK)", "Rigging › Skeleton › Create joints", "Rigging › Skeleton › IK handle", "Rigging › Skin › Bind skin", "Rigging › Skin › Paint skin weights", "Rigging › Constrain › Parent constraint", "Rigging › Control › Control curves", "Rigging › Control › Set driven key"],
@@ -111,15 +114,16 @@ const GUIDES = Object.freeze([
     id: "export",
     title: "Get the model out",
     when: "Printing, sharing, or moving to another program.",
-    menu: ["File › Export STL", "File › Export OBJ", "File › Export glTF (GLB)", "File › Save project as…", "File › Print picture and parts list…"],
+    menu: ["File › For 3D printing (3MF)", "File › Export STL", "File › Export OBJ", "File › Export glTF (GLB)", "File › Save project as…", "File › Print picture and parts list…"],
     steps: [
-      "Printing: File › Export STL. Other 3D apps: File › Export glTF (GLB) (keeps parts, materials, cameras, lights and animation) or OBJ.",
+      "Printing: File › Check for printing…, then File › For 3D printing (3MF). STL also works. Other 3D apps: File › Export glTF (GLB) (keeps parts, materials, cameras, lights and animation) or OBJ.",
       "File › Save project as… makes a copy of the whole project; File › Print picture and parts list… prints the current view with a parts list.",
       "Exports and final saves are the owner's: Sentra prepares drafts, the owner approves."
     ]
   },
   {
     id: "render",
+    covers: ["main-3d/Rendering"],
     title: "Render a finished image (the production renderer)",
     when: "The owner wants a photoreal still: product shots, portfolio images, client previews.",
     menu: ["Rendering › Render › Render current frame", "Rendering › Render › Interactive render", "Rendering › Render Setup › Output settings", "Rendering › Render Setup › Color management", "Rendering › Render Setup › AOVs / passes", "Rendering › Cameras › Depth of field"],
@@ -202,6 +206,7 @@ const GUIDES = Object.freeze([
   },
   {
     id: "liquids-smoke-fire",
+    covers: ["main-3d/FX"],
     title: "Make liquid, smoke or fire",
     when: "Water filling or pouring, a splash, a dam break, a candle flame, a campfire, a smoking chimney.",
     menu: ["FX › Fluids › Liquid simulation", "FX › Fluids › Pour liquid", "FX › Fluids › Fill object with liquid", "FX › Fluids › Smoke", "FX › Fluids › Fire"],
@@ -240,6 +245,519 @@ const GUIDES = Object.freeze([
       "scene.glb opens in Blender, Maya, Unreal or any glTF viewer."
     ],
     sentra_can: "Sentra builds scene designs on her workbench when asked to set up a shot, a render, an animation or a simulation."
+  },
+  {
+    "id": "whats-new",
+    "title": "What changed in the easier-to-use update",
+    "when": "The owner cannot find a tool that used to be somewhere else, or asks what is new.",
+    "menu": [
+      "Help › Find a tool…",
+      "Help › Quick tour",
+      "Help › Keyboard shortcuts…",
+      "Help › List of every tool…"
+    ],
+    "steps": [
+      "Any tool: press Ctrl+K and type it in everyday words. It opens the right studio and runs the tool.",
+      "Menus moved: Create is now Add, Modify is Arrange, Display is View. Boolean Union is Solid › Combine parts, Boolean Difference is Solid › Cut one part with another, Attribute Editor is Window › Properties, Model Files is Window › Import and export.",
+      "Tools that are not built yet are hidden. Edit › Preferences… can show them. Never send the owner to one of those.",
+      "Shortcuts the owner had changed for a renamed tool went back to the default; set them again in Help › Keyboard shortcuts…."
+    ],
+    "covers": [
+      "main-3d/Help",
+      "main-3d/Window"
+    ]
+  },
+  {
+    "id": "start-save",
+    "title": "Start, save and get work back",
+    "when": "New project, saving, undo, or Continuum closed before saving.",
+    "menu": [
+      "File › New project…",
+      "File › Open project…",
+      "File › Save",
+      "File › Save project as…",
+      "Edit › Undo",
+      "Edit › Redo",
+      "Edit › Discard all unsaved changes",
+      "Edit › Preferences…"
+    ],
+    "steps": [
+      "Ctrl+S or the Save button saves in one press. The bar at the bottom says Saved when there is nothing left to save.",
+      "Continuum also keeps a recovery copy every couple of seconds. After a crash or an accidental close it offers the work back when the project opens: Bring it back, or Discard it. The copy lives in that browser on that computer.",
+      "Ctrl+Z undoes and Ctrl+Shift+Z redoes. Edit › Discard all unsaved changes returns to the last save.",
+      "File › Check and package design… runs the design checks and asks the owner to approve before writing a project package. It is separate from saving."
+    ],
+    "covers": [
+      "main-3d/File"
+    ],
+    "sentra_can": "Sentra can create drafts and read projects. Saving as final and approving stay with the owner."
+  },
+  {
+    "id": "shapes-edit",
+    "title": "Add shapes and edit them",
+    "when": "Basic building: add, move, turn, resize, copy, hide, lock, rename.",
+    "menu": [
+      "Add › Shape…",
+      "Edit › Cut",
+      "Edit › Copy",
+      "Edit › Paste",
+      "Edit › Duplicate",
+      "Edit › Delete",
+      "Arrange › Move",
+      "Arrange › Rotate",
+      "Arrange › Resize",
+      "Arrange › Hide selected",
+      "Arrange › Show everything",
+      "Arrange › Lock or unlock",
+      "Window › Parts list"
+    ],
+    "steps": [
+      "Add › Shape… puts a box, cylinder, sphere, cone, plate, tube or wedge on the ground beside what is there.",
+      "Click a part, then W moves, E turns, R resizes. Exact numbers are in the panel on the right.",
+      "Arrow keys nudge 1 mm, with Shift 10 mm. Page Up and Page Down raise and lower.",
+      "Right-click a part for everything you can do with it. Shift-click selects more than one.",
+      "Ctrl+X, Ctrl+C and Ctrl+V cut, copy and paste, also between projects. H hides, Shift+H shows everything.",
+      "Window › Parts list has every part with rename, hide, lock and delete on each row."
+    ],
+    "covers": [
+      "main-3d/Edit",
+      "main-3d/Add",
+      "main-3d/Select"
+    ],
+    "sentra_can": "Sentra does this with add, move, rotate, resize, remove and group."
+  },
+  {
+    "id": "arrange",
+    "title": "Line up, space out and place parts",
+    "when": "Parts should be even, centered, mirrored or sitting on the ground.",
+    "menu": [
+      "Arrange › Line up left to right",
+      "Arrange › Line up heights",
+      "Arrange › Line up front to back",
+      "Arrange › Space out left to right",
+      "Arrange › Space out heights",
+      "Arrange › Space out front to back",
+      "Arrange › Drop to ground",
+      "Arrange › Center on the grid",
+      "Arrange › Straighten",
+      "Arrange › Flip left to right",
+      "Arrange › Group",
+      "Modeling › Solid › Repeat…"
+    ],
+    "steps": [
+      "Select two or more parts, then Arrange › Line up…. Space out needs at least three.",
+      "Arrange › Drop to ground sets each selected part on the grid, also when it is turned. Arrange › Straighten removes the turn.",
+      "Arrange › Flip… mirrors a part. Ctrl+G groups, Ctrl+Shift+G ungroups.",
+      "Modeling › Solid › Repeat… makes evenly spaced copies in a line or a circle."
+    ],
+    "covers": [
+      "main-3d/Arrange"
+    ],
+    "sentra_can": "Sentra uses move, rotate, mirror, pattern and group."
+  },
+  {
+    "id": "look-around",
+    "title": "Move around the 3D view",
+    "when": "The owner is lost in the view, or wants to see inside.",
+    "menu": [
+      "View › Fit everything",
+      "View › Zoom to selection",
+      "View › 3D view",
+      "View › Front view",
+      "View › Side view",
+      "View › Top view",
+      "View › Grid",
+      "View › See through parts",
+      "View › Solid",
+      "View › Wireframe",
+      "View › Lighting options…"
+    ],
+    "steps": [
+      "Drag turns the view, right-drag slides it, scroll zooms. F zooms to the selection and Home fits everything.",
+      "G shows or hides the grid; there is also a Grid button on the left toolbar.",
+      "View › See through parts and View › Wireframe show what is inside."
+    ],
+    "covers": [
+      "main-3d/View"
+    ]
+  },
+  {
+    "id": "combine-cut",
+    "title": "Join parts or cut one with another",
+    "when": "Two shapes should become one, or one should leave a hollow in the other.",
+    "menu": [
+      "Modeling › Solid › Combine parts",
+      "Modeling › Solid › Cut one part with another",
+      "Modeling › Solid › Keep only the overlap",
+      "Modeling › Solid › Hollow out"
+    ],
+    "steps": [
+      "Overlap the parts, click the first, Shift-click the others, then Solid › Combine parts.",
+      "To cut, select the part to keep first. The others are cut out of it.",
+      "The originals are kept, hidden. Bring originals back in the panel undoes the join.",
+      "Solid › Hollow out leaves walls of the thickness you type."
+    ],
+    "covers": [
+      "main-3d/Modeling › Solid"
+    ],
+    "sentra_can": "Sentra uses boolean (union, subtract, intersect), cut, and deform with kind shell."
+  },
+  {
+    "id": "screw-holes",
+    "title": "Holes that fit a screw",
+    "when": "A mounting hole, a countersunk flat-head screw, or a cap head sunk below the surface.",
+    "menu": [
+      "Modeling › Solid › Hole…"
+    ],
+    "steps": [
+      "Select one part, choose Solid › Hole…, and pick the screw: M2 to M10, #4 to #10 or 1/4 in. The width includes normal clearance.",
+      "Screw head: Plain hole, Countersunk (flat head) or Cap head pocket. Head goes on picks which side.",
+      "The hole starts centered and all the way through. Change left/right, front/back, height or depth, then Cut hole."
+    ],
+    "sentra_can": "Sentra can do this herself: hole with screw (m2, m2_5, m3, m4, m5, m6, m8, m10, n4, n6, n8, n10, q20), head \"countersink\" or \"counterbore\", target (the part), and from \"high\" or \"low\". Use surface: <mm> when the head sits on a step. The head is a separate cutter named <id>-head, so move or pattern both."
+  },
+  {
+    "id": "extrude",
+    "title": "Pull a flat sketch into 3D (extrude)",
+    "when": "Any part with a constant outline: brackets, plates, brackets with cutouts, logos.",
+    "menu": [
+      "Add › Sketch on the ground",
+      "Add › Sketch on the front",
+      "Add › Sketch on the side",
+      "Add › Sketch on a part…"
+    ],
+    "steps": [
+      "Start on the ground, front or side with nothing in the scene, or on a flat face with Add › Sketch on a part….",
+      "Draw a closed outline, then Sketch › Finish and make 3D. A live preview shows the result.",
+      "Drag the arrow or type the depth. Go one side, both sides or through all, and add a draft angle if it must come out of a mold.",
+      "Make it a new part, add it to a part, or cut it out.",
+      "Not available yet: extrude up to a chosen face, and thin-wall extrude."
+    ],
+    "menu_paths_in_studio": {
+      "sketch": [
+        "Sketch › Finish and make 3D"
+      ]
+    },
+    "sentra_can": "Sentra uses extrude with a profile (rect, circle, ellipse, polygon, slot or sketch points), plane, depth and operation."
+  },
+  {
+    "id": "sketch-tools",
+    "title": "Draw and lock down a sketch",
+    "when": "The outline needs exact sizes, tidy corners, or to be reused.",
+    "menu": [
+      "Add › Sketch on the ground"
+    ],
+    "steps": [
+      "Create has line, rectangle, circle, arc, polygon, slot, ellipse, spline and point.",
+      "Modify trims, extends, offsets, mirrors, moves and scales. Constrain keeps lines level, parallel, equal, tangent and so on.",
+      "To set a size, select a line or circle, type it in Size to set, then Dimension › Set size of selection.",
+      "File › Save sketch to file… keeps a sketch to use again; File › Open sketch… brings it back. File › Export DXF… is for laser cutters and CAD."
+    ],
+    "menu_paths_in_studio": {
+      "sketch": [
+        "Create › Line",
+        "Modify › Trim",
+        "Constrain › Tangent",
+        "Dimension › Set size of selection",
+        "File › New sketch",
+        "File › Open sketch…",
+        "File › Save sketch to file…",
+        "File › Export DXF…"
+      ]
+    },
+    "covers": [
+      "sketch/File",
+      "sketch/Edit",
+      "sketch/Sketch",
+      "sketch/Create",
+      "sketch/Modify",
+      "sketch/Constrain",
+      "sketch/Dimension",
+      "sketch/Inspect",
+      "sketch/View",
+      "sketch/Window",
+      "sketch/Help"
+    ]
+  },
+  {
+    "id": "print-ready",
+    "title": "Get a part ready for 3D printing",
+    "when": "The owner wants to print something, or a print failed.",
+    "menu": [
+      "File › Check for printing…",
+      "File › For 3D printing (3MF)",
+      "File › Export STL",
+      "Modeling › Inspect › Wall thickness",
+      "Modeling › Mesh › Fill holes"
+    ],
+    "steps": [
+      "File › Check for printing… shows size, volume, PLA weight if solid, gaps, how much sits flat on the bed, steep overhangs, and whether it fits. Type the printer's size once and it is remembered.",
+      "Gaps: use Mesh › Fill holes, or combine overlapping parts. Overhangs: turn the part or use supports in the slicer. Little contact: turn a flat side down or use a brim.",
+      "Export with File › For 3D printing (3MF). It carries real units and stands upright. Then open it in the slicer.",
+      "Continuum does not slice or talk to a printer yet."
+    ],
+    "sentra_can": "Sentra's check op reports size, whether it is sealed, bed contact, steep overhang, PLA weight and whether supports are needed. Sentra never starts a print; only the owner does."
+  },
+  {
+    "id": "import-files",
+    "title": "Bring in models and 3D scans",
+    "when": "The owner has an STL, OBJ, a 3D scan (PLY), or a Continuum scene.",
+    "menu": [
+      "File › Import model or 3D scan…",
+      "Window › Import and export"
+    ],
+    "steps": [
+      "Choose File › Import model or 3D scan…, set the unit the file uses, then choose the file.",
+      "If it comes in the wrong size or on its side, undo and pick the unit or Which way is up.",
+      "A big scan: Mesh › Simplify (fewer triangles). Holes in it: Mesh › Fill holes. Loose bits: Mesh › Split into separate pieces, then delete them.",
+      "Continuum opens scan files; it does not control a scanner directly yet. STEP files cannot be opened."
+    ]
+  },
+  {
+    "id": "mesh-tools",
+    "title": "Edit and repair a mesh",
+    "when": "An imported or freeform part needs repair, smoothing, fewer triangles or face-by-face editing.",
+    "menu": [
+      "Modeling › Mesh › Make editable mesh",
+      "Modeling › Mesh › Subdivide",
+      "Modeling › Mesh › Smooth",
+      "Modeling › Mesh › Simplify (fewer triangles)",
+      "Modeling › Mesh › Fill holes",
+      "Modeling › Mesh › Extrude faces",
+      "Modeling › Mesh › Weld close corners",
+      "Modeling › Mesh › Fix shading",
+      "Modeling › Mesh › Flip inside out"
+    ],
+    "steps": [
+      "Mesh › Make editable mesh first. Whole-part tools then work on the selection.",
+      "For faces, open Window › Mesh tools, pick faces, then use Extrude faces, Bevel faces, Bridge or Detach faces.",
+      "Looks dark or inside out: Mesh › Fix shading, then Mesh › Flip inside out if needed."
+    ],
+    "covers": [
+      "main-3d/Modeling › Mesh"
+    ],
+    "sentra_can": "Sentra can freeze, combine, round and deform meshes; picking single faces is the owner's."
+  },
+  {
+    "id": "bend-shape",
+    "title": "Bend, twist and reshape",
+    "when": "A straight part should curve, taper, twist or puff up.",
+    "menu": [
+      "Modeling › Bend › Bend",
+      "Modeling › Bend › Twist",
+      "Modeling › Bend › Taper",
+      "Modeling › Bend › Inflate",
+      "Modeling › Bend › Lattice cage"
+    ],
+    "steps": [
+      "Subdivide first so there is enough detail to bend, then choose Bend, Twist or Taper and set the amount.",
+      "Bend › Lattice cage reshapes a part by moving points around it."
+    ],
+    "covers": [
+      "main-3d/Modeling › Bend"
+    ],
+    "sentra_can": "Sentra uses the deform op."
+  },
+  {
+    "id": "surfaces-more",
+    "title": "Patch and trim surfaces",
+    "when": "Curves need filling, joining, projecting or matching.",
+    "menu": [
+      "Modeling › Surface › Flat fill",
+      "Modeling › Surface › Fill between edges",
+      "Modeling › Surface › Trim surface",
+      "Modeling › Surface › Project curve onto part",
+      "Modeling › Surface › Shrink-wrap onto part",
+      "Modeling › Surface › Join curves"
+    ],
+    "steps": [
+      "Select a closed curve for Surface › Flat fill, or the curves around a gap for Surface › Fill between edges.",
+      "Surface › Shrink-wrap onto part pulls one mesh onto another."
+    ],
+    "covers": [
+      "main-3d/Modeling › Surface"
+    ]
+  },
+  {
+    "id": "texture-coordinates",
+    "title": "Give a part texture coordinates (UVs)",
+    "when": "An image texture is stretched or sits wrong on a part.",
+    "menu": [
+      "Modeling › Texture › Automatic UV",
+      "Modeling › Texture › Planar UV",
+      "Modeling › Texture › Cylindrical UV",
+      "Modeling › Texture › Spherical UV"
+    ],
+    "steps": [
+      "Pick the one closest to the shape: Planar for flat, Cylindrical for tubes, Spherical for balls, Automatic for the rest.",
+      "Then add the picture in Rendering › Texturing › Image textures."
+    ],
+    "covers": [
+      "main-3d/Modeling › Texture"
+    ]
+  },
+  {
+    "id": "measure-inspect",
+    "title": "Measure and inspect",
+    "when": "How big, how thick, how does it come apart.",
+    "menu": [
+      "Modeling › Inspect › Measure",
+      "Modeling › Inspect › Wall thickness",
+      "Modeling › Inspect › Exploded view",
+      "Modeling › Inspect › Check for printing…"
+    ],
+    "steps": [
+      "Inspect › Measure: click two points. Inspect › Wall thickness shows thin areas.",
+      "Inspect › Exploded view spreads the parts to show how they fit; the design does not change."
+    ],
+    "covers": [
+      "main-3d/Modeling › Inspect"
+    ],
+    "sentra_can": "Sentra's check op gives overall size and volume."
+  },
+  {
+    "id": "draw-studio",
+    "title": "Draw, paint and edit photos (Draw studio)",
+    "when": "Logos, graphics, photo edits, cut-outs, page layouts.",
+    "menu": [
+      "Help › Find a tool…"
+    ],
+    "steps": [
+      "Open Draw at the top. File › New drawing… starts one and File › Open image… brings in a photo.",
+      "Brushes, shapes, text and selections are on the left; layers are on the right. Layer masks hide parts without erasing.",
+      "Fix a photo in Image: Levels…, Curves…, Color balance…, Black & white. Image › Remove white background makes a cut-out. Select › Select the subject picks out the main object.",
+      "Create 3D at the top right turns a drawing into a solid.",
+      "File › Export PNG, JPEG, WebP or SVG saves it; File › Print… prints it. File › Save drawing keeps it editable."
+    ],
+    "menu_paths_in_studio": {
+      "drawing": [
+        "File › New drawing…",
+        "File › Open image…",
+        "File › Save drawing",
+        "File › Print…",
+        "Image › Levels…",
+        "Image › Remove white background",
+        "Select › Select the subject",
+        "File › Export PNG"
+      ]
+    },
+    "covers": [
+      "drawing/File",
+      "drawing/Edit",
+      "drawing/Image",
+      "drawing/Layer",
+      "drawing/Type",
+      "drawing/Select",
+      "drawing/Filter",
+      "drawing/View",
+      "drawing/Window",
+      "drawing/Help"
+    ],
+    "sentra_can": "Drawing is the owner's; Sentra can guide it and can build simple outlines as extrude sketches."
+  },
+  {
+    "id": "blueprint-studio",
+    "title": "Make measured drawings (Blueprint studio)",
+    "when": "A shop drawing, a dimensioned sheet, a PDF or DXF of a model.",
+    "menu": [
+      "Add › Blueprint drawing"
+    ],
+    "steps": [
+      "Open Blueprint with a model in the project. It draws front, back, top and right views; File › Make drawing from model refreshes them.",
+      "Tick that the sizes come from the model if they are real, so the sheet prints a true scale instead of Relative.",
+      "Dimension adds linear, aligned, angular, radius and diameter sizes. Annotate adds text and a note with an arrow.",
+      "Output › Export PDF, DXF or SVG. DXF is for laser cutters and CAD."
+    ],
+    "menu_paths_in_studio": {
+      "blueprint": [
+        "File › Make drawing from model",
+        "Dimension › Linear",
+        "Annotate › Note with arrow",
+        "Output › Export PDF",
+        "Output › Export DXF"
+      ]
+    },
+    "covers": [
+      "blueprint/File",
+      "blueprint/Edit",
+      "blueprint/View",
+      "blueprint/Annotate",
+      "blueprint/Dimension",
+      "blueprint/Inspect",
+      "blueprint/Output",
+      "blueprint/Window",
+      "blueprint/Reconstruct",
+      "blueprint/Help"
+    ],
+    "sentra_can": "Sentra can prepare the model; the sheet and its export are the owner's."
+  },
+  {
+    "id": "scan-studio",
+    "title": "Turn photos of a real object into 3D (Scan studio)",
+    "when": "The owner has an object and a camera but no 3D scanner.",
+    "menu": [
+      "Add › Scan an object…"
+    ],
+    "steps": [
+      "Add a front photo first, then as many of the other five sides as you can. Use even light, a plain background, and keep the object the same size and centered.",
+      "Type the real width, height and depth, and tick I measured this if you did.",
+      "Reconstruct › Make 3D draft, then Export › Send 3D draft to Model.",
+      "It rebuilds the outside outline only. Hollows and inner parts do not show in photos. For a file from a real 3D scanner use File › Import model or 3D scan… in Model."
+    ],
+    "menu_paths_in_studio": {
+      "scan": [
+        "File › Add images…",
+        "Capture › Start / stop camera",
+        "Reconstruct › Make 3D draft",
+        "Export › Send 3D draft to Model"
+      ]
+    },
+    "covers": [
+      "scan/File",
+      "scan/Edit",
+      "scan/Capture",
+      "scan/Reconstruct",
+      "scan/Measure",
+      "scan/Inspect",
+      "scan/View",
+      "scan/Export",
+      "scan/Window",
+      "scan/Help"
+    ]
+  },
+  {
+    "id": "image-forge-studio",
+    "title": "Build a 3D model from pictures (Image Forge)",
+    "when": "Reference art or product pictures should become separate 3D parts.",
+    "menu": [
+      "Add › 3D from pictures…"
+    ],
+    "steps": [
+      "Follow the five steps at the top: Load views, Clean up, Line up, Parts, Build. A front picture is required; back, side and top make it more accurate.",
+      "Clean up so only the object is masked. Line up so all pictures share the same scale.",
+      "If Build is blocked, Analyze › What still blocks building says why. Reconstruct › Quick rough shape gives a fast draft without that check.",
+      "Reconstruct › Add to my design puts the result in the project."
+    ],
+    "menu_paths_in_studio": {
+      "image-forge": [
+        "File › Choose front picture…",
+        "Reconstruct › Build 3D",
+        "Analyze › What still blocks building",
+        "Reconstruct › Add to my design"
+      ]
+    },
+    "covers": [
+      "image-forge/File",
+      "image-forge/Edit",
+      "image-forge/Image",
+      "image-forge/Mask",
+      "image-forge/Size",
+      "image-forge/Reconstruct",
+      "image-forge/Analyze",
+      "image-forge/View",
+      "image-forge/Export",
+      "image-forge/Help"
+    ]
   }
 ]);
 

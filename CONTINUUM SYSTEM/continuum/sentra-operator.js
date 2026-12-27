@@ -279,7 +279,10 @@ function applyPlan(baseScene, plan) {
           break;
         }
         case "hole": {
-          const diameter = num(op.diameter, "diameter");
+          const sizes = require("./csg-engine").SCREW_SIZES;
+          const screw = op.screw == null ? null : sizes[String(op.screw).toLowerCase().replace(".", "_")];
+          if (op.screw != null && !screw) throw operatorError(`Unknown screw "${op.screw}". Use one of: ${Object.keys(sizes).join(", ")}.`, "CONTINUUM_OPERATOR_PLAN_INVALID");
+          const diameter = screw && op.diameter == null ? screw[0] : num(op.diameter, "diameter");
           if (!(diameter > 0) || diameter > 1000) throw operatorError("diameter must be between 0 and 1000 mm.", "CONTINUUM_OPERATOR_PLAN_INVALID");
           const axis = ["x", "y", "z"].includes(op.axis) ? op.axis : "y";
           const at = vec3(op.at, "at");
@@ -295,9 +298,10 @@ function applyPlan(baseScene, plan) {
             depth = num(op.depth, "depth");
             if (!(depth > 0)) throw operatorError("depth must be positive.", "CONTINUUM_OPERATOR_PLAN_INVALID");
           }
+          const holeId = safeId(op.id, "hole");
           const rotation = axis === "x" ? [0, 0, 90] : axis === "z" ? [90, 0, 0] : [0, 0, 0];
           addObject(sceneObject({
-            id: safeId(op.id, "hole"),
+            id: holeId,
             name: op.name || `Hole ${diameter} mm`,
             primitive: "cylinder",
             position: at,
@@ -306,6 +310,29 @@ function applyPlan(baseScene, plan) {
             operation: "subtract",
             feature: { kind: "hole", diameter_mm: diameter, axis, through: op.depth == null || op.depth === "through" }
           }));
+          if (op.head != null) {
+            // The screw head gets its own cutter: a cone for a flat head, a wider
+            // flat-bottomed pocket for a cap head.
+            const head = typeof op.head === "string" ? { type: op.head } : op.head;
+            if (!["countersink", "counterbore"].includes(head.type)) throw operatorError('head must be "countersink" or "counterbore".', "CONTINUUM_OPERATOR_PLAN_INVALID");
+            const sink = head.type === "countersink", wide = head.diameter == null ? (screw ? screw[sink ? 1 : 2] : diameter * 2) : num(head.diameter, "head.diameter");
+            if (!(wide > diameter) || wide > 1000) throw operatorError("The screw head must be wider than the hole.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+            const pocket = head.depth == null ? (screw ? screw[3] : diameter) : num(head.depth, "head.depth");
+            if (!(pocket > 0)) throw operatorError("head.depth must be positive.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+            const k = { x: 0, y: 1, z: 2 }[axis], low = op.from === "low", sign = low ? -1 : 1, lift = 0.02;
+            let surface;
+            if (op.surface != null) surface = num(op.surface, "surface");
+            else {
+              const part = op.target == null ? scene : scene.filter(item => item.id === String(op.target));
+              const box = part.length ? sceneBounds(part) : null;
+              if (!box) throw operatorError("The screw head needs a part to sit in. Give target or surface.", "CONTINUUM_OPERATOR_PLAN_INVALID");
+              surface = low ? box.min[k] : box.max[k];
+            }
+            const height = (sink ? wide / 2 : pocket) + lift, position = at.slice(); position[k] = surface + sign * (lift - height / 2);
+            const turn = !sink ? rotation : axis === "y" ? (low ? [0, 0, 0] : [180, 0, 0]) : axis === "x" ? [0, 0, low ? -90 : 90] : [low ? 90 : -90, 0, 0];
+            const across = wide + (sink ? 2 * lift : 0);
+            addObject(sceneObject({ id: safeId(`${holeId}-head`, "head"), name: `${sink ? "Countersink" : "Cap head pocket"} ${wide} mm`, primitive: sink ? "cone" : "cylinder", position, rotation: turn, dimensions: [across, height, across], operation: "subtract", feature: { kind: "hole_head", type: head.type, hole_id: holeId } }));
+          }
           break;
         }
         case "extrude": {
@@ -763,6 +790,7 @@ const OP_REFERENCE = Object.freeze({
   add: { op: "add", id: "base", primitive: "plate", size: [120, 4, 80], at: [0, 2, 0] },
   cut: { op: "cut", id: "pocket", primitive: "plate", size: [40, 3, 20], at: [0, 3, 0] },
   hole: { op: "hole", id: "h1", diameter: 4.5, at: [-45, 0, 20], axis: "y", depth: "through" },
+  screw_hole: { op: "hole", id: "s1", screw: "m5", head: "countersink", at: [45, 0, 20], axis: "y", target: "base", from: "high" },
   extrude: { op: "extrude", id: "hexboss", profile: { kind: "polygon", sides: 6, diameter: 18, fit: "across_corners" }, plane: "xz", at: [0, 4, 0], depth: 10, operation: "add" },
   extrude_slot_cut: { op: "extrude", id: "slot1", profile: { kind: "slot", length: 30, width: 6 }, plane: "xz", at: [0, -1, 25], depth: 8, operation: "cut" },
   extrude_freeform: { op: "extrude", id: "gusset", profile: { kind: "sketch", points: [[0, 0], [30, 0], [0, 30]] }, plane: "xy", at: [0, 4, -2], depth: 4 },

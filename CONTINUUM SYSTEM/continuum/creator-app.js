@@ -559,11 +559,8 @@
     byId("holeDepth").value=String(Math.round(suggested*10)/10);
   }
 
-  // Clearance hole, countersunk head and cap-head pocket for common metric and
-  // US screws, in millimetres: [hole, countersink head, cap head, cap depth].
-  const SCREWS={m2:[2.4,4.4,4.4,2.2],m2_5:[2.9,5.5,5.5,2.7],m3:[3.4,6.6,6.5,3.3],m4:[4.5,9,8,4.4],m5:[5.5,11,10,5.4],m6:[6.6,13,11,6.5],m8:[9,17,15,8.6],m10:[11,21,18,10.8],n4:[3.3,6.3,5.6,3.2],n6:[3.9,7.7,7,3.9],n8:[4.5,9.1,8.3,4.6],n10:[5.1,10.5,9.5,5.3],q20:[6.8,13.8,11.2,6.9]};
   function updateHolePanel(preset=false) {
-    const head=byId("holeHead")?.value||"none",size=SCREWS[byId("holeScrew")?.value];
+    const head=byId("holeHead")?.value||"none",size=mechanicalEngine().SCREW_SIZES[byId("holeScrew")?.value];
     if(preset&&size){byId("holeDiameter").value=size[0];byId("holeHeadDiameter").value=size[head==="counterbore"?2:1];byId("holeHeadDepth").value=size[3];}
     byId("holeHeadDiameterField")?.classList.toggle("hidden",head==="none");byId("holeHeadDepthField")?.classList.toggle("hidden",head!=="counterbore");byId("holeFromField")?.classList.toggle("hidden",head==="none");
   }
