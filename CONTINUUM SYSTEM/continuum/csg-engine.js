@@ -979,7 +979,27 @@
     const rotation=axis==="x"?[0,0,90]:axis==="z"?[90,0,0]:[0,0,0];
     const dimensions=axis==="x"?[diameter,depth,diameter]:axis==="z"?[diameter,depth,diameter]:[diameter,depth,diameter];
     const cutter=transformSolid(cylinderSolid(36),{position,rotation,dimensions});
-    return solidToCreatorGeometry(solidFromObject(baseObject).subtract(cutter));
+    const base=solidFromObject(baseObject);
+    let tool=cutter;
+    // A screw head sits in a cone (countersink) or a wider flat pocket
+    // (counterbore) cut from the face the hole enters.
+    const head=options.head;
+    if(head&&(head.type==="countersink"||head.type==="counterbore")&&Number(head.diameter)>diameter){
+      const k={x:0,y:1,z:2}[axis],flip=options.from==="low";
+      const ends=[Infinity,-Infinity];
+      for(const face of base.toPolygons())for(const vertex of face.vertices){const v=vertex.pos.toArray?.()||[vertex.pos.x,vertex.pos.y,vertex.pos.z];ends[0]=Math.min(ends[0],v[k]);ends[1]=Math.max(ends[1],v[k]);}
+      const sink=head.type==="countersink",wide=Number(head.diameter),lift=.02,sign=flip?-1:1;
+      const height=Math.max(.05,sink?(wide-diameter)/2/Math.tan((Number(head.angle)||90)*Math.PI/360):Number(head.depth)||3);
+      const surface=sign*(flip?ends[0]:ends[1]),start=Math.min(sign*position[k]-depth/2,surface-height-.5);
+      // One revolved tool for the bore and the head, so no two cutters share a face.
+      const rings=[[start,diameter/2],[surface-height,diameter/2],...(sink?[]:[[surface-height,wide/2]]),[surface+lift,wide/2+(sink?lift*(wide-diameter)/2/height:0)]];
+      const segments=36,ring=([along,radius])=>Array.from({length:segments},(_,i)=>{const t=i/segments*Math.PI*2,p=position.slice();p[k]=sign*along;p[(k+1)%3]+=Math.cos(t)*radius;p[(k+2)%3]+=Math.sin(t)*radius;return p;});
+      const loops=rings.map(ring),faces=[],face=points=>faces.push(polygon(flip?points.slice().reverse():points));
+      face(loops[0].slice().reverse());face(loops[loops.length-1]);
+      for(let row=1;row<loops.length;row+=1)for(let i=0;i<segments;i+=1){const j=(i+1)%segments,low=loops[row-1],high=loops[row];face([low[i],low[j],high[j],high[i]]);}
+      tool=new Solid(faces);
+    }
+    return solidToCreatorGeometry(base.subtract(tool));
   }
 
   function sceneSolid(scene) {

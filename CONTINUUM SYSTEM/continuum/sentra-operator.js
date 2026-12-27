@@ -508,7 +508,7 @@ function applyPlan(baseScene, plan) {
           break;
         }
         case "round": {
-          // Round Edges / Chamfer Edges on any solid (Edit Mesh › Round Edges…).
+          // Round Edges / Chamfer Edges on any solid (Solid › Round edges…).
           const { CSG } = geometryEngines();
           const target = byId(op.target);
           if (target.primitive === "rig") throw operatorError("Cameras, lights and joints have no edges.", "CONTINUUM_OPERATOR_PLAN_INVALID");
@@ -528,7 +528,7 @@ function applyPlan(baseScene, plan) {
           break;
         }
         case "freeze": {
-          // Bake rotation into an editable mesh (Modify › Freeze Transforms).
+          // Bake rotation into an editable mesh (Arrange › Freeze transforms).
           const target = byId(op.target);
           if (target.primitive === "rig") throw operatorError("Cameras, lights and joints cannot be frozen.", "CONTINUUM_OPERATOR_PLAN_INVALID");
           const frozen = SceneTools.freezeTransforms(target, geometryEngines().CSG);
@@ -537,7 +537,7 @@ function applyPlan(baseScene, plan) {
           break;
         }
         case "combine": {
-          // One mesh holding every target's shells, no boolean (Mesh › Combine).
+          // One mesh holding every target's shells, no boolean (Mesh › Join meshes without cutting).
           const targets = (Array.isArray(op.targets) ? op.targets : []).map(id => byId(String(id)));
           if (targets.length < 2) throw operatorError("combine needs at least two targets.", "CONTINUUM_OPERATOR_PLAN_INVALID");
           const combined = SceneTools.combineMeshes(targets, geometryEngines().CSG, safeId(op.id, "combined"));
@@ -547,7 +547,7 @@ function applyPlan(baseScene, plan) {
           break;
         }
         case "bind": {
-          // Skin a mesh to a skeleton with automatic weights (Skin › Bind Skin).
+          // Skin a mesh to a skeleton with automatic weights (Rigging › Skin › Bind skin).
           const target = byId(op.target);
           if (target.primitive === "rig") throw operatorError("Only solid objects can be bound.", "CONTINUUM_OPERATOR_PLAN_INVALID");
           const root = byId(op.skeleton);

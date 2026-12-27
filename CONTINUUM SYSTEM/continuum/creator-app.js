@@ -30,6 +30,7 @@
   let selectedPart = null;
   let currentProposalId = null;
   let currentApproval = null;
+  let packageFlow = false;
   let rippleData = null;
   let advancedTab = "intent";
   let noticeTimer = null;
@@ -201,7 +202,7 @@
     creatorRedo.push(clone(workingCreatorScene));
     const previous = creatorUndo.pop();
     applyCreatorScene(previous);
-    notify("Undid the last creator-object change. The last saved revision remains intact.");
+    notify("Undone.");
   }
 
   function redoCreatorScene() {
@@ -209,7 +210,7 @@
     creatorUndo.push(clone(workingCreatorScene));
     const next = creatorRedo.pop();
     applyCreatorScene(next);
-    notify("Restored the creator-object change.");
+    notify("Redone.");
   }
 
   function creatorId() {
@@ -226,6 +227,25 @@
     return map[primitive] || map.box;
   }
 
+  // New shapes stand on the ground: the first in the middle, the next beside
+  // what is already there.
+  function nextOpenSpot(size) {
+    let right=-Infinity;
+    for(const item of workingCreatorScene){
+      if(item.visible===false||item.primitive==="rig"||!item.position||!item.dimensions)continue;
+      const reach=(item.rotation||[]).some(Number)?Math.hypot(...item.dimensions.map(Number)):Number(item.dimensions[0]);
+      right=Math.max(right,item.position[0]+reach/2);
+    }
+    return [Number.isFinite(right)?Math.round((right+5+size[0]/2)*10)/10:0,size[1]/2,0];
+  }
+  // How far a part's lowest point is above the ground, turned or not.
+  function lowestPoint(item) {
+    let low=Infinity;
+    try { for(const triangle of mechanicalEngine().trianglesFromObjects([Object.assign({},item,{visible:true,operation:"add"})]))for(const point of triangle)low=Math.min(low,point[1]); } catch(_) {}
+    return Number.isFinite(low)?low:item.position[1]-item.dimensions[1]/2;
+  }
+  const dropToGround=item=>{const position=item.position.slice();position[1]=Math.round((position[1]-lowestPoint(item))*1e4)/1e4;return {position};};
+
   function addCreatorPrimitive(primitive, options = {}) {
     const defaults = primitiveDefaults(primitive);
     const id = creatorId();
@@ -234,14 +254,14 @@
       id,
       name: String(options.name || `${defaults.name} ${existing + 1}`),
       primitive,
-      position: options.position || [18 + (existing % 4) * 8, 34 + Math.floor(existing / 4) * 6, 26],
+      position: options.position || nextOpenSpot(options.dimensions || defaults.dimensions),
       rotation: options.rotation || [0,0,0],
       dimensions: options.dimensions || defaults.dimensions,
       color: options.color || [0.42,0.63,0.92,1],
       material:options.material || {model:"continuum-standard",metalness:0,roughness:0.45,emission:0},modifiers:[],
       visible:true,locked:false,operation:"add",group_id:null,created_from:options.created_from || "creator-tool"
     };
-    mutateCreatorScene(scene => { scene.push(object); }, { selection:[id], message:`Added ${object.name}. Choose Move, Rotate, or Scale to shape it.` });
+    mutateCreatorScene(scene => { scene.push(object); }, { selection:[id], message:`Added ${object.name}. Drag it to move it.` });
     setToolMode("move");
     closeFloatingPanels();
     return object;
@@ -510,7 +530,7 @@
   function runSolidOperation(mode) {
     try {
       const inputs=selectedSolidObjects();
-      if(inputs.length<2)throw new Error("Shift-select at least two visible creator solids first.");
+      if(inputs.length<2)throw new Error("Shift-select at least two visible parts first.");
       const sourceIds=inputs.map(item=>item.id);
       const geometry=mechanicalEngine().combineObjects(inputs,mode);
       const label=mode==="union"?"Union":mode==="subtract"?"Cut":"Intersection";
@@ -533,32 +553,44 @@
 
   function useHoleTargetCenter() {
     const target=selectedCreatorObject();
-    if(!target)return notify("Select one creator solid first.",true);
+    if(!target)return notify("Select one part first.",true);
     ["holeX","holeY","holeZ"].forEach((id,index)=>{byId(id).value=String(Number(target.position?.[index]||0));});
     const suggested=Math.max(...(target.dimensions||[40,40,40]))*1.35;
     byId("holeDepth").value=String(Math.round(suggested*10)/10);
+  }
+
+  // Clearance hole, countersunk head and cap-head pocket for common metric and
+  // US screws, in millimetres: [hole, countersink head, cap head, cap depth].
+  const SCREWS={m2:[2.4,4.4,4.4,2.2],m2_5:[2.9,5.5,5.5,2.7],m3:[3.4,6.6,6.5,3.3],m4:[4.5,9,8,4.4],m5:[5.5,11,10,5.4],m6:[6.6,13,11,6.5],m8:[9,17,15,8.6],m10:[11,21,18,10.8],n4:[3.3,6.3,5.6,3.2],n6:[3.9,7.7,7,3.9],n8:[4.5,9.1,8.3,4.6],n10:[5.1,10.5,9.5,5.3],q20:[6.8,13.8,11.2,6.9]};
+  function updateHolePanel(preset=false) {
+    const head=byId("holeHead")?.value||"none",size=SCREWS[byId("holeScrew")?.value];
+    if(preset&&size){byId("holeDiameter").value=size[0];byId("holeHeadDiameter").value=size[head==="counterbore"?2:1];byId("holeHeadDepth").value=size[3];}
+    byId("holeHeadDiameterField")?.classList.toggle("hidden",head==="none");byId("holeHeadDepthField")?.classList.toggle("hidden",head!=="counterbore");byId("holeFromField")?.classList.toggle("hidden",head==="none");
   }
 
   function openHolePanel() {
     closeFloatingPanels("holePanel");
     const panel=byId("holePanel"); panel?.classList.add("open"); panel?.setAttribute("aria-hidden","false");
     const target=selectedCreatorObject();
-    byId("holeSelection").innerHTML=`Target: <strong>${target?esc(target.name):"NONE"}</strong>`;
+    byId("holeSelection").innerHTML=`In: <strong>${target?esc(target.name):"nothing selected"}</strong>`;
     if(target)useHoleTargetCenter();
+    updateHolePanel();
   }
 
   function cutDimensionedHole() {
     try {
       const inputs=selectedSolidObjects();
-      if(inputs.length!==1)throw new Error("Select exactly one visible creator solid for the Hole tool.");
+      if(inputs.length!==1)throw new Error("Select one part to put the hole in.");
       const target=inputs[0];
       const diameter=Math.max(.1,Number(byId("holeDiameter").value)||6.5);
       const axis=String(byId("holeAxis").value||"y");
       const depth=Math.max(.1,Number(byId("holeDepth").value)||40);
       const position=[Number(byId("holeX").value)||0,Number(byId("holeY").value)||0,Number(byId("holeZ").value)||0];
-      const geometry=mechanicalEngine().holeGeometry(target,{diameter,axis,depth,position});
-      const object=meshFeatureObject(geometry,{name:`Ø${diameter} mm Hole`,created_from:"hole-feature",source_ids:[target.id],feature:{type:"hole",source_ids:[target.id],target_id:target.id,diameter_mm:diameter,axis,depth_mm:depth,center_mm:clone(position),created_at:new Date().toISOString()}});
-      mutateCreatorScene(scene=>{hideSourceObjects(scene,[target.id]);scene.push(object);},{selection:[object.id],message:`Cut a true Ø${diameter} mm ${axis.toUpperCase()}-axis hole through ${target.name}.`});
+      const headType=String(byId("holeHead")?.value||"none"),head=headType==="none"?null:{type:headType,diameter:Number(byId("holeHeadDiameter").value)||diameter*2,depth:Number(byId("holeHeadDepth").value)||3},from=byId("holeFrom")?.value==="low"?"low":"high";
+      if(head&&head.diameter<=diameter)throw new Error("Make the head wider than the hole.");
+      const geometry=mechanicalEngine().holeGeometry(target,{diameter,axis,depth,position,head,from});
+      const object=meshFeatureObject(geometry,{name:`Ø${diameter} mm Hole`,created_from:"hole-feature",source_ids:[target.id],feature:{type:"hole",source_ids:[target.id],target_id:target.id,diameter_mm:diameter,axis,depth_mm:depth,center_mm:clone(position),head:head?{...head,from}:null,created_at:new Date().toISOString()}});
+      mutateCreatorScene(scene=>{hideSourceObjects(scene,[target.id]);scene.push(object);},{selection:[object.id],message:`Cut a ${diameter} mm hole in ${target.name}.`});
       closeFloatingPanels();
     } catch(error){notify(error.message||String(error),true);}
   }
@@ -740,7 +772,7 @@
     try {
       const scope=String(byId("modelExportScope")?.value||"visible");
       const objects=scope==="selected"?selectedSolidObjects():workingCreatorScene.filter(item=>item&&item.visible!==false);
-      if(!objects.length)throw new Error(scope==="selected"?"Select at least one visible creator object first.":"The design has no visible solid geometry to export.");
+      if(!objects.length)throw new Error(scope==="selected"?"Select at least one visible part first.":"There is nothing visible to export yet.");
       const geometry=mechanicalEngine().sceneGeometry(objects);
       const name=state?.project?.name||"Continuum Model",upAxis=byId("modelExportUp")?.value==="y"?"y":"z";
       if(format==="3mf"){
@@ -762,7 +794,7 @@
   }
 
   function openPatternPanel() {
-    if(!selectedCreatorIds().length)return notify("Select one or more creator objects before creating a repeat pattern.",true);
+    if(!selectedCreatorIds().length)return notify("Select what you want to repeat first.",true);
     closeFloatingPanels("patternPanel");
     const panel=byId("patternPanel");panel?.classList.add("open");panel?.setAttribute("aria-hidden","false");
     byId("patternSelection").innerHTML=`Source objects: <strong>${selectedCreatorIds().length}</strong>`;
@@ -786,7 +818,7 @@
   function applyPattern() {
     try {
       const selected=selectedCreatorObjects();
-      if(!selected.length)throw new Error("Select at least one creator object.");
+      if(!selected.length)throw new Error("Select at least one part.");
       const type=String(byId("patternType").value||"linear"),axis=String(byId("patternAxis").value||"x");
       const count=Math.max(2,Math.round(Number(byId("patternCount").value)||2));
       const spacing=Math.max(.01,Math.abs(Number(byId("patternSpacing").value)||10));
@@ -855,7 +887,7 @@
 
   function studioSelectedObject() {
     const selected=selectedCreatorObjects();
-    if(selected.length!==1)throw new Error(selected.length?"Professional Studio operates on one primary mesh at a time. Select exactly one object.":"Select one creator object first.");
+    if(selected.length!==1)throw new Error(selected.length?"Professional Studio operates on one primary mesh at a time. Select exactly one object.":"Select one part first.");
     if(selected[0].locked)throw new Error("The selected object is locked. Unlock it before editing geometry.");
     return selected[0];
   }
@@ -915,7 +947,7 @@
   }
 
   function applyStudioMaterial(preset) {
-    const selected=selectedCreatorObjects();if(!selected.length)return notify("Select one or more creator objects before assigning a material preview.",true);
+    const selected=selectedCreatorObjects();if(!selected.length)return notify("Select one or more parts before assigning a material preview.",true);
     let metalness=Number(byId("studioMetalness")?.value),roughness=Number(byId("studioRoughness")?.value);
     if(preset==="metal"){metalness=.92;roughness=.22;}if(preset==="paint"){metalness=.28;roughness=.30;}if(preset==="rubber"){metalness=.02;roughness=.82;}
     patchSelectedCreator(item=>studioEngine().materialPreview(item,{metalness,roughness}),{ids:selected.map(item=>item.id),message:`Applied ${preset||"custom"} look-development material preview to ${selected.length} object${selected.length===1?"":"s"}.`});
@@ -924,7 +956,7 @@
 
   function duplicateSelected() {
     const selected = selectedCreatorObjects();
-    if (!selected.length) return notify("Select a creator-added object to duplicate.",true);
+    if (!selected.length) return notify("Select a part to duplicate.",true);
     const newIds=[];
     mutateCreatorScene(scene => {
       for (const source of selected) {
@@ -935,13 +967,13 @@
 
   function deleteSelected() {
     const ids=selectedCreatorIds();
-    if(!ids.length)return notify("Select a creator-added object to remove.",true);
+    if(!ids.length)return notify("Select a part to delete.",true);
     const locked = workingCreatorScene.filter(item => ids.includes(item.id) && item.locked).map(item => item.id);
     const removable = ids.filter(id => !locked.includes(id));
     if (!removable.length) return notify("The selected object is locked. Unlock it before deleting it.", true);
     mutateCreatorScene(
       scene=>scene.filter(item=>!removable.includes(item.id)),
-      {selection:locked,message:`Removed ${removable.length} working object${removable.length===1?"":"s"}.${locked.length?` ${locked.length} locked object${locked.length===1?" was":"s were"} preserved.`:""} The saved revision was not changed.`}
+      {selection:locked,message:`Deleted ${removable.length} part${removable.length===1?"":"s"}.${locked.length?` ${locked.length} locked object${locked.length===1?" was":"s were"} preserved.`:""}`}
     );
     if (!locked.length) selectedPart=null;
   }
@@ -974,25 +1006,27 @@
   }
 
   function alignSelected(axis) {
-    const ids=selectedCreatorIds();if(ids.length<2)return notify("Select at least two creator objects to align.",true);
+    const ids=selectedCreatorIds();if(ids.length<2)return notify("Select at least two parts to align.",true);
     const index={x:0,y:1,z:2}[axis];const selected=selectedCreatorObjects();const target=selected[0].position[index];
     patchSelectedCreator(item=>{const position=item.position.slice();position[index]=target;return {position};},{ids,message:`Aligned ${ids.length} objects on ${axis.toUpperCase()} using the first selected object.`});
   }
 
-  function distributeSelectedX() {
-    const selected=selectedCreatorObjects().slice().sort((a,b)=>a.position[0]-b.position[0]);
-    if(selected.length<3)return notify("Select at least three creator objects to distribute them.",true);
-    const min=selected[0].position[0],max=selected[selected.length-1].position[0],step=(max-min)/(selected.length-1);const targets={};selected.forEach((item,index)=>targets[item.id]=min+step*index);
-    patchSelectedCreator(item=>{const position=item.position.slice();position[0]=targets[item.id];return {position};},{ids:selected.map(item=>item.id),message:`Distributed ${selected.length} objects evenly along X.`});
+  function distributeSelected(axis = "x") {
+    const index=["x","y","z"].indexOf(axis),word=["left to right","up and down","front to back"][index];
+    const selected=selectedCreatorObjects().slice().sort((a,b)=>a.position[index]-b.position[index]);
+    if(selected.length<3)return notify("Select at least three parts to space out.",true);
+    const min=selected[0].position[index],max=selected[selected.length-1].position[index],step=(max-min)/(selected.length-1);const targets={};selected.forEach((item,order)=>targets[item.id]=min+step*order);
+    patchSelectedCreator(item=>{const position=item.position.slice();position[index]=targets[item.id];return {position};},{ids:selected.map(item=>item.id),message:`Spaced ${selected.length} parts evenly ${word}.`});
   }
+  const distributeSelectedX=()=>distributeSelected("x");
 
   function groupSelected() {
-    const ids=selectedCreatorIds();if(ids.length<2)return notify("Select at least two creator objects to group.",true);
+    const ids=selectedCreatorIds();if(ids.length<2)return notify("Select at least two parts to group.",true);
     const group="group-"+Date.now().toString(36);
     patchSelectedCreator(()=>({group_id:group}),{ids,message:`Grouped ${ids.length} objects. They remain individually editable.`});
   }
   function ungroupSelected() {
-    const ids=selectedCreatorIds();if(!ids.length)return notify("Select grouped creator objects first.",true);
+    const ids=selectedCreatorIds();if(!ids.length)return notify("Select grouped parts first.",true);
     patchSelectedCreator(()=>({group_id:null}),{ids,message:"Removed the selected objects from their group."});
   }
 
@@ -1039,6 +1073,18 @@
     const parsed = Date.parse(value || "");
     if (!Number.isFinite(parsed)) return "Not saved yet";
     return new Intl.DateTimeFormat(undefined, { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }).format(new Date(parsed));
+  }
+
+  // File › Check and package design…: saves if needed, runs the checks, then
+  // leaves each approval to the owner in the bar at the bottom.
+  async function startPackage() {
+    if (!workingCreatorScene.length && !currentProposal()) return notify("Add something to the design first.", true);
+    packageFlow = true;
+    if (hasUnsavedWork()) await stageWorkingChanges();
+    const proposal = currentProposal();
+    if (hasUnsavedWork() || !proposal) { packageFlow = false; renderAll(); return; }
+    if (proposal.preview_revision_id && !proposal.validation_id) await validateCurrentProposal();
+    else renderAll();
   }
 
   function hasUnsavedWork() {
@@ -1279,12 +1325,20 @@
     if (byId("partIntelPanel")?.classList.contains("open")) renderPartIntelligence();
   }
 
+  const rowIcon=name=>window.ContinuumIcons?.svg?.(name)||"";
+  function partKind(item) {
+    const made={hole:"Hole cut",boolean:"Combined",round_edges:"Rounded edges",text:"3D text",pattern:"Repeated copy"}[item.feature?.type];
+    if(made)return made;
+    if(item.primitive==="rig")return {camera:"Camera",light:"Light",joint:"Joint"}[item.rig?.kind]||"Helper";
+    if(item.primitive==="mesh")return /import/.test(item.created_from||"")?"Imported model":item.feature?.type?"Sketched part":"Mesh";
+    return item.primitive.charAt(0).toUpperCase()+item.primitive.slice(1);
+  }
   function renderObjectList() {
     const list=byId("objectList");if(!list)return;
     byId("objectCount").textContent=String(workingCreatorScene.length);
     const selected=new Set(selectedCreatorIds());
-    if(!workingCreatorScene.length){list.innerHTML='<div class="objectEmpty">No added objects yet.<br>Choose ADD to place a box, cylinder, sphere, plate, tube, cone, or wedge.</div>';return;}
-    list.innerHTML=workingCreatorScene.filter(item=>item.rig?.kind!=="scene-settings").map(item=>`<div class="objectRow ${selected.has(item.id)?"selected":""}" data-object-row="${esc(item.id)}"><input type="checkbox" data-object-select="${esc(item.id)}" ${selected.has(item.id)?"checked":""}><button class="objectName" data-object-focus="${esc(item.id)}" type="button"><strong>${esc(item.name)}</strong><span>${esc(item.primitive.toUpperCase())}${item.group_id?" · GROUPED":""}</span>${item.feature?.type?`<span class="featureBadge">${esc(String(item.feature.type).toUpperCase())}</span>`:""}</button><button data-object-visible="${esc(item.id)}" type="button" title="Show or hide">${item.visible===false?"○":"◉"}</button><button data-object-lock="${esc(item.id)}" type="button" title="Lock or unlock">${item.locked?"▣":"▢"}</button></div>`).join("");
+    if(!workingCreatorScene.length){list.innerHTML='<div class="objectEmpty">Nothing here yet.<br>Press the plus button to add a shape.</div>';return;}
+    list.innerHTML=workingCreatorScene.filter(item=>item.rig?.kind!=="scene-settings").map(item=>`<div class="objectRow ${selected.has(item.id)?"selected":""} ${item.visible===false?"isHidden":""}" data-object-row="${esc(item.id)}"><input type="checkbox" data-object-select="${esc(item.id)}" ${selected.has(item.id)?"checked":""}><button class="objectName" data-object-focus="${esc(item.id)}" type="button"><strong>${esc(item.name)}</strong><span>${esc(partKind(item))}${item.group_id?", grouped":""}</span></button><div class="objectTools"><button data-object-visible="${esc(item.id)}" type="button" title="${item.visible===false?"Show":"Hide"}" aria-label="${item.visible===false?"Show":"Hide"} ${esc(item.name)}">${rowIcon(item.visible===false?"eye-off":"eye")}</button><button class="${item.locked?"on":""}" data-object-lock="${esc(item.id)}" type="button" title="${item.locked?"Unlock":"Lock"}" aria-label="${item.locked?"Unlock":"Lock"} ${esc(item.name)}">${rowIcon(item.locked?"lock":"lock-open")}</button><button data-object-rename="${esc(item.id)}" type="button" title="Rename" aria-label="Rename ${esc(item.name)}">${rowIcon("pencil")}</button><button data-object-delete="${esc(item.id)}" type="button" title="Delete" aria-label="Delete ${esc(item.name)}">${rowIcon("trash")}</button></div></div>`).join("");
     list.querySelectorAll("[data-object-select]").forEach(input=>input.addEventListener("change",()=>{const ids=new Set(selectedCreatorIds());if(input.checked)ids.add(input.dataset.objectSelect);else ids.delete(input.dataset.objectSelect);viewport.selectCreatorIds(Array.from(ids));renderAll();}));
     list.querySelectorAll("[data-object-focus]").forEach(button=>button.addEventListener("click",()=>{viewport.selectCreatorIds([button.dataset.objectFocus]);renderAll();}));
     list.querySelectorAll("[data-object-visible]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.objectVisible;mutateCreatorScene(scene=>{const item=scene.find(row=>row.id===id);if(item)item.visible=item.visible===false;},{selection:[id]});}));
@@ -1444,7 +1498,7 @@
       ? "This is one separately selectable component reconstructed from registered Front, Back, Side, and Top evidence. Its hidden surfaces remain calculated and can be revised through Image Forge before committing the assembly."
       : imageDraft
       ? "The visible outline came from the reference image. Depth and hidden surfaces are declared assumptions that you can revise in the 2D→3D workspace."
-      : entity?.why || "Select a part in 3D to understand it and manipulate the dimensions that control it.";
+      : entity?.why || "Click a part in the 3D view to see and change its size.";
     byId("calloutName").textContent = label;
     byId("calloutWhy").textContent = why;
     byId("inspectorTitle").textContent = label;
@@ -1455,25 +1509,25 @@
     const ids=selectedCreatorIds();
     byId("truthSource").textContent="CREATOR-ADDED GEOMETRY";
     byId("inspectorTitle").textContent=object.name;
-    byId("inspectorWhy").textContent=ids.length>1?`${ids.length} creator objects are selected. Transform fields below edit the primary object; group actions apply to the selected set.`:`This ${object.primitive} is editable working geometry. It can be transformed, duplicated, mirrored, grouped, and opened in Professional Studio for topology, subdivision, smoothing, deformers, shelling, and material preview. In Move mode, grab and drag the object itself in the 3D view; use the colored X/Y/Z handles for exact one-axis movement.`;
+    byId("inspectorWhy").textContent=ids.length>1?`${ids.length} parts are selected. The boxes below change the first one. The buttons change all of them.`:partKind(object);
     const fieldGroup=(title,key,labels,values,step)=>`<section class="creatorInspectorSection"><h3>${title}</h3><div class="creatorFieldGrid">${labels.map((label,index)=>`<div class="creatorField"><label>${label}</label><input data-creator-vector="${key}" data-axis="${index}" type="number" step="${step}" value="${Number(values[index]||0)}"></div>`).join("")}</div></section>`;
-    list.innerHTML=`<section class="creatorInspectorSection"><h3>OBJECT</h3><div class="creatorNameField"><input id="creatorObjectName" type="text" value="${esc(object.name)}"><button class="button" id="creatorRename" type="button">RENAME</button></div><div class="creatorFlags" style="margin-top:8px"><button id="creatorVisible" class="${object.visible!==false?"active":""}" type="button">${object.visible!==false?"VISIBLE":"HIDDEN"}</button><button id="creatorLocked" class="${object.locked?"active":""}" type="button">${object.locked?"LOCKED":"UNLOCKED"}</button><button type="button" disabled>${esc(object.primitive.toUpperCase())}</button>${object.group_id?`<button class="active" type="button" disabled>GROUPED</button>`:""}</div></section>`+
-      fieldGroup("POSITION · MM","position",["X","Y","Z"],object.position,0.5)+fieldGroup("ROTATION · DEGREES","rotation",["X","Y","Z"],object.rotation,1)+fieldGroup("SIZE · MM","dimensions",["WIDTH X","HEIGHT Y","DEPTH Z"],object.dimensions,0.5)+
-      (object.feature?.type==="face_sketch"?`<section class="creatorInspectorSection featureEditSection"><h3>PARAMETRIC FACE FEATURE</h3><div class="featureFacts"><span>${esc(String(object.feature.operation||"new_body").replace(/_/g," ").toUpperCase())}</span><span>${esc(String(object.feature.profile||"profile").toUpperCase())}</span><span>${object.feature.extent==="through"?"THROUGH ALL":esc(Number(object.feature.depth_mm||0))+" MM"}</span>${object.feature.draft_deg?`<span>${esc(object.feature.draft_deg)}° DRAFT</span>`:""}<span>${esc(String(object.feature.constraint_status||"unknown").replace(/_/g," ").toUpperCase())}</span></div><button class="button primary" id="creatorEditFaceFeature" type="button">EDIT SKETCH + FEATURE</button></section>`:"")+
-      (object.feature?.type==="entity_sketch"?`<section class="creatorInspectorSection featureEditSection"><h3>SKETCH STUDIO FEATURE</h3><div class="featureFacts"><span>${esc(String(object.feature.operation||"new_body").replace(/_/g," ").toUpperCase())}</span><span>${esc(Number(object.feature.entity_count||0))} ENTITIES</span><span>${esc(Number(object.feature.closed_profiles||0))} CLOSED</span><span>${object.feature.extent==="through"?"THROUGH ALL":esc(Number(object.feature.depth_mm||0))+" MM"}</span>${object.feature.draft_deg?`<span>${esc(object.feature.draft_deg)}° DRAFT</span>`:""}<span>${esc(String(object.feature.constraint_status||"unknown").replace(/_/g," ").toUpperCase())}</span></div><button class="button primary" id="creatorEditEntitySketchFeature" type="button">OPEN SKETCH STUDIO</button></section>`:"")+
-      `<section class="creatorInspectorSection"><h3>QUICK ACTIONS</h3><div class="creatorActionGrid"><button id="creatorDuplicate" type="button">DUPLICATE</button><button id="creatorFloor" type="button">DROP TO FLOOR</button><button id="creatorCenter" type="button">CENTER X/Z</button><button id="creatorResetRotation" type="button">RESET ROTATION</button><button id="creatorMirrorX" type="button">MIRROR X</button><button id="creatorMirrorY" type="button">MIRROR Y</button><button id="creatorMirrorZ" type="button">MIRROR Z</button><button id="creatorGroup" type="button">GROUP SELECTED</button><button class="danger" id="creatorDelete" type="button">DELETE</button></div></section><div class="lockedCard"><strong>Reversible working geometry.</strong><br>This added object does not become part of project history until you choose Save This Change. Digital checks do not certify its load, fit, or manufacturability.</div>`;
+    list.innerHTML=`<section class="creatorInspectorSection"><h3>Name</h3><div class="creatorNameField"><input id="creatorObjectName" type="text" value="${esc(object.name)}"><button class="button" id="creatorRename" type="button">RENAME</button></div><div class="creatorFlags" style="margin-top:8px"><button id="creatorVisible" class="${object.visible!==false?"active":""}" type="button">${object.visible!==false?"VISIBLE":"HIDDEN"}</button><button id="creatorLocked" class="${object.locked?"active":""}" type="button">${object.locked?"LOCKED":"UNLOCKED"}</button>${object.group_id?`<button class="active" type="button" disabled>GROUPED</button>`:""}</div></section>`+
+      fieldGroup("Position (mm)","position",["Left / right","Height","Front / back"],object.position,0.5)+fieldGroup("Rotation (degrees)","rotation",["Tilt","Turn","Roll"],object.rotation,1)+fieldGroup("Size (mm)","dimensions",["Width","Height","Depth"],object.dimensions,0.5)+
+      (object.feature?.type==="face_sketch"?`<section class="creatorInspectorSection featureEditSection"><h3>Made from a sketch</h3><div class="featureFacts"><span>${esc(String(object.feature.operation||"new_body").replace(/_/g," ").toUpperCase())}</span><span>${esc(String(object.feature.profile||"profile").toUpperCase())}</span><span>${object.feature.extent==="through"?"THROUGH ALL":esc(Number(object.feature.depth_mm||0))+" MM"}</span>${object.feature.draft_deg?`<span>${esc(object.feature.draft_deg)}° DRAFT</span>`:""}<span>${esc(String(object.feature.constraint_status||"unknown").replace(/_/g," ").toUpperCase())}</span></div><button class="button primary" id="creatorEditFaceFeature" type="button">Edit the sketch</button></section>`:"")+
+      (object.feature?.type==="entity_sketch"?`<section class="creatorInspectorSection featureEditSection"><h3>Made from a sketch</h3><div class="featureFacts"><span>${esc(String(object.feature.operation||"new_body").replace(/_/g," ").toUpperCase())}</span><span>${esc(Number(object.feature.entity_count||0))} ENTITIES</span><span>${esc(Number(object.feature.closed_profiles||0))} CLOSED</span><span>${object.feature.extent==="through"?"THROUGH ALL":esc(Number(object.feature.depth_mm||0))+" MM"}</span>${object.feature.draft_deg?`<span>${esc(object.feature.draft_deg)}° DRAFT</span>`:""}<span>${esc(String(object.feature.constraint_status||"unknown").replace(/_/g," ").toUpperCase())}</span></div><button class="button primary" id="creatorEditEntitySketchFeature" type="button">Edit the sketch</button></section>`:"")+
+      `<section class="creatorInspectorSection"><h3>Quick actions</h3><div class="creatorActionGrid"><button id="creatorDuplicate" type="button">DUPLICATE</button><button id="creatorFloor" type="button">Drop to ground</button><button id="creatorCenter" type="button">Center on the grid</button><button id="creatorResetRotation" type="button">Straighten</button><button id="creatorMirrorX" type="button">Flip left to right</button><button id="creatorMirrorY" type="button">Flip upside down</button><button id="creatorMirrorZ" type="button">Flip front to back</button><button id="creatorGroup" type="button">Group</button><button class="danger" id="creatorDelete" type="button">DELETE</button></div></section>`;
     list.querySelectorAll("[data-creator-vector]").forEach(input=>input.addEventListener("change",()=>{const key=input.dataset.creatorVector,index=Number(input.dataset.axis),value=Number(input.value);if(!Number.isFinite(value))return;patchSelectedCreator(item=>{if(item.id!==object.id)return null;const vector=item[key].slice();vector[index]=key==="dimensions"?Math.max(.1,value):value;return {[key]:vector};},{ids:[object.id]});}));
     byId("creatorRename")?.addEventListener("click",()=>patchSelectedCreator(item=>item.id===object.id?{name:byId("creatorObjectName").value.trim()||item.name}:null,{ids:[object.id]}));
     byId("creatorVisible")?.addEventListener("click",()=>patchSelectedCreator(item=>item.id===object.id?{visible:item.visible===false}:null,{ids:[object.id]}));
     byId("creatorLocked")?.addEventListener("click",()=>mutateCreatorScene(scene=>{const item=scene.find(row=>row.id===object.id);if(item)item.locked=!item.locked;},{selection:[object.id]}));
     byId("creatorDuplicate")?.addEventListener("click",duplicateSelected);byId("creatorDelete")?.addEventListener("click",deleteSelected);
-    byId("creatorFloor")?.addEventListener("click",()=>patchSelectedCreator(item=>{const position=item.position.slice();position[1]=item.dimensions[1]/2;return {position};},{ids:[object.id],message:"Dropped the object to the Y=0 work plane."}));
-    byId("creatorCenter")?.addEventListener("click",()=>patchSelectedCreator(item=>{const position=item.position.slice();position[0]=0;position[2]=0;return {position};},{ids:[object.id],message:"Centered the object on X and Z."}));
-    byId("creatorResetRotation")?.addEventListener("click",()=>patchSelectedCreator(()=>({rotation:[0,0,0]}),{ids:[object.id],message:"Reset the object rotation."}));
+    byId("creatorFloor")?.addEventListener("click",()=>patchSelectedCreator(dropToGround,{message:"Now sitting on the ground."}));
+    byId("creatorCenter")?.addEventListener("click",()=>patchSelectedCreator(item=>{const position=item.position.slice();position[0]=0;position[2]=0;return {position};},{ids:[object.id],message:"Centered on the grid."}));
+    byId("creatorResetRotation")?.addEventListener("click",()=>patchSelectedCreator(()=>({rotation:[0,0,0]}),{ids:[object.id],message:"Straightened."}));
     byId("creatorMirrorX")?.addEventListener("click",()=>mirrorSelected("x"));byId("creatorMirrorY")?.addEventListener("click",()=>mirrorSelected("y"));byId("creatorMirrorZ")?.addEventListener("click",()=>mirrorSelected("z"));byId("creatorGroup")?.addEventListener("click",groupSelected);
     byId("creatorEditFaceFeature")?.addEventListener("click",editSelectedFaceFeature);
     byId("creatorEditEntitySketchFeature")?.addEventListener("click",editSelectedEntitySketchFeature);
-    byId("selectionState").innerHTML=`<strong class="selectionCount">${ids.length} selected.</strong> Active tool: ${esc(toolMode.toUpperCase())}. ${object.locked?"This object is locked; unlock it before changing its transform.":toolMode === "move" ? "Drag the object across the X/Z work plane. Use the colored X/Y/Z handles or exact coordinates for one-axis control." : "Use the colored axis handles or exact fields."}`;
+    byId("selectionState").innerHTML=`<strong class="selectionCount">${ids.length} selected.</strong> ${object.locked?"This part is locked. Unlock it to change it.":toolMode==="move"?"Drag it to slide it along the ground, or drag a handle to move one way only.":toolMode==="rotate"?"Drag a handle to turn it, or type degrees below.":toolMode==="scale"?"Drag a handle to resize it, or type a size below.":"Right-click it for everything you can do."}`;
   }
 
   function renderInspector() {
@@ -1500,9 +1554,10 @@
     const editors = window.ContinuumViewport3D.PART_EDITORS[selectedSemanticId] || [];
     if (!editors.length) {
       list.innerHTML = workingParameters.workspace_profile === "universal_creator"
-        ? `<div class="emptyInspector"><span>＋</span><strong>Your workspace is ready.</strong><p>Add a shape, open Drawing Studio, load a reference, or describe a precise command. The first saved change becomes revision history.</p><button class="button primary" id="emptyAddShape" type="button">ADD FIRST SHAPE</button></div>`
+        ? `<div class="emptyInspector"><span>＋</span><strong>${workingCreatorScene.length?"Add something else":"Start here"}</strong><p>${workingCreatorScene.length?"Click a part in the view to change it, or add another shape.":"Add a shape, start a sketch, or bring in a model from the File menu."}</p><button class="button primary" id="emptyAddShape" type="button">Add a shape</button></div>`
         : `<div class="lockedCard"><strong>Protected spatial evidence.</strong><br>This object is visible for inspection but cannot be moved casually. Its dimensions must come from measured evidence or an explicit change to protected intent.</div>`;
       byId("emptyAddShape")?.addEventListener("click",()=>toggleFloatingPanel("addShapePanel"));
+      byId("selectionState").innerHTML="<strong>Nothing selected.</strong>";
       return;
     }
     list.innerHTML = editors.map(config => {
@@ -1516,7 +1571,7 @@
         ${boundedMax?`<input data-range-param="${esc(config.parameter)}" type="range" min="${config.min}" max="${config.max}" step="${config.step}" value="${value}">`:""}
         <div class="parameterHint"><span>${config.min} ${esc(config.units || "")}</span>${changed ? `<span class="dirtyFlag">WORKING PREVIEW</span>` : `<span>${boundedMax?"Drag the 3D handle or slider":"Enter any size or drag the 3D handle"}</span>`}<span>${boundedMax?`${config.max} ${esc(config.units || "")}`:"NO MAXIMUM"}</span></div>
       </div>`;
-    }).join("") + `<div class="lockedCard"><strong>Your original stays safe.</strong><br>These controls change only the working preview. Choose “Save This Change” when the model looks the way you intended.</div>`;
+    }).join("") + `<div class="lockedCard"><strong>Your original stays safe.</strong><br>These controls change only the working preview. Press Save when it looks right.</div>`;
     list.querySelectorAll("[data-range-param]").forEach(input => {
       input.addEventListener("input", () => setWorkingParameter(input.dataset.rangeParam, input.value, { source:"slider" }));
     });
@@ -1525,13 +1580,14 @@
     });
     const count = dirty.size + (sceneDirty ? 1 : 0);
     byId("selectionState").innerHTML = count
-      ? `<strong>${count} working change${count === 1 ? "" : "s"}.</strong> You are shaping a preview. The last saved revision remains intact.`
-      : `<strong>Original is safe.</strong> Changes shown in the model become project history only after you stage them.`;
+      ? `<strong>Not saved yet.</strong> Press Save, or Ctrl+S.`
+      : `<strong>Nothing selected.</strong> Click a part to change it.`;
   }
 
   function renderActionDock() {
     const proposal = currentProposal();
     const count = dirty.size + (sceneDirty ? 1 : 0);
+    document.body.classList.toggle("continuumPackaging", packageFlow);
     const imageDraft = viewport?.getSceneMode?.() === "image-interpretation";
     const next = byId("guidedNext");
     if (imageDraft) {
@@ -1547,7 +1603,7 @@
       return;
     }
 
-    byId("dirtyChip").textContent = count ? `${count} WORKING CHANGE${count === 1 ? "" : "S"}` : "ORIGINAL SAFE";
+    byId("dirtyChip").textContent = count ? "Not saved yet" : "Saved";
     byId("dirtyChip").style.color = count ? "var(--warn)" : "var(--soft)";
     byId("resetWorking").disabled = count === 0;
     byId("analyzeWorking").disabled = count === 0 && !proposal?.ripple;
@@ -1557,11 +1613,23 @@
     byId("executeExport").disabled = !currentApproval?.token;
 
     if (count) {
-      byId("changeTitle").textContent = "Review the shape you just changed.";
-      byId("changeDetail").textContent = parameterDiffText();
-      next.textContent = "Save this change";
+      byId("changeTitle").textContent = "You have changes that are not saved yet.";
+      byId("changeDetail").textContent = "Continuum keeps a recovery copy as you work. Save to add this version to the project.";
+      next.textContent = "Save";
       next.dataset.action = "stage";
       next.disabled = false;
+      setFlowStage(1);
+      return;
+    }
+
+    // Checking and packaging a design is something you ask for (File › Check and
+    // package design…), not a set of extra steps after every save.
+    if (!packageFlow) {
+      byId("changeTitle").textContent = workingCreatorScene.length ? "Everything is saved." : "Ready when you are.";
+      byId("changeDetail").textContent = workingCreatorScene.length ? "Keep shaping, or use the File menu to export for printing." : "Add a shape or start a sketch to begin.";
+      next.textContent = workingCreatorScene.length ? "Saved" : "Add a shape";
+      next.dataset.action = workingCreatorScene.length ? "none" : "add";
+      next.disabled = workingCreatorScene.length > 0;
       setFlowStage(1);
       return;
     }
@@ -1570,8 +1638,8 @@
     if (completedExecution) {
       byId("changeTitle").textContent = "The protected project package was saved locally.";
       byId("changeDetail").textContent = "You can keep shaping the model or start from an image. No hardware was contacted.";
-      next.textContent = "Make Another Change";
-      next.dataset.action = "focus";
+      next.textContent = "Done";
+      next.dataset.action = "package-done";
       next.disabled = false;
       setFlowStage(3);
       return;
@@ -1617,6 +1685,9 @@
 
   function runGuidedNext() {
     const action = byId("guidedNext")?.dataset.action || "focus";
+    if (action === "none") return;
+    if (action === "add") return byId("toolAdd")?.click();
+    if (action === "package-done") { packageFlow = false; return renderAll(); }
     if (action === "image") return imageForge?.open();
     if (action === "stage") return stageWorkingChanges();
     if (action === "validate") return validateCurrentProposal();
@@ -1698,7 +1769,7 @@
 
   async function stageWorkingChanges() {
     try {
-      if (!dirty.size && !sceneDirty) return;
+      if (!dirty.size && !sceneDirty) return true;
       const changes = Array.from(dirty.entries()).map(([parameter,value]) => ({ parameter, value }));
       if (sceneDirty) changes.push({ parameter:"creator_scene_json", value:stableCreatorScene(workingCreatorScene) });
       const proposalResponse = await request(`/api/sentra/continuum/projects/${encodeURIComponent(PROJECT_ID)}/proposals`, {
@@ -1715,8 +1786,9 @@
       rippleData = preview.ripple;
       currentApproval = null;
       await loadProject({ preserveWorking:false });
-      notify("Your change was saved as a reversible design version. The approved original was not overwritten.");
-    } catch (error) { notify(error.message,true); }
+      notify("Saved.");
+      return true;
+    } catch (error) { notify(error.message,true); return false; }
   }
 
   async function validateCurrentProposal() {
@@ -1877,9 +1949,9 @@
       if(studioOp){applyStudioOperation(studioOp,studioOverride);input.value="";return;}
     }
     let transformMatch=text.match(/\bmove(?:\s+(?:it|selected|object))?\s+([xyz])\s+(?:to\s+)?(-?\d+(?:\.\d+)?)/);
-    if(transformMatch&&selectedCreatorIds().length){const axis={x:0,y:1,z:2}[transformMatch[1]],value=Number(transformMatch[2]);patchSelectedCreator(item=>{const position=item.position.slice();position[axis]=value;return {position};},{message:`Moved selected creator object on ${transformMatch[1].toUpperCase()}.`});input.value="";return;}
+    if(transformMatch&&selectedCreatorIds().length){const axis={x:0,y:1,z:2}[transformMatch[1]],value=Number(transformMatch[2]);patchSelectedCreator(item=>{const position=item.position.slice();position[axis]=value;return {position};},{message:`Moved selected part on ${transformMatch[1].toUpperCase()}.`});input.value="";return;}
     transformMatch=text.match(/\brotate(?:\s+(?:it|selected|object))?\s+([xyz])\s+(?:to\s+)?(-?\d+(?:\.\d+)?)/);
-    if(transformMatch&&selectedCreatorIds().length){const axis={x:0,y:1,z:2}[transformMatch[1]],value=Number(transformMatch[2]);patchSelectedCreator(item=>{const rotation=item.rotation.slice();rotation[axis]=value;return {rotation};},{message:`Rotated selected creator object around ${transformMatch[1].toUpperCase()}.`});input.value="";return;}
+    if(transformMatch&&selectedCreatorIds().length){const axis={x:0,y:1,z:2}[transformMatch[1]],value=Number(transformMatch[2]);patchSelectedCreator(item=>{const rotation=item.rotation.slice();rotation[axis]=value;return {rotation};},{message:`Rotated selected part around ${transformMatch[1].toUpperCase()}.`});input.value="";return;}
     let changed = false;
     const apply = (parameter,value,semanticId) => {
       const config = PARAMETER_CONFIGS[parameter];
@@ -2013,7 +2085,7 @@
     byId("sketchPickAnother")?.addEventListener("click",beginFaceSketch);byId("sketchApply")?.addEventListener("click",applyFaceSketchFeature);
     ["sketchProfile","sketchOperation","sketchWidth","sketchHeight","sketchDepth","sketchOffsetU","sketchOffsetV","sketchEqual","sketchCenterU","sketchCenterV","sketchSymmetric","sketchFlip"].forEach(id=>byId(id)?.addEventListener("input",updateFaceSketchConstraintUi));
     byId("solidPanelClose")?.addEventListener("click",()=>closeFloatingPanels());byId("solidUnion")?.addEventListener("click",()=>runSolidOperation("union"));byId("solidSubtract")?.addEventListener("click",()=>runSolidOperation("subtract"));byId("solidIntersect")?.addEventListener("click",()=>runSolidOperation("intersect"));byId("solidRestore")?.addEventListener("click",restoreFeatureInputs);
-    byId("holePanelClose")?.addEventListener("click",()=>closeFloatingPanels());byId("holeUseCenter")?.addEventListener("click",useHoleTargetCenter);byId("holeCut")?.addEventListener("click",cutDimensionedHole);
+    byId("holePanelClose")?.addEventListener("click",()=>closeFloatingPanels());byId("holeUseCenter")?.addEventListener("click",useHoleTargetCenter);byId("holeScrew")?.addEventListener("change",()=>updateHolePanel(true));byId("holeHead")?.addEventListener("change",()=>updateHolePanel(true));byId("holeDiameter")?.addEventListener("input",()=>{byId("holeScrew").value="";});byId("holeCut")?.addEventListener("click",cutDimensionedHole);
     byId("patternPanelClose")?.addEventListener("click",()=>closeFloatingPanels());byId("patternType")?.addEventListener("change",updatePatternPanel);byId("patternApply")?.addEventListener("click",applyPattern);
     byId("modelIoPanelClose")?.addEventListener("click",()=>closeFloatingPanels());byId("modelImportChoose")?.addEventListener("click",()=>byId("modelImportInput")?.click());
     byId("modelImportInput")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file)importModelFile(file);event.target.value="";});
@@ -2227,15 +2299,30 @@
     mechanical:mechanicalEngine,
     studio:studioEngine,
     viewport:()=>viewport,
+    // Everyday tools (everyday-tools.js)
+    save:()=>stageWorkingChanges(),
+    startPackage,
+    undo:()=>undoCreatorScene(),
+    redo:()=>redoCreatorScene(),
+    deleteSelected:()=>deleteSelected(),
+    ungroupSelected:()=>ungroupSelected(),
+    distributeSelected:axis=>distributeSelected(axis),
+    hasUnsaved:hasUnsavedWork,
+    draft:()=>({scene:clone(workingCreatorScene),parameters:Object.fromEntries(dirty.entries()),revision:selectedRevision()?.id||null}),
+    restoreDraft:draft=>{
+      for(const [key,value] of Object.entries(draft?.parameters||{})){if(key==="creator_scene_json"||!(key in baseParameters))continue;workingParameters[key]=value;if(String(baseParameters[key])!==String(value))dirty.set(key,value);}
+      mutateCreatorScene(()=>parseCreatorScene(draft?.scene||[]),{selection:[]});
+      viewport?.update?.(workingParameters,displayedCreatorScene());renderAll();
+    },
     clearFaceMarker:()=>viewport?.clearSelectedFace?.(),
     closePanels:closeFloatingPanels,
     // Selection operations used by the studio menus (studio3d-commands.js).
     duplicateSelected:()=>duplicateSelected(),
     mirrorSelected:axis=>mirrorSelected(axis),
     groupSelected:()=>groupSelected(),
-    dropSelectedToFloor:()=>patchSelectedCreator(item=>{const position=item.position.slice();position[1]=item.dimensions[1]/2;return {position};},{message:"Dropped the selection to the Y=0 work plane."}),
-    centerSelected:()=>patchSelectedCreator(item=>{const position=item.position.slice();position[0]=0;position[2]=0;return {position};},{message:"Centered the selection on X and Z."}),
-    resetSelectedRotation:()=>patchSelectedCreator(()=>({rotation:[0,0,0]}),{message:"Reset the selection's rotation."}),
+    dropSelectedToFloor:()=>patchSelectedCreator(dropToGround,{message:"Now sitting on the ground."}),
+    centerSelected:()=>patchSelectedCreator(item=>{const position=item.position.slice();position[0]=0;position[2]=0;return {position};},{message:"Centered on the grid."}),
+    resetSelectedRotation:()=>patchSelectedCreator(()=>({rotation:[0,0,0]}),{message:"Straightened."}),
     projectName:()=>String(state?.project?.name||"Continuum Model"),
     projectId:()=>PROJECT_ID,
     // One undoable scene edit: mutator(scene) changes the array in place.

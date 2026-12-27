@@ -25,6 +25,7 @@ const ASSET_ROUTE_PREFIX = "/api/sentra/continuum/assets/";
 const BROWSER_ASSETS = new Set([
   "continuum.css",
   "look.js",
+  "everyday-tools.js",
   "icons.js",
   "fonts/instrument-sans-latin.woff2",
   "fonts/instrument-sans-latin-ext.woff2",

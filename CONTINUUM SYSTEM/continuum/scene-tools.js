@@ -276,7 +276,7 @@
     set(key, value) { try { global.localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
   };
   const PREF_KEY = "continuum.preferences.v1";
-  const DEFAULT_PREFS = { uiScale: 100, startupDisplay: "shaded", startupLighting: "default", showRigs: true, warnUnsaved: true, reduceMotion: false };
+  const DEFAULT_PREFS = { uiScale: 100, startupDisplay: "shaded", startupLighting: "default", showRigs: true, warnUnsaved: true, reduceMotion: false, showPlanned: false };
   let prefs = Object.assign({}, DEFAULT_PREFS, store.get(PREF_KEY, {}));
   let activeTab = "outliner", outlinerFilter = "", collapsed = new Set(), holdRender = 0;
 
@@ -314,6 +314,7 @@
 .stSection{border-top:1px solid rgba(255,255,255,.07);padding-top:7px;display:flex;flex-direction:column;gap:5px}
 .stSection h4{margin:0;font-family:inherit;font-weight:600;font-size:12px;line-height:1.2;letter-spacing:.12em;color:rgb(var(--accent-rgb))}
 .stField{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:6px;font-size:12px;color:var(--soft)}
+.stDialog .stField{grid-template-columns:minmax(0,1fr) 150px;gap:12px}.stDialog .stField input[type=checkbox]{width:18px;height:18px;justify-self:start}
 .stField input,.stField select{min-width:0;width:100%;box-sizing:border-box;background:rgb(var(--bg1-rgb));border:1px solid rgb(var(--line2-rgb));color:var(--text);border-radius:3px;padding:3px 5px;font-size:12.5px}
 .stField input[type=color]{padding:0;height:22px}
 .stVec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
@@ -325,7 +326,7 @@
 .stOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:4000;display:flex;align-items:center;justify-content:center}
 .stDialog{width:min(760px,calc(100vw - 40px));max-height:calc(100vh - 60px);display:flex;flex-direction:column;background:rgb(var(--bg1-rgb));border:1px solid rgb(var(--accent-rgb) / 0.35);border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);color:var(--text)}
 .stDialog.small{width:min(420px,calc(100vw - 40px))}
-.stDialog header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);font-family:inherit;font-weight:700;font-size:12.5px;line-height:1;letter-spacing:.14em;color:rgb(var(--accent-rgb))}
+.stDialog header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);font-family:inherit;font-weight:700;font-size:12.5px;line-height:1;letter-spacing:0;color:var(--text)}
 .stDialog header button{background:none;border:0;color:var(--soft);font-size:18px;cursor:pointer}
 .stDialog .stBody{padding:12px 14px;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .stDialog footer{padding:10px 14px;border-top:1px solid rgba(255,255,255,.08)}
@@ -397,7 +398,7 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
       if (open) html += members.map(o => row(o, true)).join("");
     }
     html += loose.map(o => row(o, false)).join("");
-    if (!scene.length) html += `<div class="stEmpty">The scene is empty. Use Create › Primitive, Camera, Light, or Text Object.</div>`;
+    if (!scene.length) html += `<div class="stEmpty">Nothing here yet. Use the Add menu to start.</div>`;
     return html + `</div>`;
   }
 
@@ -423,7 +424,7 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
         <label class="stField"><span>Intensity</span><input type="number" min="0" max="10" step="0.05" data-st-attr="rig.intensity" value="${fmt(rig.intensity ?? 1)}"></label>
         ${rig.type === "spot" ? `<label class="stField"><span>Cone angle °</span><input type="number" min="1" max="170" step="1" data-st-attr="rig.cone" value="${fmt(rig.cone || 40)}"></label>` : ""}
         ${rig.type === "point" ? "" : vecField("Aim at", "rig.target", rig.target)}
-        <p class="stNote">Shows in the viewport with Display › Lighting › Scene Lights (up to four lights). Exported to glTF as KHR_lights_punctual.</p></div>`;
+        <p class="stNote">Shows in the viewport with View › Use scene lights (up to four lights). Exported to glTF as KHR_lights_punctual.</p></div>`;
     } else {
       html += `<div class="stSection"><h4>SHADING</h4><label class="stField"><span>Color</span><input type="color" data-st-attr="color" value="${hexOf(o.color) || "#8fa3b8"}"></label>
         <label class="stField"><span>Metalness</span><input type="number" min="0" max="1" step="0.05" data-st-attr="material.metalness" value="${fmt(m.metalness ?? 0.18)}"></label>
@@ -639,19 +640,20 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
   }
   function preferencesDialog() {
     const select = (id, value, options) => `<select id="${id}">${options.map(([k, l]) => `<option value="${k}" ${value === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
-    const d = dialog("EDIT · PREFERENCES", `<div class="stSection"><h4>INTERFACE</h4><label class="stField"><span>UI scale %</span><input id="stPrefScale" type="number" min="75" max="150" step="5" value="${prefs.uiScale}"></label>
+    const d = dialog("Preferences", `<div class="stSection"><h4>Interface</h4><label class="stField"><span>Text and button size %</span><input id="stPrefScale" type="number" min="75" max="150" step="5" value="${prefs.uiScale}"></label>
       <label class="stField"><span>Reduce motion</span><input id="stPrefMotion" type="checkbox" ${prefs.reduceMotion ? "checked" : ""}></label>
+      <label class="stField"><span>Show tools that are not built yet</span><input id="stPrefPlanned" type="checkbox" ${prefs.showPlanned ? "checked" : ""}></label>
       <label class="stField"><span>Warn on close</span><input id="stPrefWarn" type="checkbox" ${prefs.warnUnsaved ? "checked" : ""}></label></div>
-      <div class="stSection"><h4>3D VIEWPORT</h4><label class="stField"><span>Display at start</span>${select("stPrefDisplay", prefs.startupDisplay, [["shaded", "Shaded"], ["wireframe", "Wireframe"], ["shaded-wireframe", "Shaded Wireframe"]])}</label>
+      <div class="stSection"><h4>3D view</h4><label class="stField"><span>Display at start</span>${select("stPrefDisplay", prefs.startupDisplay, [["shaded", "Shaded"], ["wireframe", "Wireframe"], ["shaded-wireframe", "Shaded Wireframe"]])}</label>
       <label class="stField"><span>Lighting at start</span>${select("stPrefLighting", prefs.startupLighting, [["default", "Default"], ["studio", "Studio 3-point"], ["scene", "Scene Lights"], ["flat", "Flat"]])}</label>
-      <label class="stField"><span>Camera/light icons</span><input id="stPrefRigs" type="checkbox" ${prefs.showRigs !== false ? "checked" : ""}></label></div>
-      <p class="stNote">Preferences are kept in this browser. Keyboard shortcuts are edited in Help › Keyboard Shortcut Editor.</p>`, { small: true, footer: `<button type="button" id="stPrefReset">RESET</button><button type="button" id="stPrefSave">APPLY</button>` });
+      <label class="stField"><span>Show cameras and lights</span><input id="stPrefRigs" type="checkbox" ${prefs.showRigs !== false ? "checked" : ""}></label></div>
+      <p class="stNote">These are remembered on this computer. Change keyboard shortcuts in Help › Keyboard shortcuts.</p>`, { small: true, footer: `<button type="button" id="stPrefReset">RESET</button><button type="button" id="stPrefSave">APPLY</button>` });
     d.querySelector("#stPrefSave").addEventListener("click", () => {
       const scale = Math.max(75, Math.min(150, Math.round(Number(d.querySelector("#stPrefScale").value) / 5) * 5 || 100));
-      prefs = { uiScale: scale, reduceMotion: d.querySelector("#stPrefMotion").checked, warnUnsaved: d.querySelector("#stPrefWarn").checked, startupDisplay: d.querySelector("#stPrefDisplay").value, startupLighting: d.querySelector("#stPrefLighting").value, showRigs: d.querySelector("#stPrefRigs").checked };
-      store.set(PREF_KEY, prefs); applyPrefs(false); closeDialog(); notify("Preferences applied.");
+      prefs = { uiScale: scale, reduceMotion: d.querySelector("#stPrefMotion").checked, warnUnsaved: d.querySelector("#stPrefWarn").checked, showPlanned: d.querySelector("#stPrefPlanned").checked, startupDisplay: d.querySelector("#stPrefDisplay").value, startupLighting: d.querySelector("#stPrefLighting").value, showRigs: d.querySelector("#stPrefRigs").checked };
+      store.set(PREF_KEY, prefs); applyPrefs(false); global.ContinuumProfessionalStudioMenus?.refresh?.(); closeDialog(); notify("Preferences saved.");
     });
-    d.querySelector("#stPrefReset").addEventListener("click", () => { prefs = Object.assign({}, DEFAULT_PREFS); store.set(PREF_KEY, prefs); applyPrefs(false); closeDialog(); notify("Preferences reset to defaults."); });
+    d.querySelector("#stPrefReset").addEventListener("click", () => { prefs = Object.assign({}, DEFAULT_PREFS); store.set(PREF_KEY, prefs); applyPrefs(false); global.ContinuumProfessionalStudioMenus?.refresh?.(); closeDialog(); notify("Preferences are back to how they started."); });
   }
 
   function shortcutDialog() {
@@ -678,7 +680,7 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
       try { menus.shortcuts.set(input.dataset.stKey, input.dataset.stPath, input.value); notify(input.value ? `Shortcut ${input.value} → ${input.dataset.stPath}.` : `Shortcut cleared for ${input.dataset.stPath}.`); draw(); }
       catch (e) { notify(e.message, true); draw(); }
     };
-    const d = dialog("HELP · KEYBOARD SHORTCUT EDITOR", `<input class="stSearch" id="stKeyFilter" type="search" placeholder="Filter commands, studios, or keys"><p class="stNote">Click a shortcut field and press the new combination (Ctrl or Alt plus a key). Backspace clears it. Conflicts within a studio are outlined in red. Changes apply immediately and are kept in this browser.</p><table class="stTable"><thead><tr><th>Studio</th><th>Command</th><th>Shortcut</th><th>Default</th></tr></thead><tbody id="stKeyRows"></tbody></table>`, { footer: `<button type="button" id="stKeyReset">RESET ALL TO DEFAULTS</button>` });
+    const d = dialog("Keyboard shortcuts", `<input class="stSearch" id="stKeyFilter" type="search" placeholder="Filter commands, studios, or keys"><p class="stNote">To change one, click its box and press the new keys (Ctrl or Alt plus a key). Backspace clears it. Two tools using the same keys are outlined in red.</p><table class="stTable"><thead><tr><th>Studio</th><th>Command</th><th>Shortcut</th><th>Default</th></tr></thead><tbody id="stKeyRows"></tbody></table>`, { footer: `<button type="button" id="stKeyReset">RESET ALL TO DEFAULTS</button>` });
     d.querySelector("#stKeyFilter").addEventListener("input", draw);
     d.querySelector("#stKeyReset").addEventListener("click", () => { menus.shortcuts.reset(); notify("All shortcuts reset to defaults."); draw(); });
     draw();
@@ -687,8 +689,8 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
   function docsDialog(filter = {}) {
     const menus = global.ContinuumProfessionalStudioMenus;
     const studios = documentationModel(menus?.profiles || {}, filter);
-    const body = studios.map(s => `<div class="stDocStudio">${esc(s.label)}${filter.set ? " · " + esc(filter.set) : ""} — ${s.implemented} working, ${s.planned} planned</div>${s.reference ? `<p class="stNote">Workflow model: ${esc(s.reference)}</p>` : ""}${s.sections.filter(sec => sec.rows.length).map(sec => `<div class="stDocSection">${esc(sec.title.toUpperCase())}</div><table class="stTable stDocTable"><tbody>${sec.rows.map(r => `<tr class="${r.status === "implemented" ? "" : "planned"}"><td>${esc(r.label)}</td><td class="stKey">${esc(r.shortcut)}</td><td>${r.status === "implemented" ? "Working" : "Planned"}${r.detail ? " · " + esc(r.detail) : ""}</td></tr>`).join("")}</tbody></table>`).join("")}`).join("");
-    const d = dialog(filter.set ? `HELP · ${filter.set.toUpperCase()} DOCUMENTATION` : "HELP · STUDIO DOCUMENTATION", `<input class="stSearch" id="stDocFilter" type="search" placeholder="Search commands">${body || `<div class="stEmpty">No documentation.</div>`}`);
+    const body = studios.map(s => `<div class="stDocStudio">${esc(s.label)}${filter.set ? " · " + esc(filter.set) : ""} — ${s.implemented} working, ${s.planned} not built yet</div>${s.sections.filter(sec => sec.rows.length).map(sec => `<div class="stDocSection">${esc(sec.title.toUpperCase())}</div><table class="stTable stDocTable"><tbody>${sec.rows.map(r => `<tr class="${r.status === "implemented" ? "" : "planned"}"><td>${esc(r.label)}</td><td class="stKey">${esc(r.shortcut)}</td><td>${r.status === "implemented" ? "Working" : "Planned"}${r.detail ? " · " + esc(r.detail) : ""}</td></tr>`).join("")}</tbody></table>`).join("")}`).join("");
+    const d = dialog("Every tool", `<input class="stSearch" id="stDocFilter" type="search" placeholder="Search commands">${body || `<div class="stEmpty">No documentation.</div>`}`);
     d.querySelector("#stDocFilter").addEventListener("input", e => { const q = e.target.value.toLowerCase(); d.querySelectorAll(".stTable tr").forEach(tr => { tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none"; }); });
   }
 
@@ -704,7 +706,7 @@ html.continuumReduceMotion *{transition:none!important;animation:none!important}
   const COMMANDS = {
     "create-camera": () => { const view = viewState(); return addRig(cameraFromView(view, api().createId(), nextName("Camera")), "Camera created from the current view. Select it and use Look Through to return to this angle."); },
     "create-light": () => COMMANDS["create-light-point"](),
-    "create-light-point": () => addRig(lightRig("point", api().createId(), nextName("Point Light")), "Point light created. Switch Display › Lighting to Scene Lights to see it."),
+    "create-light-point": () => addRig(lightRig("point", api().createId(), nextName("Point Light")), "Point light created. Set View › Lighting to Scene Lights to see it."),
     "create-light-spot": () => addRig(lightRig("spot", api().createId(), nextName("Spot Light"), [70, 150, 90]), "Spot light created, aimed at the origin."),
     "create-light-directional": () => addRig(lightRig("directional", api().createId(), nextName("Directional Light")), "Directional (sun) light created."),
     "look-through": () => {

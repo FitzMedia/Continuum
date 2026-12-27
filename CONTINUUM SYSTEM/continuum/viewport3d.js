@@ -53,7 +53,9 @@
     const radius = Math.max(EPS, positiveFinite(radiusValue, 1));
     const distance = Math.max(radius * 1e-9, positiveFinite(distanceValue, radius));
     const numericalNear = Math.max(Number.MIN_VALUE, radius * 1e-7);
-    const near = Math.max(numericalNear, Math.min(distance * .01, Math.max(numericalNear, distance - radius * 1.5)));
+    // A near plane much closer than this leaves the depth buffer too coarse, and
+    // surfaces and grid lines show through each other when you zoom in.
+    const near = Math.max(numericalNear, distance * .01);
     const requestedFar = Math.max(near * 1024, distance + radius * 8);
     const far = Number.isFinite(requestedFar) ? requestedFar : Number.MAX_VALUE / 512;
     return { near, far };
@@ -1131,10 +1133,15 @@
       } : null;
       const boundsMin = legacyModel ? [-82, -28, -82] : [-40, -4, -40];
       const boundsMax = legacyModel ? [Math.max(82, cameraX + 34), Math.max(82, cameraY + 30), 82] : [40, 76, 40];
+      // "Fit" frames the parts themselves; the wider bounds still size the grid.
+      const partsMin = [Infinity, Infinity, Infinity], partsMax = [-Infinity, -Infinity, -Infinity];
       for (const creator of this.creatorScene) {
         if (creator.visible === false || creator.primitive === "rig") continue;
+        const turned = (creator.rotation || []).some(value => Number(value)), reach = Math.hypot(...creator.dimensions.map(value => Number(value) || 0)) / 2;
         for (let axis = 0; axis < 3; axis += 1) {
-          const half = Math.max(0.1, Number(creator.dimensions[axis]) || 0.1) / 2;
+          const half = turned ? reach : Math.max(0.1, Number(creator.dimensions[axis]) || 0.1) / 2;
+          partsMin[axis] = Math.min(partsMin[axis], Number(creator.position[axis] || 0) - half);
+          partsMax[axis] = Math.max(partsMax[axis], Number(creator.position[axis] || 0) + half);
           boundsMin[axis] = Math.min(boundsMin[axis], Number(creator.position[axis] || 0) - half);
           boundsMax[axis] = Math.max(boundsMax[axis], Number(creator.position[axis] || 0) + half);
         }
@@ -1155,6 +1162,11 @@
         boundsMax[0]-boundsMin[0], boundsMax[1]-boundsMin[1], boundsMax[2]-boundsMin[2]
       ) / 2);
       this.fitDistance = this.fitDistanceForBounds(this.sceneBounds);
+      if (!legacyModel && Number.isFinite(partsMin[0])) {
+        this.modelCenter = partsMin.map((value, axis) => (value + partsMax[axis]) / 2);
+        const room = partsMin.map((value, axis) => Math.max(0, 30 - (partsMax[axis] - value)) / 2);
+        this.fitDistance = this.fitDistanceForBounds({ min: partsMin.map((value, axis) => value - room[axis]), max: partsMax.map((value, axis) => value + room[axis]) });
+      }
       this.updateAdaptiveGrid(this.sceneBounds);
     }
 

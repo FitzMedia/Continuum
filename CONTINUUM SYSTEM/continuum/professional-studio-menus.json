@@ -9,14 +9,14 @@
   },
   "profiles": {
     "main-3d": {
-      "label": "3D MODEL",
+      "label": "Model",
       "reference_model": "Professional DCC / Maya-class workflow conventions",
       "persistent_menus": [
         {
           "label": "File",
           "items": [
             {
-              "label": "New Project",
+              "label": "New project…",
               "status": "implemented",
               "shortcut": "Ctrl+N",
               "action": {
@@ -25,7 +25,7 @@
               }
             },
             {
-              "label": "Projects…",
+              "label": "Open project…",
               "status": "implemented",
               "shortcut": "Ctrl+O",
               "action": {
@@ -34,10 +34,28 @@
               }
             },
             {
+              "label": "Save",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"save\"]"
+              },
+              "shortcut": "Ctrl+S"
+            },
+            {
+              "label": "Save project as…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"save-as\"]"
+              },
+              "shortcut": "Ctrl+Shift+S"
+            },
+            {
               "separator": true
             },
             {
-              "label": "Import Model…",
+              "label": "Import model or 3D scan…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -45,7 +63,10 @@
               }
             },
             {
-              "label": "Export 3MF",
+              "heading": "Export"
+            },
+            {
+              "label": "For 3D printing (3MF)",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -77,19 +98,29 @@
               }
             },
             {
-              "label": "Save Project As…",
+              "separator": true
+            },
+            {
+              "label": "Check for printing…",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "[data-scene-command=\"save-as\"]"
-              },
-              "shortcut": "Ctrl+Shift+S"
+                "selector": "[data-everyday=\"print-check\"]"
+              }
+            },
+            {
+              "label": "Check and package design…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"package\"]"
+              }
             },
             {
               "separator": true
             },
             {
-              "label": "Save View Image",
+              "label": "Save picture of this view",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -97,7 +128,7 @@
               }
             },
             {
-              "label": "Print…",
+              "label": "Print picture and parts list…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -132,6 +163,33 @@
               "separator": true
             },
             {
+              "label": "Cut",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"cut\"]"
+              },
+              "shortcut": "Ctrl+X"
+            },
+            {
+              "label": "Copy",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"copy\"]"
+              },
+              "shortcut": "Ctrl+C"
+            },
+            {
+              "label": "Paste",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"paste\"]"
+              },
+              "shortcut": "Ctrl+V"
+            },
+            {
               "label": "Duplicate",
               "status": "implemented",
               "shortcut": "Ctrl+D",
@@ -153,12 +211,15 @@
               "separator": true
             },
             {
-              "label": "Undo Working Changes",
+              "label": "Discard all unsaved changes",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#resetWorking"
               }
+            },
+            {
+              "separator": true
             },
             {
               "label": "Preferences…",
@@ -171,10 +232,10 @@
           ]
         },
         {
-          "label": "Create",
+          "label": "Add",
           "items": [
             {
-              "label": "Primitive…",
+              "label": "Shape…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -182,15 +243,18 @@
               }
             },
             {
-              "label": "Sketch on Face",
+              "label": "3D text…",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "#toolSketch"
+                "selector": "[data-scene-command=\"text-object\"]"
               }
             },
             {
-              "label": "Sketch on Ground Plane",
+              "heading": "Start a sketch"
+            },
+            {
+              "label": "Sketch on the ground",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -198,7 +262,7 @@
               }
             },
             {
-              "label": "Sketch on Front Plane",
+              "label": "Sketch on the front",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -206,7 +270,7 @@
               }
             },
             {
-              "label": "Sketch on Side Plane",
+              "label": "Sketch on the side",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -214,26 +278,18 @@
               }
             },
             {
-              "label": "Hole",
+              "label": "Sketch on a part…",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "#toolHole"
+                "selector": "#toolSketch"
               }
             },
             {
-              "label": "Pattern",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#toolPattern"
-              }
+              "heading": "From the real world"
             },
             {
-              "separator": true
-            },
-            {
-              "label": "2D Reference to 3D",
+              "label": "3D from pictures…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -241,7 +297,7 @@
               }
             },
             {
-              "label": "Object Scan",
+              "label": "Scan an object…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -249,7 +305,7 @@
               }
             },
             {
-              "label": "Blueprint",
+              "label": "Blueprint drawing",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -257,12 +313,7 @@
               }
             },
             {
-              "label": "Text Object",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-scene-command=\"text-object\"]"
-              }
+              "heading": "Cameras and lights"
             },
             {
               "label": "Camera",
@@ -273,7 +324,7 @@
               }
             },
             {
-              "label": "Point Light",
+              "label": "Point light",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -281,7 +332,7 @@
               }
             },
             {
-              "label": "Spot Light",
+              "label": "Spot light",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -289,22 +340,11 @@
               }
             },
             {
-              "label": "Directional Light",
+              "label": "Sun light",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "[data-scene-command=\"create-light-directional\"]"
-              }
-            },
-            {
-              "separator": true
-            },
-            {
-              "label": "Professional Geometry Core…",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#toolGeometryCore"
               }
             }
           ]
@@ -313,15 +353,16 @@
           "label": "Select",
           "items": [
             {
-              "label": "Select Tool",
+              "label": "Select tool",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#toolSelect"
-              }
+              },
+              "shortcut": "V"
             },
             {
-              "label": "Select All Creator Objects",
+              "label": "Select all",
               "status": "implemented",
               "shortcut": "Ctrl+A",
               "action": {
@@ -330,18 +371,19 @@
               }
             },
             {
-              "label": "Clear Selection",
+              "label": "Select nothing",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#objectClearSelection"
-              }
+              },
+              "shortcut": "Esc"
             },
             {
               "separator": true
             },
             {
-              "label": "Select Similar",
+              "label": "Select similar shapes",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -349,7 +391,7 @@
               }
             },
             {
-              "label": "Select Similar Size",
+              "label": "Select similar sizes",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -357,7 +399,7 @@
               }
             },
             {
-              "label": "Select Similar Color",
+              "label": "Select same color",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -365,7 +407,18 @@
               }
             },
             {
-              "label": "Grow Selection",
+              "label": "Saved selections…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"selection-sets\"]"
+              }
+            },
+            {
+              "heading": "Faces on a mesh"
+            },
+            {
+              "label": "Grow selection",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -373,25 +426,17 @@
               }
             },
             {
-              "label": "Shrink Selection",
+              "label": "Shrink selection",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#geometryShrink"
               }
-            },
-            {
-              "label": "Selection Sets",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-scene-command=\"selection-sets\"]"
-              }
             }
           ]
         },
         {
-          "label": "Modify",
+          "label": "Arrange",
           "items": [
             {
               "label": "Move",
@@ -412,7 +457,7 @@
               }
             },
             {
-              "label": "Scale",
+              "label": "Resize",
               "status": "implemented",
               "shortcut": "R",
               "action": {
@@ -429,7 +474,8 @@
               "action": {
                 "type": "click",
                 "selector": "#objectGroup"
-              }
+              },
+              "shortcut": "Ctrl+G"
             },
             {
               "label": "Ungroup",
@@ -437,10 +483,14 @@
               "action": {
                 "type": "click",
                 "selector": "#objectUngroup"
-              }
+              },
+              "shortcut": "Ctrl+Shift+G"
             },
             {
-              "label": "Align X",
+              "heading": "Line up"
+            },
+            {
+              "label": "Line up left to right",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -448,7 +498,7 @@
               }
             },
             {
-              "label": "Align Y",
+              "label": "Line up heights",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -456,7 +506,7 @@
               }
             },
             {
-              "label": "Align Z",
+              "label": "Line up front to back",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -464,7 +514,7 @@
               }
             },
             {
-              "label": "Distribute X",
+              "label": "Space out left to right",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -472,42 +522,26 @@
               }
             },
             {
-              "separator": true
-            },
-            {
-              "label": "Mirror Geometry",
+              "label": "Space out heights",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "[data-studio-op=\"mirror_geometry\"]"
+                "selector": "[data-everyday=\"distribute-y\"]"
               }
             },
             {
-              "label": "Mirror Across World X",
+              "label": "Space out front to back",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "[data-3d-command=\"mirror-x\"]"
+                "selector": "[data-everyday=\"distribute-z\"]"
               }
             },
             {
-              "label": "Mirror Across World Y",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-3d-command=\"mirror-y\"]"
-              }
+              "heading": "Place"
             },
             {
-              "label": "Mirror Across World Z",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-3d-command=\"mirror-z\"]"
-              }
-            },
-            {
-              "label": "Drop to Floor",
+              "label": "Drop to ground",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -515,7 +549,7 @@
               }
             },
             {
-              "label": "Center on X/Z",
+              "label": "Center on the grid",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -523,7 +557,7 @@
               }
             },
             {
-              "label": "Reset Rotation",
+              "label": "Straighten",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -531,36 +565,105 @@
               }
             },
             {
-              "label": "Shell / Thickness",
+              "heading": "Flip"
+            },
+            {
+              "label": "Flip left to right",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "[data-studio-op=\"shell\"]"
+                "selector": "[data-3d-command=\"mirror-x\"]"
               }
             },
             {
-              "label": "Freeze Transforms",
+              "label": "Flip front to back",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "[data-scene-command=\"freeze-transforms\"]"
+                "selector": "[data-3d-command=\"mirror-z\"]"
               }
             },
             {
-              "label": "Center Pivot",
+              "label": "Flip upside down",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-3d-command=\"mirror-y\"]"
+              }
+            },
+            {
+              "heading": "Hide and lock"
+            },
+            {
+              "label": "Hide selected",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"hide\"]"
+              },
+              "shortcut": "H"
+            },
+            {
+              "label": "Show everything",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"show-all\"]"
+              },
+              "shortcut": "Shift+H"
+            },
+            {
+              "label": "Lock or unlock",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"lock\"]"
+              }
+            },
+            {
+              "heading": "Advanced"
+            },
+            {
+              "label": "Center pivot",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "[data-scene-command=\"center-pivot\"]"
               }
+            },
+            {
+              "label": "Freeze transforms",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"freeze-transforms\"]"
+              }
             }
           ]
         },
         {
-          "label": "Display",
+          "label": "View",
           "items": [
             {
-              "label": "Isometric View",
+              "label": "Fit everything",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#toolFit"
+              },
+              "shortcut": "Home"
+            },
+            {
+              "label": "Zoom to selection",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"frame\"]"
+              },
+              "shortcut": "F"
+            },
+            {
+              "label": "3D view",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -568,7 +671,7 @@
               }
             },
             {
-              "label": "Front View",
+              "label": "Front view",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -576,7 +679,7 @@
               }
             },
             {
-              "label": "Right View",
+              "label": "Side view",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -584,7 +687,7 @@
               }
             },
             {
-              "label": "Top View",
+              "label": "Top view",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -592,15 +695,15 @@
               }
             },
             {
-              "separator": true
-            },
-            {
-              "label": "Frame All",
+              "label": "Look through selected camera",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "#toolFit"
+                "selector": "[data-scene-command=\"look-through\"]"
               }
+            },
+            {
+              "separator": true
             },
             {
               "label": "Grid",
@@ -608,10 +711,11 @@
               "action": {
                 "type": "click",
                 "selector": "#toolGrid"
-              }
+              },
+              "shortcut": "G"
             },
             {
-              "label": "X-Ray",
+              "label": "See through parts",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -619,7 +723,7 @@
               }
             },
             {
-              "label": "Protected Limits",
+              "label": "Keep-clear areas",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -627,7 +731,10 @@
               }
             },
             {
-              "label": "Shaded",
+              "heading": "Style"
+            },
+            {
+              "label": "Solid",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -645,7 +752,7 @@
               "shortcut": "4"
             },
             {
-              "label": "Shaded Wireframe",
+              "label": "Solid with wires",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -654,15 +761,10 @@
               "shortcut": "6"
             },
             {
-              "label": "Lighting Options…",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-scene-command=\"lighting-panel\"]"
-              }
+              "heading": "Lighting"
             },
             {
-              "label": "Default Lighting",
+              "label": "Default lighting",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -670,7 +772,7 @@
               }
             },
             {
-              "label": "Studio Lighting",
+              "label": "Studio lighting",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -678,7 +780,7 @@
               }
             },
             {
-              "label": "Use Scene Lights",
+              "label": "Use scene lights",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -687,7 +789,7 @@
               "shortcut": "Alt+7"
             },
             {
-              "label": "Flat Lighting",
+              "label": "Flat lighting",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -695,96 +797,11 @@
               }
             },
             {
-              "label": "Look Through Selected Camera",
+              "label": "Lighting options…",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "[data-scene-command=\"look-through\"]"
-              }
-            }
-          ]
-        },
-        {
-          "label": "Windows",
-          "items": [
-            {
-              "label": "Professional 3D Studio",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#toolStudio3D"
-              }
-            },
-            {
-              "label": "Objects",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#toolObjects"
-              }
-            },
-            {
-              "label": "Model Files",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#toolFiles"
-              }
-            },
-            {
-              "label": "Exploded View / Part Intelligence",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#toolExplode"
-              }
-            },
-            {
-              "separator": true
-            },
-            {
-              "label": "Sentra Workspace",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#coreBadge"
-              }
-            },
-            {
-              "label": "Project Truth",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#advancedOpen"
-              }
-            },
-            {
-              "label": "Outliner",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-scene-command=\"outliner\"]"
-              }
-            },
-            {
-              "label": "Node Editor",
-              "status": "planned"
-            },
-            {
-              "label": "Attribute Editor",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-scene-command=\"attribute-editor\"]"
-              },
-              "shortcut": "Ctrl+Alt+A"
-            },
-            {
-              "label": "Time Slider",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-anim-command=\"timeline\"]"
+                "selector": "[data-scene-command=\"lighting-panel\"]"
               }
             }
           ]
@@ -794,10 +811,88 @@
       "menu_sets": {
         "Modeling": [
           {
+            "label": "Solid",
+            "items": [
+              {
+                "label": "Combine parts",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidUnion"
+                }
+              },
+              {
+                "label": "Cut one part with another",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidSubtract"
+                }
+              },
+              {
+                "label": "Keep only the overlap",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#solidIntersect"
+                }
+              },
+              {
+                "separator": true
+              },
+              {
+                "label": "Hole…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#toolHole"
+                }
+              },
+              {
+                "label": "Repeat…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#toolPattern"
+                }
+              },
+              {
+                "separator": true
+              },
+              {
+                "label": "Round edges…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"round-edges\"]"
+                }
+              },
+              {
+                "label": "Chamfer edges…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-scene-command=\"chamfer-edges\"]"
+                }
+              },
+              {
+                "label": "Hollow out",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-studio-op=\"shell\"]"
+                }
+              }
+            ]
+          },
+          {
             "label": "Mesh",
             "items": [
               {
-                "label": "Make Editable Mesh",
+                "heading": "Whole part"
+              },
+              {
+                "label": "Make editable mesh",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -821,7 +916,7 @@
                 }
               },
               {
-                "label": "Auto Remesh",
+                "label": "Rebuild mesh evenly",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -829,7 +924,7 @@
                 }
               },
               {
-                "label": "Reduce Safe",
+                "label": "Simplify (fewer triangles)",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -837,7 +932,7 @@
                 }
               },
               {
-                "label": "Separate Shells",
+                "label": "Split into separate pieces",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -845,7 +940,7 @@
                 }
               },
               {
-                "label": "Combine",
+                "label": "Join meshes without cutting",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -853,31 +948,7 @@
                 }
               },
               {
-                "label": "Boolean Union",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#solidUnion"
-                }
-              },
-              {
-                "label": "Boolean Difference",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#solidSubtract"
-                }
-              },
-              {
-                "label": "Boolean Intersection",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#solidIntersect"
-                }
-              },
-              {
-                "label": "Subdivision Surface",
+                "label": "Subdivision surface",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -891,22 +962,9 @@
                   "type": "click",
                   "selector": "#geometryRetopo"
                 }
-              }
-            ]
-          },
-          {
-            "label": "Edit Mesh",
-            "items": [
-              {
-                "label": "Weld",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-studio-op=\"weld\"]"
-                }
               },
               {
-                "label": "Mirror Geometry",
+                "label": "Mirror geometry",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -914,18 +972,18 @@
                 }
               },
               {
-                "label": "Shell / Thickness",
+                "label": "Fill holes",
                 "status": "implemented",
                 "action": {
                   "type": "click",
-                  "selector": "[data-studio-op=\"shell\"]"
+                  "selector": "#geometryFillHoles"
                 }
               },
               {
-                "separator": true
+                "heading": "Selected faces"
               },
               {
-                "label": "Extrude",
+                "label": "Extrude faces",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -933,27 +991,11 @@
                 }
               },
               {
-                "label": "Bevel",
+                "label": "Bevel faces",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "#geometryBevel"
-                }
-              },
-              {
-                "label": "Round Edges…",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-scene-command=\"round-edges\"]"
-                }
-              },
-              {
-                "label": "Chamfer Edges…",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-scene-command=\"chamfer-edges\"]"
                 }
               },
               {
@@ -965,23 +1007,7 @@
                 }
               },
               {
-                "label": "Merge Vertices",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#geometryTargetWeld"
-                }
-              },
-              {
-                "label": "Fill Hole",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#geometryFillHoles"
-                }
-              },
-              {
-                "label": "Detach",
+                "label": "Detach faces",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -989,20 +1015,15 @@
                 }
               },
               {
-                "label": "Duplicate Face",
+                "label": "Duplicate faces",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "#geometryDuplicateFaces"
                 }
-              }
-            ]
-          },
-          {
-            "label": "Mesh Tools",
-            "items": [
+              },
               {
-                "label": "Multi-Cut",
+                "label": "Multi-cut",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1010,7 +1031,7 @@
                 }
               },
               {
-                "label": "Insert Edge Loop",
+                "label": "Insert edge loop",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1018,32 +1039,37 @@
                 }
               },
               {
-                "label": "Offset Edge Loop",
-                "status": "planned"
+                "heading": "Corners"
               },
               {
-                "label": "Quad Draw / Retopology",
-                "status": "planned"
+                "label": "Weld close corners",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-studio-op=\"weld\"]"
+                }
               },
               {
-                "label": "Sculpt Geometry",
-                "status": "planned"
-              },
-              {
-                "label": "Target Weld",
+                "label": "Merge corners",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "#geometryTargetWeld"
                 }
-              }
-            ]
-          },
-          {
-            "label": "Mesh Display",
-            "items": [
+              },
               {
-                "label": "Recalculate Normals",
+                "label": "Target weld",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryTargetWeld"
+                }
+              },
+              {
+                "heading": "Shading"
+              },
+              {
+                "label": "Fix shading",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1051,7 +1077,7 @@
                 }
               },
               {
-                "label": "Reverse Normals",
+                "label": "Flip inside out",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1059,7 +1085,7 @@
                 }
               },
               {
-                "label": "Conform Normals",
+                "label": "Conform normals",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1067,7 +1093,7 @@
                 }
               },
               {
-                "label": "Soften Edge",
+                "label": "Soften edges",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1075,7 +1101,7 @@
                 }
               },
               {
-                "label": "Harden Edge",
+                "label": "Sharpen edges",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1083,24 +1109,35 @@
                 }
               },
               {
-                "label": "Display Face Normals",
+                "label": "Show face directions",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "[data-scene-command=\"face-normals\"]"
                 }
+              },
+              {
+                "label": "Offset edge loop",
+                "status": "planned"
+              },
+              {
+                "label": "Quad draw / retopology",
+                "status": "planned"
+              },
+              {
+                "label": "Sculpt geometry",
+                "status": "planned"
               }
             ]
           },
           {
-            "label": "Curves",
+            "label": "Surface",
             "items": [
               {
-                "label": "Curve Tools",
-                "status": "planned"
+                "heading": "Curves"
               },
               {
-                "label": "Bezier / NURBS Curves",
+                "label": "Smooth curve",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1108,23 +1145,7 @@
                 }
               },
               {
-                "label": "Attach / Detach Curves",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#geometryAttachCurves"
-                }
-              },
-              {
-                "label": "Rebuild Curve",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#geometryRebuildCurve"
-                }
-              },
-              {
-                "label": "Curve From Vertices",
+                "label": "Curve from corners",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1132,28 +1153,34 @@
                 }
               },
               {
-                "label": "Project Curve",
+                "label": "Join curves",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryAttachCurves"
+                }
+              },
+              {
+                "label": "Rebuild curve",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryRebuildCurve"
+                }
+              },
+              {
+                "label": "Project curve onto part",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "#geometryProjectCurve"
                 }
-              }
-            ]
-          },
-          {
-            "label": "Surfaces",
-            "items": [
-              {
-                "label": "NURBS Surface",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#geometryNurbs"
-                }
               },
               {
-                "label": "Loft Surface",
+                "heading": "Surfaces"
+              },
+              {
+                "label": "Loft between curves",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1161,7 +1188,7 @@
                 }
               },
               {
-                "label": "Revolve Surface",
+                "label": "Spin a curve",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1169,23 +1196,7 @@
                 }
               },
               {
-                "label": "Boundary Surface",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#geometryBoundary"
-                }
-              },
-              {
-                "label": "Trim Surface",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#geometryTrim"
-                }
-              },
-              {
-                "label": "Sweep Surface",
+                "label": "Sweep along a path",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1193,15 +1204,7 @@
                 }
               },
               {
-                "label": "Match Surface G0/G1/G2",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#geometryMatch"
-                }
-              },
-              {
-                "label": "Planar Surface",
+                "label": "Flat fill",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1209,18 +1212,78 @@
                 }
               },
               {
-                "label": "Shrinkwrap",
+                "label": "Fill between edges",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryBoundary"
+                }
+              },
+              {
+                "label": "NURBS surface",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryNurbs"
+                }
+              },
+              {
+                "label": "Trim surface",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryTrim"
+                }
+              },
+              {
+                "label": "Match surface edges",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "#geometryMatch"
+                }
+              },
+              {
+                "label": "Shrink-wrap onto part",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "#geometryShrinkwrap"
                 }
+              },
+              {
+                "label": "Curve tools",
+                "status": "planned"
               }
             ]
           },
           {
-            "label": "Deform",
+            "label": "Bend",
             "items": [
+              {
+                "label": "Bend",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-studio-op=\"bend\"]"
+                }
+              },
+              {
+                "label": "Twist",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-studio-op=\"twist\"]"
+                }
+              },
+              {
+                "label": "Taper",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-studio-op=\"taper\"]"
+                }
+              },
               {
                 "label": "Inflate",
                 "status": "implemented",
@@ -1238,31 +1301,7 @@
                 }
               },
               {
-                "label": "Taper",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-studio-op=\"taper\"]"
-                }
-              },
-              {
-                "label": "Twist",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-studio-op=\"twist\"]"
-                }
-              },
-              {
-                "label": "Bend",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-studio-op=\"bend\"]"
-                }
-              },
-              {
-                "label": "Lattice",
+                "label": "Lattice cage",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1270,26 +1309,22 @@
                 }
               },
               {
-                "label": "Wrap",
-                "status": "planned"
-              },
-              {
-                "label": "Blend Shape",
+                "label": "Blend shape",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "[data-rig-command=\"blend-shape\"]"
                 }
+              },
+              {
+                "label": "Wrap",
+                "status": "planned"
               }
             ]
           },
           {
-            "label": "UV",
+            "label": "Texture",
             "items": [
-              {
-                "label": "UV Editor",
-                "status": "planned"
-              },
               {
                 "label": "Automatic UV",
                 "status": "implemented",
@@ -1323,6 +1358,10 @@
                 }
               },
               {
+                "label": "UV editor",
+                "status": "planned"
+              },
+              {
                 "label": "Unfold",
                 "status": "planned"
               },
@@ -1333,40 +1372,7 @@
             ]
           },
           {
-            "label": "Generate",
-            "items": [
-              {
-                "label": "2D → 3D Reconstruction",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#toolImage3D"
-                }
-              },
-              {
-                "label": "Object Scan",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#toolScan"
-                }
-              },
-              {
-                "label": "Pattern",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#toolPattern"
-                }
-              },
-              {
-                "label": "Procedural Geometry Graph",
-                "status": "planned"
-              }
-            ]
-          },
-          {
-            "label": "Analyze",
+            "label": "Inspect",
             "items": [
               {
                 "label": "Measure",
@@ -1377,7 +1383,23 @@
                 }
               },
               {
-                "label": "Exploded View / Part Roles",
+                "label": "Wall thickness",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-geometry-analysis=\"thickness\"]"
+                }
+              },
+              {
+                "label": "Check for printing…",
+                "status": "implemented",
+                "action": {
+                  "type": "click",
+                  "selector": "[data-everyday=\"print-check\"]"
+                }
+              },
+              {
+                "label": "Exploded view",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1385,94 +1407,16 @@
                 }
               },
               {
-                "label": "Topology Cleanup Report",
+                "label": "Topology cleanup report",
                 "status": "planned"
               },
               {
-                "label": "Intersection / Collision Check",
+                "label": "Intersection / collision check",
                 "status": "planned"
               },
               {
-                "label": "Thickness Analysis",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-geometry-analysis=\"thickness\"]"
-                }
-              }
-            ]
-          },
-          {
-            "label": "Sentra",
-            "items": [
-              {
-                "label": "Sentra Workspace",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#coreBadge"
-                }
-              },
-              {
-                "label": "Ask About Selected Part",
-                "status": "implemented",
-                "action": {
-                  "type": "focus",
-                  "selector": "#sentraAskInput"
-                }
-              },
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Studio Menu Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-studio-menus"
-                }
-              }
-            ]
-          },
-          {
-            "label": "Help",
-            "items": [
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Studio Menu Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-studio-menus"
-                }
-              },
-              {
-                "label": "Keyboard Shortcut Editor",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-scene-command=\"shortcut-editor\"]"
-                }
-              },
-              {
-                "label": "Studio Documentation",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-scene-command=\"docs\"]"
-                }
+                "label": "Procedural geometry graph",
+                "status": "planned"
               }
             ]
           }
@@ -1482,7 +1426,7 @@
             "label": "Skeleton",
             "items": [
               {
-                "label": "Create Joints",
+                "label": "Create joints",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1490,7 +1434,7 @@
                 }
               },
               {
-                "label": "Joint Tool",
+                "label": "Joint tool",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1498,7 +1442,7 @@
                 }
               },
               {
-                "label": "IK Handle",
+                "label": "IK handle",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1506,7 +1450,7 @@
                 }
               },
               {
-                "label": "Humanoid Skeleton (with IK)",
+                "label": "Humanoid skeleton (with IK)",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1514,7 +1458,7 @@
                 }
               },
               {
-                "label": "Orient Joint",
+                "label": "Orient joint",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1522,7 +1466,7 @@
                 }
               },
               {
-                "label": "Rig Panel…",
+                "label": "Rig panel…",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1535,7 +1479,7 @@
             "label": "Skin",
             "items": [
               {
-                "label": "Bind Skin",
+                "label": "Bind skin",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1543,7 +1487,7 @@
                 }
               },
               {
-                "label": "Unbind Skin",
+                "label": "Unbind skin",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1551,7 +1495,7 @@
                 }
               },
               {
-                "label": "Paint Skin Weights",
+                "label": "Paint skin weights",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1559,7 +1503,7 @@
                 }
               },
               {
-                "label": "Mirror Skin Weights",
+                "label": "Mirror skin weights",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1567,7 +1511,7 @@
                 }
               },
               {
-                "label": "Copy Skin Weights",
+                "label": "Copy skin weights",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1575,7 +1519,7 @@
                 }
               },
               {
-                "label": "Prune Weights",
+                "label": "Prune weights",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1612,7 +1556,7 @@
                 }
               },
               {
-                "label": "Blend Shape",
+                "label": "Blend shape",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1620,7 +1564,7 @@
                 }
               },
               {
-                "label": "Blend Shape Weights…",
+                "label": "Blend shape weights…",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1641,7 +1585,7 @@
             "label": "Constrain",
             "items": [
               {
-                "label": "Parent Constraint",
+                "label": "Parent constraint",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1649,7 +1593,7 @@
                 }
               },
               {
-                "label": "Point Constraint",
+                "label": "Point constraint",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1657,7 +1601,7 @@
                 }
               },
               {
-                "label": "Orient Constraint",
+                "label": "Orient constraint",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1665,7 +1609,7 @@
                 }
               },
               {
-                "label": "Aim Constraint",
+                "label": "Aim constraint",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1673,7 +1617,7 @@
                 }
               },
               {
-                "label": "Scale Constraint",
+                "label": "Scale constraint",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1681,7 +1625,7 @@
                 }
               },
               {
-                "label": "Remove Constraints",
+                "label": "Remove constraints",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1694,7 +1638,7 @@
             "label": "Control",
             "items": [
               {
-                "label": "Control Curves",
+                "label": "Control curves",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1702,7 +1646,7 @@
                 }
               },
               {
-                "label": "Set Driven Key",
+                "label": "Set driven key",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1710,7 +1654,7 @@
                 }
               },
               {
-                "label": "Rig Hierarchy",
+                "label": "Rig hierarchy",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1718,61 +1662,11 @@
                 }
               },
               {
-                "label": "Character Sets",
+                "label": "Character sets",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "[data-rig-command=\"character-panel\"]"
-                }
-              }
-            ]
-          },
-          {
-            "label": "Sentra",
-            "items": [
-              {
-                "label": "Sentra Workspace",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#coreBadge"
-                }
-              },
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Studio Menu Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-studio-menus"
-                }
-              }
-            ]
-          },
-          {
-            "label": "Help",
-            "items": [
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Rigging Documentation",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-scene-command=\"docs-rigging\"]"
                 }
               }
             ]
@@ -1783,7 +1677,7 @@
             "label": "Key",
             "items": [
               {
-                "label": "Set Key",
+                "label": "Set key",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1792,7 +1686,7 @@
                 "shortcut": "S"
               },
               {
-                "label": "Set Breakdown",
+                "label": "Set breakdown",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1800,7 +1694,7 @@
                 }
               },
               {
-                "label": "Key Selected",
+                "label": "Key selected",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1808,7 +1702,7 @@
                 }
               },
               {
-                "label": "Key Translate",
+                "label": "Key translate",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1817,7 +1711,7 @@
                 "shortcut": "Shift+W"
               },
               {
-                "label": "Key Rotate",
+                "label": "Key rotate",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1826,7 +1720,7 @@
                 "shortcut": "Shift+E"
               },
               {
-                "label": "Key Scale",
+                "label": "Key scale",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1835,7 +1729,7 @@
                 "shortcut": "Shift+R"
               },
               {
-                "label": "Auto Key",
+                "label": "Auto key",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1843,7 +1737,7 @@
                 }
               },
               {
-                "label": "Delete Selected Keys",
+                "label": "Delete selected keys",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1851,7 +1745,7 @@
                 }
               },
               {
-                "label": "Bake Simulation",
+                "label": "Bake simulation",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1864,7 +1758,7 @@
             "label": "Curves",
             "items": [
               {
-                "label": "Graph Editor",
+                "label": "Graph editor",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1872,7 +1766,7 @@
                 }
               },
               {
-                "label": "Dope Sheet",
+                "label": "Dope sheet",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1880,7 +1774,7 @@
                 }
               },
               {
-                "label": "Tangent Types",
+                "label": "Tangent types",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1928,7 +1822,7 @@
                 }
               },
               {
-                "label": "Euler Filter",
+                "label": "Euler filter",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1941,7 +1835,7 @@
             "label": "Playback",
             "items": [
               {
-                "label": "Time Slider",
+                "label": "Time slider",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1949,7 +1843,7 @@
                 }
               },
               {
-                "label": "Play / Stop",
+                "label": "Play / stop",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1958,7 +1852,7 @@
                 "shortcut": "Alt+V"
               },
               {
-                "label": "Next Key",
+                "label": "Next key",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1967,7 +1861,7 @@
                 "shortcut": "."
               },
               {
-                "label": "Previous Key",
+                "label": "Previous key",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1976,7 +1870,7 @@
                 "shortcut": ","
               },
               {
-                "label": "Next Frame",
+                "label": "Next frame",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1985,7 +1879,7 @@
                 "shortcut": "Alt+."
               },
               {
-                "label": "Previous Frame",
+                "label": "Previous frame",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -1994,7 +1888,7 @@
                 "shortcut": "Alt+,"
               },
               {
-                "label": "Playback Range",
+                "label": "Playback range",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2010,7 +1904,7 @@
                 }
               },
               {
-                "label": "Animation Layers",
+                "label": "Animation layers",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2039,7 +1933,7 @@
                 }
               },
               {
-                "label": "Blend Shape Animation",
+                "label": "Blend shape animation",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2052,7 +1946,7 @@
             "label": "Cache",
             "items": [
               {
-                "label": "Create Geometry Cache",
+                "label": "Create geometry cache",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2060,7 +1954,7 @@
                 }
               },
               {
-                "label": "Delete Geometry Cache",
+                "label": "Delete geometry cache",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2068,12 +1962,7 @@
                 }
               },
               {
-                "label": "Alembic Cache",
-                "status": "planned",
-                "detail": "Alembic (.abc) writing is not built yet; use Export USD Animation or Export Animated glTF, which Maya, Blender, Houdini, and Unreal read."
-              },
-              {
-                "label": "Export USD Animation (.usda)",
+                "label": "Export USD animation (.usda)",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2081,62 +1970,17 @@
                 }
               },
               {
-                "label": "Export Animated glTF",
+                "label": "Export animated glTF",
                 "status": "implemented",
                 "action": {
                   "type": "click",
                   "selector": "[data-anim-command=\"export-gltf-anim\"]"
                 }
-              }
-            ]
-          },
-          {
-            "label": "Sentra",
-            "items": [
-              {
-                "label": "Sentra Workspace",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#coreBadge"
-                }
               },
               {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Studio Menu Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-studio-menus"
-                }
-              }
-            ]
-          },
-          {
-            "label": "Help",
-            "items": [
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Animation Documentation",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-scene-command=\"docs-animation\"]"
-                }
+                "label": "Alembic cache",
+                "status": "planned",
+                "detail": "Alembic (.abc) writing is not built yet; use Export USD Animation or Export Animated glTF, which Maya, Blender, Houdini, and Unreal read."
               }
             ]
           }
@@ -2146,7 +1990,7 @@
             "label": "Particles",
             "items": [
               {
-                "label": "Particle System",
+                "label": "Particle system",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2162,7 +2006,7 @@
                 }
               },
               {
-                "label": "Particle Instancer",
+                "label": "Particle instancer",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2175,7 +2019,7 @@
             "label": "Fields / Solvers",
             "items": [
               {
-                "label": "Gravity / Turbulence Fields",
+                "label": "Gravity / turbulence fields",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2183,7 +2027,7 @@
                 }
               },
               {
-                "label": "Rigid Body Solver",
+                "label": "Rigid body solver",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2191,7 +2035,7 @@
                 }
               },
               {
-                "label": "Collision Solver",
+                "label": "Collision solver",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2199,7 +2043,7 @@
                 }
               },
               {
-                "label": "Effects Panel…",
+                "label": "Effects panel…",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2207,7 +2051,7 @@
                 }
               },
               {
-                "label": "Bake Rigid Bodies to Keys",
+                "label": "Bake rigid bodies to keys",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2220,7 +2064,7 @@
             "label": "Fluids",
             "items": [
               {
-                "label": "Liquid Simulation",
+                "label": "Liquid simulation",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2228,7 +2072,7 @@
                 }
               },
               {
-                "label": "Pour Liquid",
+                "label": "Pour liquid",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2236,7 +2080,7 @@
                 }
               },
               {
-                "label": "Fill Object with Liquid",
+                "label": "Fill object with liquid",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2260,7 +2104,7 @@
                 }
               },
               {
-                "label": "Aero Simulation",
+                "label": "Aero simulation",
                 "status": "planned"
               }
             ]
@@ -2277,7 +2121,7 @@
                 }
               },
               {
-                "label": "Ropes / Strands",
+                "label": "Ropes / strands",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2285,7 +2129,7 @@
                 }
               },
               {
-                "label": "Hair / Groom",
+                "label": "Hair / groom",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2298,70 +2142,20 @@
             "label": "Procedural",
             "items": [
               {
-                "label": "Procedural Node Graph",
+                "label": "Procedural node graph",
                 "status": "planned"
               },
               {
-                "label": "Volume Graph",
+                "label": "Volume graph",
                 "status": "planned"
               },
               {
-                "label": "Geometry Graph",
+                "label": "Geometry graph",
                 "status": "planned"
               },
               {
-                "label": "Simulation Graph",
+                "label": "Simulation graph",
                 "status": "planned"
-              }
-            ]
-          },
-          {
-            "label": "Sentra",
-            "items": [
-              {
-                "label": "Sentra Workspace",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#coreBadge"
-                }
-              },
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Studio Menu Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-studio-menus"
-                }
-              }
-            ]
-          },
-          {
-            "label": "Help",
-            "items": [
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "FX Documentation",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-scene-command=\"docs-fx\"]"
-                }
               }
             ]
           }
@@ -2371,7 +2165,7 @@
             "label": "Lighting / Shading",
             "items": [
               {
-                "label": "Metal Preset",
+                "label": "Metal preset",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2379,7 +2173,7 @@
                 }
               },
               {
-                "label": "Paint Preset",
+                "label": "Paint preset",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2387,7 +2181,7 @@
                 }
               },
               {
-                "label": "Rubber Preset",
+                "label": "Rubber preset",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2395,7 +2189,7 @@
                 }
               },
               {
-                "label": "Apply Material",
+                "label": "Apply material",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2403,7 +2197,7 @@
                 }
               },
               {
-                "label": "Shader Graph",
+                "label": "Shader graph",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2424,7 +2218,7 @@
             "label": "Texturing",
             "items": [
               {
-                "label": "Texture Placement",
+                "label": "Texture placement",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2432,7 +2226,7 @@
                 }
               },
               {
-                "label": "Image Textures",
+                "label": "Image textures",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2440,7 +2234,7 @@
                 }
               },
               {
-                "label": "Procedural Textures",
+                "label": "Procedural textures",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2448,7 +2242,7 @@
                 }
               },
               {
-                "label": "UDIM Workflows",
+                "label": "UDIM workflows",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2461,7 +2255,7 @@
             "label": "Render",
             "items": [
               {
-                "label": "Production Renderer",
+                "label": "Production renderer",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2469,7 +2263,7 @@
                 }
               },
               {
-                "label": "Interactive Render",
+                "label": "Interactive render",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2477,7 +2271,7 @@
                 }
               },
               {
-                "label": "Render Current Frame",
+                "label": "Render current frame",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2485,7 +2279,7 @@
                 }
               },
               {
-                "label": "Batch Render",
+                "label": "Batch render",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2498,7 +2292,7 @@
             "label": "Render Setup",
             "items": [
               {
-                "label": "Render Layers",
+                "label": "Render layers",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2506,7 +2300,7 @@
                 }
               },
               {
-                "label": "AOVs / Passes",
+                "label": "AOVs / passes",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2514,7 +2308,7 @@
                 }
               },
               {
-                "label": "Color Management",
+                "label": "Color management",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2522,7 +2316,7 @@
                 }
               },
               {
-                "label": "Output Settings",
+                "label": "Output settings",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2535,7 +2329,7 @@
             "label": "Cameras",
             "items": [
               {
-                "label": "Create Camera",
+                "label": "Create camera",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2543,7 +2337,7 @@
                 }
               },
               {
-                "label": "Camera Sequencer",
+                "label": "Camera sequencer",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2551,7 +2345,7 @@
                 }
               },
               {
-                "label": "Depth of Field",
+                "label": "Depth of field",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2559,7 +2353,7 @@
                 }
               },
               {
-                "label": "Save View Image",
+                "label": "Save view image",
                 "status": "implemented",
                 "action": {
                   "type": "click",
@@ -2567,69 +2361,169 @@
                 }
               }
             ]
-          },
-          {
-            "label": "Sentra",
-            "items": [
-              {
-                "label": "Sentra Workspace",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "#coreBadge"
-                }
-              },
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Studio Menu Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-studio-menus"
-                }
-              }
-            ]
-          },
-          {
-            "label": "Help",
-            "items": [
-              {
-                "label": "3D Capability Map",
-                "status": "implemented",
-                "action": {
-                  "type": "open-url",
-                  "url": "/api/sentra/continuum/professional-capabilities"
-                }
-              },
-              {
-                "label": "Rendering Documentation",
-                "status": "implemented",
-                "action": {
-                  "type": "click",
-                  "selector": "[data-scene-command=\"docs-rendering\"]"
-                }
-              }
-            ]
           }
         ]
-      }
+      },
+      "menus": [
+        {
+          "label": "Window",
+          "items": [
+            {
+              "label": "Parts list",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#toolObjects"
+              }
+            },
+            {
+              "label": "Outliner",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"outliner\"]"
+              }
+            },
+            {
+              "label": "Properties",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"attribute-editor\"]"
+              },
+              "shortcut": "Ctrl+Alt+A"
+            },
+            {
+              "label": "Timeline",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-anim-command=\"timeline\"]"
+              }
+            },
+            {
+              "label": "Import and export",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#toolFiles"
+              }
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Mesh tools",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#toolStudio3D"
+              }
+            },
+            {
+              "label": "Advanced geometry",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#toolGeometryCore"
+              }
+            },
+            {
+              "label": "Exploded view",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#toolExplode"
+              }
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Sentra",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#coreBadge"
+              }
+            },
+            {
+              "label": "Project details",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#advancedOpen"
+              }
+            },
+            {
+              "label": "Node editor",
+              "status": "planned"
+            }
+          ]
+        },
+        {
+          "label": "Help",
+          "items": [
+            {
+              "label": "Find a tool…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"find\"]"
+              },
+              "shortcut": "Ctrl+K"
+            },
+            {
+              "label": "Quick tour",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"tour\"]"
+              }
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Keyboard shortcuts…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"shortcut-editor\"]"
+              }
+            },
+            {
+              "label": "List of every tool…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs\"]"
+              }
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Ask Sentra",
+              "status": "implemented",
+              "action": {
+                "type": "focus",
+                "selector": "#sentraAskInput"
+              }
+            }
+          ]
+        }
+      ]
     },
     "drawing": {
-      "label": "DRAWING",
+      "label": "Draw",
       "reference_model": "Photoshop-class raster/compositing workflow conventions",
       "menus": [
         {
           "label": "File",
           "items": [
             {
-              "label": "New…",
+              "label": "New drawing…",
               "status": "implemented",
               "shortcut": "Ctrl+N",
               "action": {
@@ -2638,7 +2532,7 @@
               }
             },
             {
-              "label": "Open / Import Image…",
+              "label": "Open image…",
               "status": "implemented",
               "shortcut": "Ctrl+O",
               "action": {
@@ -2650,7 +2544,7 @@
               "separator": true
             },
             {
-              "label": "Save Continuum 2D Project",
+              "label": "Save drawing",
               "status": "implemented",
               "shortcut": "Ctrl+S",
               "action": {
@@ -2694,6 +2588,15 @@
               "separator": true
             },
             {
+              "label": "Print…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"draw-print\"]"
+              },
+              "shortcut": "Ctrl+P"
+            },
+            {
               "label": "Open PSD / PSB",
               "status": "planned"
             },
@@ -2702,11 +2605,7 @@
               "status": "planned"
             },
             {
-              "label": "Place Linked…",
-              "status": "planned"
-            },
-            {
-              "label": "Print…",
+              "label": "Place linked…",
               "status": "planned"
             }
           ]
@@ -2736,7 +2635,7 @@
               "separator": true
             },
             {
-              "label": "Duplicate Layer / Element",
+              "label": "Duplicate",
               "status": "implemented",
               "shortcut": "Ctrl+J",
               "action": {
@@ -2754,7 +2653,7 @@
               }
             },
             {
-              "label": "Flip Horizontal",
+              "label": "Flip horizontal",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2762,7 +2661,7 @@
               }
             },
             {
-              "label": "Flip Vertical",
+              "label": "Flip vertical",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2797,7 +2696,7 @@
               "shortcut": "Ctrl+V"
             },
             {
-              "label": "Free Transform",
+              "label": "Free transform",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2806,7 +2705,7 @@
               "shortcut": "Ctrl+T"
             },
             {
-              "label": "Fill Selection",
+              "label": "Fill selection",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2815,16 +2714,12 @@
               "shortcut": "Shift+F5"
             },
             {
-              "label": "Clear Selected Pixels",
+              "label": "Clear selected pixels",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "[data-drawing-command=\"clear-selection-pixels\"]"
               }
-            },
-            {
-              "label": "Content-Aware Scale",
-              "status": "planned"
             },
             {
               "label": "Preferences…",
@@ -2833,6 +2728,10 @@
                 "type": "click",
                 "selector": "[data-scene-command=\"preferences\"]"
               }
+            },
+            {
+              "label": "Content-aware scale",
+              "status": "planned"
             }
           ]
         },
@@ -2840,7 +2739,7 @@
           "label": "Image",
           "items": [
             {
-              "label": "Document Width",
+              "label": "Canvas width",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -2848,7 +2747,7 @@
               }
             },
             {
-              "label": "Document Height",
+              "label": "Canvas height",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -2856,7 +2755,7 @@
               }
             },
             {
-              "label": "Color Profile",
+              "label": "Color profile",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -2864,7 +2763,7 @@
               }
             },
             {
-              "label": "Bit Depth",
+              "label": "Bit depth",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -2907,7 +2806,7 @@
               }
             },
             {
-              "label": "Auto Tone",
+              "label": "Auto tone",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2916,7 +2815,7 @@
               "shortcut": "Shift+Ctrl+L"
             },
             {
-              "label": "Auto Contrast",
+              "label": "Auto contrast",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2924,7 +2823,7 @@
               }
             },
             {
-              "label": "Auto Color",
+              "label": "Auto color",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2951,7 +2850,7 @@
               "shortcut": "Ctrl+M"
             },
             {
-              "label": "Color Balance…",
+              "label": "Color balance…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2960,11 +2859,7 @@
               "shortcut": "Ctrl+B"
             },
             {
-              "label": "Vibrance",
-              "status": "planned"
-            },
-            {
-              "label": "Black & White",
+              "label": "Black & white",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2998,7 +2893,7 @@
               }
             },
             {
-              "label": "Reset Adjustments",
+              "label": "Reset adjustments",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3006,11 +2901,7 @@
               }
             },
             {
-              "label": "HDR Tone",
-              "status": "planned"
-            },
-            {
-              "label": "Threshold · Bake Selected Image",
+              "label": "Turn image black and white (permanent)",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3018,12 +2909,20 @@
               }
             },
             {
-              "label": "Remove White Background",
+              "label": "Remove white background",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#drawingRemoveWhite"
               }
+            },
+            {
+              "label": "Vibrance",
+              "status": "planned"
+            },
+            {
+              "label": "HDR tone",
+              "status": "planned"
             }
           ]
         },
@@ -3031,7 +2930,7 @@
           "label": "Layer",
           "items": [
             {
-              "label": "New Layer",
+              "label": "New layer",
               "status": "implemented",
               "shortcut": "Ctrl+Shift+N",
               "action": {
@@ -3060,7 +2959,7 @@
               "separator": true
             },
             {
-              "label": "Bring to Front",
+              "label": "Bring to front",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3068,7 +2967,7 @@
               }
             },
             {
-              "label": "Send to Back",
+              "label": "Send to back",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3076,7 +2975,7 @@
               }
             },
             {
-              "label": "Move Up",
+              "label": "Move up",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3084,7 +2983,7 @@
               }
             },
             {
-              "label": "Move Down",
+              "label": "Move down",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3095,7 +2994,7 @@
               "separator": true
             },
             {
-              "label": "Enable Layer Mask",
+              "label": "Enable layer mask",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3103,7 +3002,7 @@
               }
             },
             {
-              "label": "Reveal Mask",
+              "label": "Show whole layer (reveal mask)",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3111,7 +3010,7 @@
               }
             },
             {
-              "label": "Invert Mask",
+              "label": "Invert mask",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3119,7 +3018,7 @@
               }
             },
             {
-              "label": "Clear Mask",
+              "label": "Clear mask",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3130,7 +3029,7 @@
               "separator": true
             },
             {
-              "label": "Blend Mode",
+              "label": "Blend mode",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -3138,7 +3037,7 @@
               }
             },
             {
-              "label": "Layer Opacity",
+              "label": "Layer opacity",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -3146,7 +3045,7 @@
               }
             },
             {
-              "label": "Drop Shadow",
+              "label": "Drop shadow",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3154,7 +3053,7 @@
               }
             },
             {
-              "label": "New Adjustment Layer",
+              "label": "New adjustment layer",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3162,7 +3061,7 @@
               }
             },
             {
-              "label": "New Fill Layer",
+              "label": "New fill layer",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3170,7 +3069,7 @@
               }
             },
             {
-              "label": "Group Layers",
+              "label": "Group layers",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3179,7 +3078,7 @@
               "shortcut": "Ctrl+G"
             },
             {
-              "label": "Ungroup Layers",
+              "label": "Ungroup layers",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3188,7 +3087,7 @@
               "shortcut": "Shift+Ctrl+G"
             },
             {
-              "label": "Layer via Copy",
+              "label": "Layer via copy",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3196,7 +3095,7 @@
               }
             },
             {
-              "label": "Layer via Cut",
+              "label": "Layer via cut",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3205,7 +3104,7 @@
               "shortcut": "Shift+Ctrl+J"
             },
             {
-              "label": "Layer Mask › Reveal Selection",
+              "label": "Layer mask › Reveal selection",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3213,7 +3112,7 @@
               }
             },
             {
-              "label": "Create / Release Clipping Mask",
+              "label": "Clip to layer below",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3222,15 +3121,7 @@
               "shortcut": "Alt+Ctrl+G"
             },
             {
-              "label": "Smart Object",
-              "status": "planned"
-            },
-            {
-              "label": "Layer Style…",
-              "status": "planned"
-            },
-            {
-              "label": "Merge Down",
+              "label": "Merge down",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3239,7 +3130,7 @@
               "shortcut": "Ctrl+E"
             },
             {
-              "label": "Merge Visible",
+              "label": "Merge visible",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3248,7 +3139,7 @@
               "shortcut": "Shift+Ctrl+E"
             },
             {
-              "label": "Flatten Image",
+              "label": "Flatten image",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3256,12 +3147,20 @@
               }
             },
             {
-              "label": "Flatten Visible Copy",
+              "label": "Flatten to a new layer",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#drawingFlattenVisible"
               }
+            },
+            {
+              "label": "Smart object",
+              "status": "planned"
+            },
+            {
+              "label": "Layer style…",
+              "status": "planned"
             }
           ]
         },
@@ -3269,7 +3168,7 @@
           "label": "Type",
           "items": [
             {
-              "label": "Text Tool",
+              "label": "Text tool",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3277,7 +3176,7 @@
               }
             },
             {
-              "label": "Font Family",
+              "label": "Font family",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -3285,7 +3184,7 @@
               }
             },
             {
-              "label": "Font Size",
+              "label": "Font size",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -3293,7 +3192,7 @@
               }
             },
             {
-              "label": "Font Weight",
+              "label": "Font weight",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -3301,19 +3200,19 @@
               }
             },
             {
-              "label": "Character Panel",
+              "label": "Character panel",
               "status": "planned"
             },
             {
-              "label": "Paragraph Panel",
+              "label": "Paragraph panel",
               "status": "planned"
             },
             {
-              "label": "Warp Text",
+              "label": "Warp text",
               "status": "planned"
             },
             {
-              "label": "Convert to Shape",
+              "label": "Convert to shape",
               "status": "planned"
             }
           ]
@@ -3322,7 +3221,7 @@
           "label": "Select",
           "items": [
             {
-              "label": "Select Tool",
+              "label": "Select tool",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3330,7 +3229,7 @@
               }
             },
             {
-              "label": "All",
+              "label": "Select all",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3339,7 +3238,7 @@
               "shortcut": "Ctrl+A"
             },
             {
-              "label": "Deselect",
+              "label": "Select nothing",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3357,7 +3256,7 @@
               "shortcut": "Shift+Ctrl+D"
             },
             {
-              "label": "Inverse",
+              "label": "Invert selection",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3366,7 +3265,7 @@
               "shortcut": "Shift+Ctrl+I"
             },
             {
-              "label": "Color Range…",
+              "label": "Select by color…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3374,7 +3273,7 @@
               }
             },
             {
-              "label": "Subject",
+              "label": "Select the subject",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3382,7 +3281,7 @@
               }
             },
             {
-              "label": "Select and Mask…",
+              "label": "Select and mask…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3391,7 +3290,7 @@
               "shortcut": "Alt+Ctrl+R"
             },
             {
-              "label": "Modify Selection (Expand / Contract / Feather / Border / Smooth)…",
+              "label": "Grow, shrink or soften selection…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3399,7 +3298,7 @@
               }
             },
             {
-              "label": "Rectangular Marquee",
+              "label": "Rectangular marquee",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3408,7 +3307,7 @@
               "shortcut": "M"
             },
             {
-              "label": "Elliptical Marquee",
+              "label": "Elliptical marquee",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3446,7 +3345,7 @@
               }
             },
             {
-              "label": "Black & White",
+              "label": "Black & white",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3462,28 +3361,12 @@
               }
             },
             {
-              "label": "Reset Filters",
+              "label": "Reset filters",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#drawingFilterReset"
               }
-            },
-            {
-              "label": "Filter Gallery",
-              "status": "planned"
-            },
-            {
-              "label": "Camera Raw Filter",
-              "status": "planned"
-            },
-            {
-              "label": "Liquify",
-              "status": "planned"
-            },
-            {
-              "label": "Vanishing Point",
-              "status": "planned"
             },
             {
               "label": "Sharpen",
@@ -3494,7 +3377,7 @@
               }
             },
             {
-              "label": "Noise › Add Noise…",
+              "label": "Noise › Add noise…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3502,7 +3385,7 @@
               }
             },
             {
-              "label": "Distort › Ripple / Wave / Glass…",
+              "label": "Distort › Ripple / wave / glass…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3510,11 +3393,7 @@
               }
             },
             {
-              "label": "Smart Filters",
-              "status": "planned"
-            },
-            {
-              "label": "Edge Detect",
+              "label": "Edge detect",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3522,12 +3401,32 @@
               }
             },
             {
-              "label": "Clean Outline",
+              "label": "Clean outline",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#drawingOutlineExtract"
               }
+            },
+            {
+              "label": "Filter gallery",
+              "status": "planned"
+            },
+            {
+              "label": "Camera raw filter",
+              "status": "planned"
+            },
+            {
+              "label": "Liquify",
+              "status": "planned"
+            },
+            {
+              "label": "Vanishing point",
+              "status": "planned"
+            },
+            {
+              "label": "Smart filters",
+              "status": "planned"
             }
           ]
         },
@@ -3535,7 +3434,7 @@
           "label": "View",
           "items": [
             {
-              "label": "Fit on Screen",
+              "label": "Fit on screen",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3543,7 +3442,7 @@
               }
             },
             {
-              "label": "Zoom In",
+              "label": "Zoom in",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3551,7 +3450,7 @@
               }
             },
             {
-              "label": "Zoom Out",
+              "label": "Zoom out",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3578,7 +3477,7 @@
               }
             },
             {
-              "label": "Grid Size",
+              "label": "Grid size",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -3595,7 +3494,7 @@
               "shortcut": "Ctrl+R"
             },
             {
-              "label": "Show / Hide Guides",
+              "label": "Show / hide guides",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3604,7 +3503,7 @@
               "shortcut": "Ctrl+;"
             },
             {
-              "label": "Clear Guides",
+              "label": "Clear guides",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3612,15 +3511,7 @@
               }
             },
             {
-              "label": "Proof Colors",
-              "status": "planned"
-            },
-            {
-              "label": "Pixel Aspect Ratio",
-              "status": "planned"
-            },
-            {
-              "label": "Hand / Pan",
+              "label": "Hand (move the view)",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3629,13 +3520,21 @@
               "shortcut": "H"
             },
             {
-              "label": "Zoom Tool",
+              "label": "Zoom tool",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "[data-drawing-tool=\"zoom\"]"
               },
               "shortcut": "Z"
+            },
+            {
+              "label": "Proof colors",
+              "status": "planned"
+            },
+            {
+              "label": "Pixel aspect ratio",
+              "status": "planned"
             }
           ]
         },
@@ -3659,7 +3558,7 @@
               }
             },
             {
-              "label": "Sentra Workspace",
+              "label": "Sentra workspace",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3667,7 +3566,7 @@
               }
             },
             {
-              "label": "Adjustments Panel",
+              "label": "Adjustments panel",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -3675,15 +3574,7 @@
               }
             },
             {
-              "label": "Channels Panel",
-              "status": "planned"
-            },
-            {
-              "label": "Paths Panel",
-              "status": "planned"
-            },
-            {
-              "label": "History Panel",
+              "label": "History panel",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3691,15 +3582,7 @@
               }
             },
             {
-              "label": "Actions Panel",
-              "status": "planned"
-            },
-            {
-              "label": "Brushes Panel",
-              "status": "planned"
-            },
-            {
-              "label": "Navigator Panel",
+              "label": "Navigator panel",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3707,45 +3590,24 @@
               }
             },
             {
-              "label": "Workspace Presets",
+              "label": "Channels panel",
               "status": "planned"
-            }
-          ]
-        },
-        {
-          "label": "Sentra",
-          "items": [
-            {
-              "label": "Sentra Workspace",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#coreBadge"
-              }
             },
             {
-              "label": "Ask Sentra",
-              "status": "implemented",
-              "action": {
-                "type": "focus",
-                "selector": "#sentraAskInput"
-              }
+              "label": "Paths panel",
+              "status": "planned"
             },
             {
-              "label": "2D Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-drawing-capabilities"
-              }
+              "label": "Actions panel",
+              "status": "planned"
             },
             {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
+              "label": "Brushes panel",
+              "status": "planned"
+            },
+            {
+              "label": "Workspace presets",
+              "status": "planned"
             }
           ]
         },
@@ -3753,23 +3615,19 @@
           "label": "Help",
           "items": [
             {
-              "label": "2D Capability Map",
+              "label": "Find a tool…",
               "status": "implemented",
               "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-drawing-capabilities"
-              }
+                "type": "click",
+                "selector": "[data-everyday=\"find\"]"
+              },
+              "shortcut": "Ctrl+K"
             },
             {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
+              "separator": true
             },
             {
-              "label": "Keyboard Shortcuts & Menus…",
+              "label": "Keyboard shortcuts…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3777,11 +3635,22 @@
               }
             },
             {
-              "label": "Drawing Studio Documentation",
+              "label": "List of every tool here…",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "[data-scene-command=\"docs-drawing\"]"
+              }
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Ask Sentra",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#coreBadge"
               }
             }
           ]
@@ -3789,23 +3658,35 @@
       ]
     },
     "sketch": {
-      "label": "SKETCH",
+      "label": "Sketch",
       "reference_model": "Fusion-class parametric sketch workflow conventions",
       "menus": [
         {
           "label": "File",
           "items": [
             {
-              "label": "New Sketch Document",
-              "status": "planned"
+              "label": "New sketch",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"sketch-new\"]"
+              }
             },
             {
-              "label": "Open Sketch…",
-              "status": "planned"
+              "label": "Open sketch…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"sketch-open\"]"
+              }
             },
             {
-              "label": "Save Sketch…",
-              "status": "planned"
+              "label": "Save sketch to file…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"sketch-save\"]"
+              }
             },
             {
               "label": "Export DXF…",
@@ -3839,7 +3720,7 @@
               "shortcut": "Ctrl+Shift+Z"
             },
             {
-              "label": "Delete Selected",
+              "label": "Delete selected",
               "status": "implemented",
               "shortcut": "Del",
               "action": {
@@ -3848,7 +3729,7 @@
               }
             },
             {
-              "label": "Remove Constraints",
+              "label": "Remove constraints",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3869,7 +3750,7 @@
           "label": "Sketch",
           "items": [
             {
-              "label": "Finish Sketch / Create Feature",
+              "label": "Finish and make 3D",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3877,7 +3758,7 @@
               }
             },
             {
-              "label": "Cancel",
+              "label": "Close without making 3D",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3885,17 +3766,17 @@
               }
             },
             {
-              "label": "Project / Include Geometry",
-              "status": "planned"
-            },
-            {
-              "label": "Construction Geometry",
+              "label": "Guide lines",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "[data-sketch-command=\"construction\"]"
               },
               "shortcut": "X"
+            },
+            {
+              "label": "Project / include geometry",
+              "status": "planned"
             }
           ]
         },
@@ -3930,7 +3811,7 @@
               }
             },
             {
-              "label": "3-Point Arc",
+              "label": "3-Point arc",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -3946,7 +3827,7 @@
               }
             },
             {
-              "label": "Finish Spline",
+              "label": "Finish spline",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4004,7 +3885,7 @@
               }
             },
             {
-              "label": "Remove Constraints",
+              "label": "Remove constraints",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4047,7 +3928,7 @@
               }
             },
             {
-              "label": "Move / Copy / Rotate",
+              "label": "Move / copy / rotate",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4124,7 +4005,7 @@
               }
             },
             {
-              "label": "Fix / Unfix",
+              "label": "Lock in place",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4132,7 +4013,7 @@
               }
             },
             {
-              "label": "Symmetry U",
+              "label": "Mirror left to right",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4140,7 +4021,7 @@
               }
             },
             {
-              "label": "Symmetry V",
+              "label": "Mirror top to bottom",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4177,7 +4058,7 @@
           "label": "Dimension",
           "items": [
             {
-              "label": "Dimension Value",
+              "label": "Size to set",
               "status": "implemented",
               "shortcut": "D",
               "action": {
@@ -4186,7 +4067,7 @@
               }
             },
             {
-              "label": "Apply Dimension",
+              "label": "Set size of selection",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4194,11 +4075,11 @@
               }
             },
             {
-              "label": "Driven Dimension",
+              "label": "Driven dimension",
               "status": "planned"
             },
             {
-              "label": "Angular Dimension",
+              "label": "Angular dimension",
               "status": "planned"
             }
           ]
@@ -4207,7 +4088,7 @@
           "label": "Inspect",
           "items": [
             {
-              "label": "Constraint Status",
+              "label": "Is the sketch locked down?",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -4215,7 +4096,7 @@
               }
             },
             {
-              "label": "Selection",
+              "label": "What is selected",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -4227,7 +4108,7 @@
               "status": "planned"
             },
             {
-              "label": "Sketch Doctor",
+              "label": "Sketch doctor",
               "status": "planned"
             }
           ]
@@ -4252,15 +4133,15 @@
               }
             },
             {
-              "label": "Show Constraints",
+              "label": "Show constraints",
               "status": "planned"
             },
             {
-              "label": "Show Dimensions",
+              "label": "Show dimensions",
               "status": "planned"
             },
             {
-              "label": "Normal to Sketch",
+              "label": "Normal to sketch",
               "status": "planned"
             }
           ]
@@ -4269,7 +4150,7 @@
           "label": "Window",
           "items": [
             {
-              "label": "Sentra Workspace",
+              "label": "Sentra workspace",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4277,7 +4158,7 @@
               }
             },
             {
-              "label": "Sketch Palette",
+              "label": "Sketch palette",
               "status": "planned"
             },
             {
@@ -4291,51 +4172,45 @@
           ]
         },
         {
-          "label": "Sentra",
+          "label": "Help",
           "items": [
             {
-              "label": "Sentra Workspace",
+              "label": "Find a tool…",
               "status": "implemented",
               "action": {
                 "type": "click",
-                "selector": "#coreBadge"
+                "selector": "[data-everyday=\"find\"]"
+              },
+              "shortcut": "Ctrl+K"
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Keyboard shortcuts…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"shortcut-editor\"]"
               }
+            },
+            {
+              "label": "List of every tool here…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-sketch\"]"
+              }
+            },
+            {
+              "separator": true
             },
             {
               "label": "Ask Sentra",
               "status": "implemented",
               "action": {
-                "type": "focus",
-                "selector": "#sentraAskInput"
-              }
-            },
-            {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
-            }
-          ]
-        },
-        {
-          "label": "Help",
-          "items": [
-            {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
-            },
-            {
-              "label": "Sketch Studio Documentation",
-              "status": "implemented",
-              "action": {
                 "type": "click",
-                "selector": "[data-scene-command=\"docs-sketch\"]"
+                "selector": "#coreBadge"
               }
             }
           ]
@@ -4343,14 +4218,14 @@
       ]
     },
     "blueprint": {
-      "label": "BLUEPRINT",
+      "label": "Blueprint",
       "reference_model": "AutoCAD-class drafting/annotation workflow conventions",
       "menus": [
         {
           "label": "File",
           "items": [
             {
-              "label": "Generate / Regenerate",
+              "label": "Make drawing from model",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4374,19 +4249,7 @@
               }
             },
             {
-              "label": "New Drawing",
-              "status": "planned"
-            },
-            {
-              "label": "Open Drawing…",
-              "status": "planned"
-            },
-            {
-              "label": "Save Drawing…",
-              "status": "planned"
-            },
-            {
-              "label": "Plot / Print…",
+              "label": "Print…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4395,7 +4258,7 @@
               "shortcut": "Ctrl+P"
             },
             {
-              "label": "Open 3D-Ready Blueprint Package…",
+              "label": "Open blueprint package…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4403,12 +4266,24 @@
               }
             },
             {
-              "label": "Export 3D-Ready Blueprint Package",
+              "label": "Save blueprint package",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#blueprintExportPackage"
               }
+            },
+            {
+              "label": "New drawing",
+              "status": "planned"
+            },
+            {
+              "label": "Open drawing…",
+              "status": "planned"
+            },
+            {
+              "label": "Save drawing…",
+              "status": "planned"
             }
           ]
         },
@@ -4442,6 +4317,14 @@
               "shortcut": "Ctrl+Y"
             },
             {
+              "label": "Preferences…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
+              }
+            },
+            {
               "label": "Cut",
               "status": "planned"
             },
@@ -4452,14 +4335,6 @@
             {
               "label": "Paste",
               "status": "planned"
-            },
-            {
-              "label": "Preferences…",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-scene-command=\"preferences\"]"
-              }
             }
           ]
         },
@@ -4467,7 +4342,7 @@
           "label": "View",
           "items": [
             {
-              "label": "Drawing Sheet",
+              "label": "Drawing sheet",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -4475,7 +4350,7 @@
               }
             },
             {
-              "label": "Parts / Roles",
+              "label": "Parts list",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -4483,7 +4358,7 @@
               }
             },
             {
-              "label": "Zoom Extents",
+              "label": "Fit drawing",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4499,11 +4374,11 @@
               }
             },
             {
-              "label": "Named Views",
+              "label": "Named views",
               "status": "planned"
             },
             {
-              "label": "Layer Properties",
+              "label": "Layer properties",
               "status": "planned"
             }
           ]
@@ -4512,19 +4387,19 @@
           "label": "Insert",
           "items": [
             {
-              "label": "Reference Image",
+              "label": "Reference image",
               "status": "planned"
             },
             {
-              "label": "External Reference",
+              "label": "External reference",
               "status": "planned"
             },
             {
-              "label": "Block / Symbol",
+              "label": "Block / symbol",
               "status": "planned"
             },
             {
-              "label": "Title Block",
+              "label": "Title block",
               "status": "planned"
             },
             {
@@ -4565,7 +4440,7 @@
               "status": "planned"
             },
             {
-              "label": "Construction Line",
+              "label": "Construction line",
               "status": "planned"
             }
           ]
@@ -4631,7 +4506,7 @@
               }
             },
             {
-              "label": "Leader",
+              "label": "Note with arrow",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4639,7 +4514,7 @@
               }
             },
             {
-              "label": "Center Mark",
+              "label": "Center mark",
               "status": "planned"
             },
             {
@@ -4651,7 +4526,7 @@
               "status": "planned"
             },
             {
-              "label": "Revision Cloud",
+              "label": "Revision cloud",
               "status": "planned"
             }
           ]
@@ -4704,7 +4579,7 @@
               "status": "planned"
             },
             {
-              "label": "Baseline / Continue",
+              "label": "Baseline / continue",
               "status": "planned"
             },
             {
@@ -4717,19 +4592,19 @@
           "label": "Parametric",
           "items": [
             {
-              "label": "Geometric Constraints",
+              "label": "Geometric constraints",
               "status": "planned"
             },
             {
-              "label": "Dimensional Constraints",
+              "label": "Dimensional constraints",
               "status": "planned"
             },
             {
-              "label": "Parameters Manager",
+              "label": "Parameters manager",
               "status": "planned"
             },
             {
-              "label": "Infer Constraints",
+              "label": "Infer constraints",
               "status": "planned"
             }
           ]
@@ -4738,7 +4613,7 @@
           "label": "Inspect",
           "items": [
             {
-              "label": "Scale Evidence",
+              "label": "Where sizes come from",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -4754,7 +4629,7 @@
               }
             },
             {
-              "label": "Drawing Summary",
+              "label": "Drawing summary",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -4762,7 +4637,7 @@
               }
             },
             {
-              "label": "Measure Distance",
+              "label": "Measure distance",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4774,7 +4649,7 @@
               "status": "planned"
             },
             {
-              "label": "Geometry Audit",
+              "label": "Geometry audit",
               "status": "planned"
             }
           ]
@@ -4799,7 +4674,7 @@
               }
             },
             {
-              "label": "PDF",
+              "label": "Export PDF",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4807,11 +4682,7 @@
               }
             },
             {
-              "label": "DWG",
-              "status": "planned"
-            },
-            {
-              "label": "Plot / Publish",
+              "label": "Print or publish",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4819,12 +4690,16 @@
               }
             },
             {
-              "label": "Export 3D-Ready Blueprint Package",
+              "label": "Save blueprint package",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#blueprintExportPackage"
               }
+            },
+            {
+              "label": "DWG",
+              "status": "planned"
             }
           ]
         },
@@ -4832,7 +4707,7 @@
           "label": "Window",
           "items": [
             {
-              "label": "Sentra Workspace",
+              "label": "Sentra workspace",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4852,58 +4727,8 @@
               "status": "planned"
             },
             {
-              "label": "Sheet Set",
+              "label": "Sheet set",
               "status": "planned"
-            }
-          ]
-        },
-        {
-          "label": "Sentra",
-          "items": [
-            {
-              "label": "Sentra Workspace",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#coreBadge"
-              }
-            },
-            {
-              "label": "Ask Sentra",
-              "status": "implemented",
-              "action": {
-                "type": "focus",
-                "selector": "#sentraAskInput"
-              }
-            },
-            {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
-            }
-          ]
-        },
-        {
-          "label": "Help",
-          "items": [
-            {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
-            },
-            {
-              "label": "Blueprint Studio Documentation",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-scene-command=\"docs-blueprint\"]"
-              }
             }
           ]
         },
@@ -4919,18 +4744,62 @@
               }
             }
           ]
+        },
+        {
+          "label": "Help",
+          "items": [
+            {
+              "label": "Find a tool…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"find\"]"
+              },
+              "shortcut": "Ctrl+K"
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Keyboard shortcuts…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"shortcut-editor\"]"
+              }
+            },
+            {
+              "label": "List of every tool here…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"docs-blueprint\"]"
+              }
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Ask Sentra",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#coreBadge"
+              }
+            }
+          ]
         }
       ]
     },
     "scan": {
-      "label": "OBJECT SCAN",
+      "label": "Scan",
       "reference_model": "ReCap-class reality-capture workflow conventions",
       "menus": [
         {
           "label": "File",
           "items": [
             {
-              "label": "Add Images…",
+              "label": "Add images…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4938,7 +4807,7 @@
               }
             },
             {
-              "label": "Camera",
+              "label": "Use camera",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4946,7 +4815,7 @@
               }
             },
             {
-              "label": "Reset Scan",
+              "label": "Start over",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -4954,19 +4823,19 @@
               }
             },
             {
-              "label": "New Scan Project",
+              "label": "New scan project",
               "status": "planned"
             },
             {
-              "label": "Open Point Cloud…",
+              "label": "Open point cloud…",
               "status": "planned"
             },
             {
-              "label": "Save Scan Project…",
+              "label": "Save scan project…",
               "status": "planned"
             },
             {
-              "label": "Import Laser Scan…",
+              "label": "Import laser scan…",
               "status": "planned"
             }
           ]
@@ -4975,11 +4844,19 @@
           "label": "Edit",
           "items": [
             {
-              "label": "Reset Current Scan",
+              "label": "Start over",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "#scanReset"
+              }
+            },
+            {
+              "label": "Preferences…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"preferences\"]"
               }
             },
             {
@@ -4991,16 +4868,8 @@
               "status": "planned"
             },
             {
-              "label": "Delete Selected Points",
+              "label": "Delete selected points",
               "status": "planned"
-            },
-            {
-              "label": "Preferences…",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "[data-scene-command=\"preferences\"]"
-              }
             }
           ]
         },
@@ -5008,7 +4877,7 @@
           "label": "Capture",
           "items": [
             {
-              "label": "Add Image",
+              "label": "Add image",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5016,7 +4885,7 @@
               }
             },
             {
-              "label": "Start / Stop Camera",
+              "label": "Start / stop camera",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5024,7 +4893,7 @@
               }
             },
             {
-              "label": "Capture Current View",
+              "label": "Capture current view",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5032,11 +4901,11 @@
               }
             },
             {
-              "label": "Tethered Capture",
+              "label": "Tethered capture",
               "status": "planned"
             },
             {
-              "label": "UAV Photo Set Import",
+              "label": "UAV photo set import",
               "status": "planned"
             }
           ]
@@ -5045,23 +4914,23 @@
           "label": "Register",
           "items": [
             {
-              "label": "Automatic Registration",
+              "label": "Automatic registration",
               "status": "planned"
             },
             {
-              "label": "Manual Registration",
+              "label": "Manual registration",
               "status": "planned"
             },
             {
-              "label": "Refine Registration",
+              "label": "Refine registration",
               "status": "planned"
             },
             {
-              "label": "Survey Control Points",
+              "label": "Survey control points",
               "status": "planned"
             },
             {
-              "label": "Set Coordinate System",
+              "label": "Set coordinate system",
               "status": "planned"
             }
           ]
@@ -5070,7 +4939,7 @@
           "label": "Reconstruct",
           "items": [
             {
-              "label": "Create Editable Draft",
+              "label": "Make 3D draft",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5078,19 +4947,19 @@
               }
             },
             {
-              "label": "Photo Reconstruction",
+              "label": "Photo reconstruction",
               "status": "planned"
             },
             {
-              "label": "Local Scan to Mesh",
+              "label": "Local scan to mesh",
               "status": "planned"
             },
             {
-              "label": "Cloud Scan to Mesh",
+              "label": "Cloud scan to mesh",
               "status": "planned"
             },
             {
-              "label": "Reconstruct Texture",
+              "label": "Reconstruct texture",
               "status": "planned"
             }
           ]
@@ -5099,15 +4968,15 @@
           "label": "Mesh",
           "items": [
             {
-              "label": "Crop / Limit Box",
+              "label": "Crop / limit box",
               "status": "planned"
             },
             {
-              "label": "Clip Region",
+              "label": "Clip region",
               "status": "planned"
             },
             {
-              "label": "Delete Noise",
+              "label": "Delete noise",
               "status": "planned"
             },
             {
@@ -5119,11 +4988,11 @@
               "status": "planned"
             },
             {
-              "label": "Fill Holes",
+              "label": "Fill holes",
               "status": "planned"
             },
             {
-              "label": "Segment / Classify",
+              "label": "Segment / classify",
               "status": "planned"
             }
           ]
@@ -5156,7 +5025,7 @@
               }
             },
             {
-              "label": "Measured Scale",
+              "label": "I measured this",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5176,7 +5045,7 @@
               "status": "planned"
             },
             {
-              "label": "Coordinate Point",
+              "label": "Coordinate point",
               "status": "planned"
             }
           ]
@@ -5185,7 +5054,7 @@
           "label": "Inspect",
           "items": [
             {
-              "label": "Projection Quality",
+              "label": "Photo quality",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5193,7 +5062,7 @@
               }
             },
             {
-              "label": "Projection Status",
+              "label": "Scan status",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5201,15 +5070,15 @@
               }
             },
             {
-              "label": "Registration Report",
+              "label": "Registration report",
               "status": "planned"
             },
             {
-              "label": "Scan Quality Report",
+              "label": "Scan quality report",
               "status": "planned"
             },
             {
-              "label": "Point Density",
+              "label": "Point density",
               "status": "planned"
             }
           ]
@@ -5218,7 +5087,7 @@
           "label": "View",
           "items": [
             {
-              "label": "Front View Slot",
+              "label": "Front photo",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5226,7 +5095,7 @@
               }
             },
             {
-              "label": "Left View Slot",
+              "label": "Left photo",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5234,7 +5103,7 @@
               }
             },
             {
-              "label": "Right View Slot",
+              "label": "Right photo",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5242,7 +5111,7 @@
               }
             },
             {
-              "label": "Top View Slot",
+              "label": "Top photo",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5250,7 +5119,7 @@
               }
             },
             {
-              "label": "Bottom View Slot",
+              "label": "Bottom photo",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5258,7 +5127,7 @@
               }
             },
             {
-              "label": "Back View Slot",
+              "label": "Back photo",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5266,11 +5135,11 @@
               }
             },
             {
-              "label": "Limit Box",
+              "label": "Limit box",
               "status": "planned"
             },
             {
-              "label": "Point Color Modes",
+              "label": "Point color modes",
               "status": "planned"
             }
           ]
@@ -5279,7 +5148,7 @@
           "label": "Export",
           "items": [
             {
-              "label": "Create Editable Continuum Draft",
+              "label": "Send 3D draft to Model",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5287,7 +5156,7 @@
               }
             },
             {
-              "label": "OBJ Mesh",
+              "label": "OBJ mesh",
               "status": "planned"
             },
             {
@@ -5312,7 +5181,7 @@
           "label": "Window",
           "items": [
             {
-              "label": "Sentra Workspace",
+              "label": "Sentra workspace",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5320,7 +5189,7 @@
               }
             },
             {
-              "label": "Project Navigator",
+              "label": "Project navigator",
               "status": "planned"
             },
             {
@@ -5328,41 +5197,12 @@
               "status": "planned"
             },
             {
-              "label": "Data Services",
+              "label": "Data services",
               "status": "planned"
             },
             {
-              "label": "Registration Panel",
+              "label": "Registration panel",
               "status": "planned"
-            }
-          ]
-        },
-        {
-          "label": "Sentra",
-          "items": [
-            {
-              "label": "Sentra Workspace",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#coreBadge"
-              }
-            },
-            {
-              "label": "Ask Sentra",
-              "status": "implemented",
-              "action": {
-                "type": "focus",
-                "selector": "#sentraAskInput"
-              }
-            },
-            {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
             }
           ]
         },
@@ -5370,19 +5210,42 @@
           "label": "Help",
           "items": [
             {
-              "label": "Studio Menu Capability Map",
+              "label": "Find a tool…",
               "status": "implemented",
               "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
+                "type": "click",
+                "selector": "[data-everyday=\"find\"]"
+              },
+              "shortcut": "Ctrl+K"
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Keyboard shortcuts…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"shortcut-editor\"]"
               }
             },
             {
-              "label": "Object Scan Documentation",
+              "label": "List of every tool here…",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "[data-scene-command=\"docs-scan\"]"
+              }
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Ask Sentra",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#coreBadge"
               }
             }
           ]
@@ -5390,14 +5253,14 @@
       ]
     },
     "image-forge": {
-      "label": "2D–3D IMAGE FORGE · STRUCTURAL RECONSTRUCTION",
+      "label": "Image Forge",
       "reference_model": "Professional four-view reference preparation, repeated structural analysis, and connection-gated reconstruction studio",
       "menus": [
         {
           "label": "File",
           "items": [
             {
-              "label": "Choose Front Reference",
+              "label": "Choose front picture…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5405,7 +5268,7 @@
               }
             },
             {
-              "label": "Choose Back Reference",
+              "label": "Choose back picture…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5413,7 +5276,7 @@
               }
             },
             {
-              "label": "Choose Side Reference",
+              "label": "Choose side picture…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5421,7 +5284,7 @@
               }
             },
             {
-              "label": "Choose Top Reference",
+              "label": "Choose top picture…",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5432,7 +5295,7 @@
               "separator": true
             },
             {
-              "label": "Export Interpretation",
+              "label": "Save Image Forge project",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5448,7 +5311,7 @@
               }
             },
             {
-              "label": "Save Reference Set…",
+              "label": "Save reference set…",
               "status": "planned"
             }
           ]
@@ -5475,7 +5338,7 @@
               }
             },
             {
-              "label": "Edit Active Reference",
+              "label": "Edit picture",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5483,7 +5346,7 @@
               }
             },
             {
-              "label": "Undo Reference Edit",
+              "label": "Undo picture edit",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5491,7 +5354,7 @@
               }
             },
             {
-              "label": "Redo Reference Edit",
+              "label": "Redo picture edit",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5499,7 +5362,7 @@
               }
             },
             {
-              "label": "Reset Active Reference",
+              "label": "Reset picture",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5507,7 +5370,7 @@
               }
             },
             {
-              "label": "Reset Mask",
+              "label": "Reset mask",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5515,11 +5378,11 @@
               }
             },
             {
-              "label": "Copy Mask",
+              "label": "Copy mask",
               "status": "planned"
             },
             {
-              "label": "Paste Mask",
+              "label": "Paste mask",
               "status": "planned"
             }
           ]
@@ -5528,7 +5391,7 @@
           "label": "Image",
           "items": [
             {
-              "label": "Edit Active Reference",
+              "label": "Edit picture",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5536,7 +5399,7 @@
               }
             },
             {
-              "label": "Lock Native Aspect",
+              "label": "Keep proportions",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5544,7 +5407,7 @@
               }
             },
             {
-              "label": "Invert Depth",
+              "label": "Invert depth",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5584,11 +5447,11 @@
               "status": "planned"
             },
             {
-              "label": "Perspective Correction",
+              "label": "Perspective correction",
               "status": "planned"
             },
             {
-              "label": "Lens Correction",
+              "label": "Lens correction",
               "status": "planned"
             }
           ]
@@ -5597,7 +5460,7 @@
           "label": "Mask",
           "items": [
             {
-              "label": "Invert Mask",
+              "label": "Invert mask",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5605,7 +5468,7 @@
               }
             },
             {
-              "label": "Keep Largest Region",
+              "label": "Keep only the biggest area",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5613,7 +5476,7 @@
               }
             },
             {
-              "label": "Reset Mask",
+              "label": "Reset mask",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5621,7 +5484,7 @@
               }
             },
             {
-              "label": "Brush Size",
+              "label": "Brush size",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5633,11 +5496,11 @@
               "status": "planned"
             },
             {
-              "label": "Expand / Contract",
+              "label": "Expand / contract",
               "status": "planned"
             },
             {
-              "label": "Refine Edge",
+              "label": "Refine edge",
               "status": "planned"
             }
           ]
@@ -5646,7 +5509,7 @@
           "label": "Size",
           "items": [
             {
-              "label": "Active Reference Horizontal Scale",
+              "label": "Picture width",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5654,7 +5517,7 @@
               }
             },
             {
-              "label": "Active Reference Vertical Scale",
+              "label": "Picture height",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5694,7 +5557,7 @@
               }
             },
             {
-              "label": "Calibrate from Known Distance",
+              "label": "Calibrate from known distance",
               "status": "planned"
             }
           ]
@@ -5703,7 +5566,7 @@
           "label": "Reconstruct",
           "items": [
             {
-              "label": "Rough Local Hull",
+              "label": "Quick rough shape",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5711,7 +5574,7 @@
               }
             },
             {
-              "label": "Analyze Four-View Structure",
+              "label": "Study all four pictures",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5719,7 +5582,7 @@
               }
             },
             {
-              "label": "Build Manipulable 3D · 100% Gate",
+              "label": "Build 3D",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5727,7 +5590,7 @@
               }
             },
             {
-              "label": "Add to Project",
+              "label": "Add to my design",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5735,18 +5598,15 @@
               }
             },
             {
-              "separator": true
-            },
-            {
-              "label": "Photogrammetry Solve",
+              "label": "Photogrammetry solve",
               "status": "planned"
             },
             {
-              "label": "Dense Multi-View Stereo",
+              "label": "Dense multi-view stereo",
               "status": "planned"
             },
             {
-              "label": "Surface Retopology",
+              "label": "Surface retopology",
               "status": "planned"
             }
           ]
@@ -5755,7 +5615,7 @@
           "label": "Analyze",
           "items": [
             {
-              "label": "Register + Check Views",
+              "label": "Line up and check pictures",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5763,7 +5623,7 @@
               }
             },
             {
-              "label": "Run Eight Structural Passes",
+              "label": "Find the parts",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5771,7 +5631,7 @@
               }
             },
             {
-              "label": "Structural Pass Ledger",
+              "label": "Parts found",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5779,7 +5639,7 @@
               }
             },
             {
-              "label": "Connection Graph + Build Gate",
+              "label": "What still blocks building",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5787,7 +5647,7 @@
               }
             },
             {
-              "label": "Reference Scope / Coverage",
+              "label": "What each picture shows",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5795,7 +5655,7 @@
               }
             },
             {
-              "label": "Registration Report",
+              "label": "How well pictures line up",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5803,7 +5663,7 @@
               }
             },
             {
-              "label": "Semantic Region Agreement",
+              "label": "Do the pictures agree?",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5811,7 +5671,7 @@
               }
             },
             {
-              "label": "Scale Truth",
+              "label": "Real size",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5819,11 +5679,11 @@
               }
             },
             {
-              "label": "Perspective Rectification",
+              "label": "Perspective rectification",
               "status": "planned"
             },
             {
-              "label": "Dense Reprojection Error",
+              "label": "Dense reprojection error",
               "status": "planned"
             }
           ]
@@ -5832,7 +5692,7 @@
           "label": "View",
           "items": [
             {
-              "label": "Full / Compact Workspace",
+              "label": "Simple or full layout",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5840,7 +5700,7 @@
               }
             },
             {
-              "label": "Front Evidence",
+              "label": "Front picture",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5848,7 +5708,7 @@
               }
             },
             {
-              "label": "Back Evidence",
+              "label": "Back picture",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5856,7 +5716,7 @@
               }
             },
             {
-              "label": "Side Evidence",
+              "label": "Side picture",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5864,7 +5724,7 @@
               }
             },
             {
-              "label": "Top Evidence",
+              "label": "Top picture",
               "status": "implemented",
               "action": {
                 "type": "focus",
@@ -5875,7 +5735,7 @@
               "separator": true
             },
             {
-              "label": "Mask Overlay",
+              "label": "Show mask",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5883,7 +5743,7 @@
               }
             },
             {
-              "label": "Edge Overlay",
+              "label": "Show edges",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5891,7 +5751,7 @@
               }
             },
             {
-              "label": "Alignment Guides",
+              "label": "Show guides",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5899,7 +5759,7 @@
               }
             },
             {
-              "label": "Segmentation Overlay",
+              "label": "Show parts",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5912,7 +5772,7 @@
           "label": "Export",
           "items": [
             {
-              "label": "Continuum Interpretation",
+              "label": "Image Forge project",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -5936,37 +5796,8 @@
               "status": "planned"
             },
             {
-              "label": "Reference / Mask Package",
+              "label": "Reference / mask package",
               "status": "planned"
-            }
-          ]
-        },
-        {
-          "label": "Sentra",
-          "items": [
-            {
-              "label": "Sentra Workspace",
-              "status": "implemented",
-              "action": {
-                "type": "click",
-                "selector": "#coreBadge"
-              }
-            },
-            {
-              "label": "Ask Sentra",
-              "status": "implemented",
-              "action": {
-                "type": "focus",
-                "selector": "#sentraAskInput"
-              }
-            },
-            {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
             }
           ]
         },
@@ -5974,27 +5805,42 @@
           "label": "Help",
           "items": [
             {
-              "label": "Image Forge Capability Map",
+              "label": "Find a tool…",
               "status": "implemented",
               "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/image-forge-capabilities"
+                "type": "click",
+                "selector": "[data-everyday=\"find\"]"
+              },
+              "shortcut": "Ctrl+K"
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Keyboard shortcuts…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-scene-command=\"shortcut-editor\"]"
               }
             },
             {
-              "label": "Studio Menu Capability Map",
-              "status": "implemented",
-              "action": {
-                "type": "open-url",
-                "url": "/api/sentra/continuum/professional-studio-menus"
-              }
-            },
-            {
-              "label": "Image Forge Documentation",
+              "label": "List of every tool here…",
               "status": "implemented",
               "action": {
                 "type": "click",
                 "selector": "[data-scene-command=\"docs-image-forge\"]"
+              }
+            },
+            {
+              "separator": true
+            },
+            {
+              "label": "Ask Sentra",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#coreBadge"
               }
             }
           ]
