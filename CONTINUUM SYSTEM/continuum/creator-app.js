@@ -1896,9 +1896,12 @@
           loaded += 1;
         }
       }
+      const layered = files.find((file, index) => results[index]?.kind === "layered image");
+      if (layered) { closeCreatorHome(); drawingStudio?.open(); await drawingStudio?.importImage(layered); }
       window.dispatchEvent(new CustomEvent("continuum:sources-attached", { detail:{ results, sources:attached.sources || [] } }));
       renderAll();
       const sourceCount = Number(attached.source_count || Object.keys(state.source_materials || {}).length);
+      if (layered) return;
       if (loaded) notify(`${results.length} source${results.length===1?"":"s"} attached to ${state?.project?.name || "the active project"}; ${loaded} image reference${loaded===1?"":"s"} loaded into 2D→3D. Sentra can now see the bounded source list.`);
       else notify(`${results.length} source${results.length===1?"":"s"} attached to ${state?.project?.name || "the active project"}. Project now has ${sourceCount} attached source${sourceCount===1?"":"s"}.`);
     } catch (error) {

@@ -61,6 +61,7 @@
     '[data-studio-tool="circle"]': ["Circle", "Click the center, then a point on the edge.", "C"],
     '[data-studio-tool="arc"]': ["3-Point Arc", "Click the start, the end, then a point on the arc."],
     '[data-studio-tool="spline"]': ["Spline", "Click points for a smooth curve. Press Enter to finish."],
+    '[data-studio-tool="pen"]': ["Pen", "Draw any shape. Click for corners, drag for curves, click the first point to close.", "N"],
     '[data-studio-tool="polygon"]': ["Polygon", "Draw a regular polygon from its center.", "P"],
     '[data-studio-tool="slot"]': ["Slot", "Click two centers, then set the width of a rounded slot."],
     '[data-studio-tool="ellipse"]': ["Ellipse", "Click the center, then the two axis lengths."],

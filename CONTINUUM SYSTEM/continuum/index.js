@@ -25,6 +25,9 @@ const ASSET_ROUTE_PREFIX = "/api/sentra/continuum/assets/";
 const BROWSER_ASSETS = new Set([
   "continuum.css",
   "look.js",
+  "psd-reader.js",
+  "image-forge-views.js",
+  "drawing-psd.js",
   "everyday-tools.js",
   "icons.js",
   "fonts/instrument-sans-latin.woff2",
@@ -144,7 +147,7 @@ function readBytes(req, limit = 8 * 1024 * 1024) {
   });
 }
 
-async function readBody(req, limit = 8 * 1024 * 1024) {
+async function readBody(req, limit = 128 * 1024 * 1024) {
   return (await readBytes(req, limit)).toString("utf8");
 }
 

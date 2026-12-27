@@ -6,7 +6,16 @@
   if (root) root.ContinuumStudio2D = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function continuumStudio2DFactory() {
   const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value) || 0));
-  const clone = value => JSON.parse(JSON.stringify(value));
+  // A copy that shares text instead of duplicating it. Pictures are kept as
+  // long text, so copying them for every undo step would fill the memory.
+  const clone = value => {
+    if (Array.isArray(value)) return value.map(item => item === undefined || typeof item === "function" ? null : clone(item));
+    if (!value || typeof value !== "object") return typeof value === "number" && !Number.isFinite(value) ? null : value;
+    if (typeof value.toJSON === "function") return value.toJSON();
+    const out = {};
+    for (const key of Object.keys(value)) if (value[key] !== undefined && typeof value[key] !== "function") out[key] = clone(value[key]);
+    return out;
+  };
 
   const BLEND_MODES = [
     "normal", "multiply", "screen", "overlay", "darken", "lighten",
@@ -84,8 +93,8 @@
     const next = clone(document || {});
     next.version = Math.max(2, Number(next.version) || 1);
     next.name = next.name || "Untitled Visual";
-    next.width = clamp(next.width || 1600, 100, 30000);
-    next.height = clamp(next.height || 900, 100, 30000);
+    next.width = clamp(next.width || 1600, 1, 30000);
+    next.height = clamp(next.height || 900, 1, 30000);
     next.background = next.background || "#f4f1e8";
     next.colorProfile = next.colorProfile || "sRGB IEC61966-2.1";
     next.bitDepth = [8, 16, 32].includes(Number(next.bitDepth)) ? Number(next.bitDepth) : 8;

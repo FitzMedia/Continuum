@@ -9,7 +9,7 @@
   const DrawingStudio = global.ContinuumDrawingStudio;
   if (!Studio?.Adjustments || !DrawingStudio?.extend) return;
   const A = Studio.Adjustments;
-  const clone = value => JSON.parse(JSON.stringify(value));
+  const clone = global.ContinuumStudio2D.clone;
   const CHANNELS = ["master", "red", "green", "blue"];
   const LEVEL_FIELDS = [["inBlack", "In black", 0, 253], ["gamma", "Gamma", 0.1, 9.99], ["inWhite", "In white", 2, 255], ["outBlack", "Out black", 0, 255], ["outWhite", "Out white", 0, 255]];
   const CURVE_PRESETS = {

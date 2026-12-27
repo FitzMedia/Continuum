@@ -6,6 +6,7 @@
 
   const STORAGE_KEY = "sentra.continuum.drawing-studio.v1";
   const WORKSPACE_KEY = "sentra.continuum.drawing-workspace.v2";
+  const BIG = "\"stored-in-database\"";
   const clone = Studio.clone;
   const clamp = Studio.clamp;
   const uid = prefix => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -40,6 +41,7 @@
       // applied to the live instance whether they load before or after it.
       ContinuumDrawingStudio.instance = this;
       for (const extension of ContinuumDrawingStudio.extensions) extension(this);
+      this.restoreBig();
     }
 
     freshDocument() {
@@ -63,6 +65,22 @@
       });
     }
 
+    // Small drawings are saved in the quick store. Ones with big pictures go to
+    // the browser's database, which has room for them.
+    bigStore(mode, work) {
+      this.bigStoreOpen = this.bigStoreOpen || new Promise((resolve, reject) => { const ask = indexedDB.open("continuum-drawing", 1); ask.onupgradeneeded = () => ask.result.createObjectStore("documents"); ask.onsuccess = () => resolve(ask.result); ask.onerror = () => reject(ask.error); });
+      return this.bigStoreOpen.then(db => new Promise((resolve, reject) => { const task = db.transaction("documents", mode), ask = work(task.objectStore("documents")); task.oncomplete = () => resolve(ask.result); task.onerror = task.onabort = () => reject(task.error || new Error("full")); }));
+    }
+    async restoreBig() {
+      if (localStorage.getItem(STORAGE_KEY) !== BIG) return;
+      try {
+        const value = await this.bigStore("readonly", store => store.get("current"));
+        if (!value || !Array.isArray(value.layers) || this.document.elements.length || this.history.length) return;
+        this.document = Studio.migrateDocument(value); this.renderAll(); this.fit();
+      } catch (_) { this.notify("Your last drawing could not be loaded.", true); }
+    }
+    saveState(text) { const status = this.panel?.querySelector("#drawingSaveState"); if (status) status.textContent = text; }
+
     load() {
       try {
         const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -73,9 +91,16 @@
 
     save() {
       this.document.updatedAt = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.document));
-      const status = this.panel?.querySelector("#drawingSaveState");
-      if (status) status.textContent = "SAVED LOCALLY";
+      let size = 0;
+      for (const element of this.document.elements) size += (element.href?.length || 0) + (element.sourceDataUrl?.length || 0);
+      for (const layer of this.document.layers) size += layer.mask?.raster?.length || 0;
+      clearTimeout(this.bigSave);
+      if (size < 4e6) try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.document)); this.saveState("Saved"); return; } catch (_) { /* no room: use the big store */ }
+      this.saveState("Saving…");
+      this.bigSave = setTimeout(async () => {
+        try { await this.bigStore("readwrite", store => store.put(clone(this.document), "current")); localStorage.setItem(STORAGE_KEY, BIG); this.saveState("Saved"); }
+        catch (_) { this.saveState("Not saved"); this.notify("This drawing is too big to save here. Use File › Save drawing to keep it.", true); }
+      }, 500);
     }
 
     inject() {
@@ -105,7 +130,7 @@
   <div class="drawingBrand"><div class="drawingMonogram">C</div><div><strong>Continuum · 2D Studio</strong><span>PROFESSIONAL IMAGE + DRAWING WORKSPACE</span></div></div>
   <div class="drawingDocName"><input id="drawingName" value="Untitled Visual" aria-label="Document name"></div>
   <div class="drawingTopActions"><button id="drawingNew" type="button">NEW</button><button id="drawingImportImage" type="button">IMPORT IMAGE</button><button id="drawingExportProject" type="button">PROJECT</button><button id="drawingExportSvg" type="button">SVG</button><button id="drawingExportPng" type="button">PNG</button><button id="drawingExportJpg" type="button">JPG</button><button id="drawingExportWebp" type="button">WEBP</button><button id="drawingWorkspace" type="button">WORKSPACE</button><button id="drawingPopOut" type="button">POP OUT</button><button class="primary" id="drawingCreate3DTop" type="button">CREATE 3D</button><button class="close" id="drawingClose" type="button" aria-label="Close">×</button></div>
-  <input id="drawingImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+  <input id="drawingImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.psd,.psb" hidden>
 </header>
 <div class="drawingWorkspaceMenu" id="drawingWorkspaceMenu"><h3>WORKSPACE</h3><p>Layouts stay local to this machine and restore when Drawing Studio opens.</p><div class="drawingWorkspaceGrid"><button data-workspace-preset="draw" type="button">DRAW</button><button data-workspace-preset="focus" type="button">FOCUS</button><button data-workspace-preset="review" type="button">REVIEW</button><button data-workspace-preset="reset" type="button">RESET</button><button id="drawingToggleSidePanels" type="button">SIDE PANELS</button><button id="drawingToggleAllPanels" type="button">ALL PANELS</button></div></div><main class="drawingBody">
   <nav class="drawingToolRail" aria-label="Drawing tools">
@@ -488,6 +513,10 @@
     compositeLayers(parentId,defs){
       const layers=this.document.layers.filter(layer=>(layer.parentId||null)===parentId);
       let acc="",clipBase=null;
+      // Clipped layers are mixed into their base first; then the base's own
+      // blend mode, opacity and mask apply to the pair together.
+      const followers=new Map();{let base=null;for(const layer of layers){if(layer.kind==="adjustment")continue;if(!layer.clipped)base=layer;else if(base&&base.visible)followers.set(layer,base);}}
+      const hosts=new Set(followers.values()),held=new Map();
       for(const layer of layers){
         if(layer.kind==="adjustment"){
           if(!layer.visible||!Studio.Adjustments?.hasAdjustments(layer.adjustments))continue;
@@ -504,13 +533,21 @@
         if(layer.kind==="group")inner=this.compositeLayers(layer.id,defs);
         else if(layer.kind==="fill")inner=`<rect x="0" y="0" width="${this.document.width}" height="${this.document.height}" fill="${safeAttr(layer.fill?.color||"#7f8c8d")}"/>`;
         else inner=this.document.elements.filter(item=>item.layerId===layer.id).map(item=>this.elementMarkup(item)).join("");
+        if(hosts.has(layer)){
+          const own=`<g id="B-${safeAttr(layer.id)}"${filter!=="none"?` style="filter:${safeAttr(filter)}"`:""}>${inner}</g>`,slot=`<!--clip:${layer.id}-->`;
+          held.set(layer,"");acc+=`<g id="L-${safeAttr(layer.id)}" data-layer-id="${safeAttr(layer.id)}" style="mix-blend-mode:${safeAttr(layer.blendMode)};opacity:${clamp(layer.opacity,0,1)};isolation:isolate"${mask}>${own}${slot}</g>`;
+          continue;
+        }
         let content=`<g id="L-${safeAttr(layer.id)}" data-layer-id="${safeAttr(layer.id)}" style="${style}"${mask}>${inner}</g>`;
         if(layer.clipped&&clipBase&&clipBase!==layer&&clipBase.visible){
-          defs.push(`<mask id="clip-${safeAttr(layer.id)}" maskUnits="userSpaceOnUse" x="0" y="0" width="${this.document.width}" height="${this.document.height}" style="mask-type:alpha"><use href="#L-${safeAttr(clipBase.id)}"/></mask>`);
+          defs.push(`<mask id="clip-${safeAttr(layer.id)}" maskUnits="userSpaceOnUse" x="0" y="0" width="${this.document.width}" height="${this.document.height}" style="mask-type:alpha"><use href="#B-${safeAttr(clipBase.id)}"/></mask>`);
           content=`<g mask="url(#clip-${safeAttr(layer.id)})">${content}</g>`;
+          held.set(clipBase,held.get(clipBase)+content);
+          continue;
         }
         acc+=content;
       }
+      for(const [layer,content] of held)acc=acc.split(`<!--clip:${layer.id}-->`).join(content);
       return acc;
     }
 
@@ -649,7 +686,7 @@
     restoreSelectedRaster(){const e=this.selectedImage();if(!e||!e.sourceDataUrl)return this.notify("Select an imported smart image with a preserved source.",true);this.record();e.href=e.sourceDataUrl;e.lastRasterOperation="restored";this.renderAll();this.save();this.notify("Restored the selected image to its preserved source pixels.");}
     async flattenVisibleCopy(){try{const source=`<svg xmlns="http://www.w3.org/2000/svg" width="${this.document.width}" height="${this.document.height}" viewBox="0 0 ${this.document.width} ${this.document.height}"><rect width="100%" height="100%" fill="${this.document.background}"/>${this.documentSvg(false)}</svg>`,url=URL.createObjectURL(new Blob([source],{type:"image/svg+xml"})),img=await this.loadImageElement(url),canvas=document.createElement("canvas");canvas.width=this.document.width;canvas.height=this.document.height;canvas.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(url);const layer=this.addLayer("Flattened Copy"),e={id:uid("image"),layerId:layer.id,type:"image",x1:0,y1:0,x2:this.document.width,y2:this.document.height,href:canvas.toDataURL("image/png"),sourceDataUrl:canvas.toDataURL("image/png"),sourceName:"Flattened Copy",smartObject:true,opacity:1,rotation:0,flipX:false,flipY:false};this.document.elements.push(e);this.selectedId=e.id;this.renderAll();this.save();this.notify("Created a flattened raster copy on a new layer; original layers remain intact.");}catch(e){this.notify(e.message||String(e),true);}}
 
-    resizeDocument(width,height){width=clamp(Math.round(width),100,30000);height=clamp(Math.round(height),100,30000);this.record();this.document.width=width;this.document.height=height;this.renderAll();this.save();this.fit();}
+    resizeDocument(width,height){width=clamp(Math.round(width),1,30000);height=clamp(Math.round(height),1,30000);this.record();this.document.width=width;this.document.height=height;this.renderAll();this.save();this.fit();}
     newDocument(){if(this.document.elements.length&&!confirm("Start a new visual? The current document is saved locally, but the active canvas will be replaced."))return;this.record();this.document=this.freshDocument();this.selectedId=null;this.renderAll();this.save();this.fit();}
     setZoom(value){this.zoom=clamp(value,.02,8);this.applyTransform();}
     fit(){const rect=this.viewport.getBoundingClientRect(),pad=55;this.pan={x:0,y:0};this.zoom=clamp(Math.min((rect.width-pad)/this.document.width,(rect.height-pad)/this.document.height),.02,2);this.applyTransform();}

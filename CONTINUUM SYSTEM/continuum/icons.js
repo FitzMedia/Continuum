@@ -118,7 +118,7 @@
     text: "typography", hand: "hand-stop", zoom: "zoom-in"
   };
   const SHAPES = { box: "cube", cylinder: "cylinder", sphere: "sphere", cone: "cone", plate: "rectangle", tube: "circle-dot", wedge: "triangle" };
-  const SKETCH = { select: "pointer", line: "line", rectangle: "rectangle", circle: "circle", arc: "route", spline: "vector-spline", polygon: "polygon", slot: "capsule-horizontal", ellipse: "oval", point: "point", trim: "scissors", extend: "arrow-bar-to-right" };
+  const SKETCH = { select: "pointer", line: "line", rectangle: "rectangle", circle: "circle", arc: "route", spline: "vector-spline", pen: "vector-bezier-2", polygon: "polygon", slot: "capsule-horizontal", ellipse: "oval", point: "point", trim: "scissors", extend: "arrow-bar-to-right" };
   const TABS = { home: "home", model: "cube", draw: "brush", sketch: "ruler-2", blueprint: "ruler-measure", scan: "scan", forge: "photo" };
 
   function put(holder, name) {

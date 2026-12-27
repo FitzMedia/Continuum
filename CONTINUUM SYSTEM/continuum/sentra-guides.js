@@ -9,8 +9,9 @@ const GUIDES = Object.freeze([
     id: "custom-shape",
     title: "Draw a custom shape and turn it into a solid (the pen-tool workflow)",
     when: "The owner wants a shape no primitive gives: a bracket outline, a logo plate, a cam, a gusset.",
-    menu: ["Add › Sketch on a part…", "Modeling › Mesh › Join meshes without cutting"],
+    menu: ["Add › Custom shape (pen)…", "Add › Sketch on a part…", "Modeling › Mesh › Join meshes without cutting"],
     steps: [
+      "Quickest way: Add › Custom shape (pen)…. Click for corners, click and drag for curves, click the first point to close it, then Sketch › Finish and make 3D. Backspace takes back a point.",
       "In the 3D Model studio choose Add › Sketch on a part… (SKETCH on the left rail) and click the face or ground plane to draw on.",
       "In the Sketch studio draw the outline with Line, Spline (click points, then Finish spline), 3-Point Arc, Rectangle, Circle, Ellipse, Polygon or Slot. A closed shape inside another becomes a hole.",
       "Set exact sizes: select an edge, type a number in Size to set, then Set size of selection. Constrain › Horizontal, Parallel, Tangent, Equal… lock the shape; Modify › Trim, Extend, Offset, Mirror tidy it.",
@@ -18,7 +19,7 @@ const GUIDES = Object.freeze([
       "Resize or place it exactly afterwards with Move/Rotate/Scale (W/E/R) or Window › Properties."
     ],
     sentra_can: "Sentra can build the same thing herself with an extrude op whose profile kind is \"sketch\" (a list of points), or rect/circle/ellipse/polygon/slot.",
-    menu_paths_in_studio: { sketch: ["Create › Spline", "Create › Finish spline", "Dimension › Set size of selection", "Sketch › Finish and make 3D"] }
+    menu_paths_in_studio: { sketch: ["Create › Pen", "Create › Spline", "Create › Finish spline", "Dimension › Set size of selection", "Sketch › Finish and make 3D"] }
   },
   {
     id: "round-edges",
@@ -623,7 +624,7 @@ const GUIDES = Object.freeze([
       "Help › Find a tool…"
     ],
     "steps": [
-      "Open Draw at the top. File › New drawing… starts one and File › Open image… brings in a photo.",
+      "Open Draw at the top. File › New drawing… starts one and File › Open image or PSD… brings in a photo.",
       "Brushes, shapes, text and selections are on the left; layers are on the right. Layer masks hide parts without erasing.",
       "Fix a photo in Image: Levels…, Curves…, Color balance…, Black & white. Image › Remove white background makes a cut-out. Select › Select the subject picks out the main object.",
       "Create 3D at the top right turns a drawing into a solid.",
@@ -632,7 +633,7 @@ const GUIDES = Object.freeze([
     "menu_paths_in_studio": {
       "drawing": [
         "File › New drawing…",
-        "File › Open image…",
+        "File › Open image or PSD…",
         "File › Save drawing",
         "File › Print…",
         "Image › Levels…",

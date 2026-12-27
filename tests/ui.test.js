@@ -1305,6 +1305,52 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("a PSD opens in Draw with its layers, survives a restart, and loads into Image Forge", async () => {
+    const { page, context, errors } = await openPage();
+    page.on("dialog", dialog => dialog.accept());
+    await openStudio(page, "drawing");
+    const file = { name: "sample.psd", mimeType: "", buffer: Buffer.from(require("./psd-sample").samplePsd()) };
+    await page.setInputFiles("#drawingImageFile", file);
+    await page.waitForFunction(() => /^Opened sample\.psd with 4 layers/.test(document.querySelector("#notice").textContent));
+    const read = () => page.evaluate(() => { const d = window.ContinuumDrawingStudio.instance.document; return { size: [d.width, d.height], layers: d.layers.map(l => [l.name, l.kind, l.visible, l.blendMode, Boolean(l.mask.raster), d.layers.find(p => p.id === l.parentId)?.name || null]) }; });
+    const opened = await read();
+    assert.deepEqual(opened, { size: [8, 6], layers: [["Paper", "content", true, "normal", false, null], ["Parts", "group", true, "normal", false, null], ["Red ✓", "content", true, "multiply", true, "Parts"], ["Blue", "content", false, "normal", false, "Parts"]] });
+    // Too big for the quick store: it goes to the database and comes back.
+    await page.evaluate(() => { const s = window.ContinuumDrawingStudio.instance; s.document.elements[0].sourceDataUrl = "x".repeat(6e6); s.save(); });
+    await page.waitForTimeout(1500);
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(() => window.ContinuumDrawingStudio.instance.document.layers.length === 4);
+    assert.deepEqual(await read(), opened);
+    const flat = await page.evaluate(async bytes => { const f = await window.ContinuumPsd.flatten(new File([Uint8Array.from(bytes)], "front.psd")); return [f.name, f.type, f.size > 50]; }, [...file.buffer]);
+    assert.deepEqual(flat, ["front.png", "image/png", true]);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("the pen draws a custom shape with corners and curves and turns it into a solid", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.click("#toolAdd"); await page.click("#addCustomShape");
+    assert.equal(await page.evaluate(() => window.ContinuumSketchStudio.instance.tool), "pen");
+    const box = await page.evaluate(() => window.ContinuumSketchStudio.instance.canvas.getBoundingClientRect().toJSON()), at = (x, y) => [box.x + box.width / 2 + x * 5, box.y + box.height / 2 - y * 5];
+    const click = p => page.mouse.click(...p);
+    await click(at(-20, -10)); await click(at(20, -10));
+    await click(at(30, 30)); await page.keyboard.press("Backspace");
+    await page.mouse.move(...at(20, 10)); await page.mouse.down(); await page.mouse.move(...at(10, 24), { steps: 5 }); await page.mouse.up();
+    await click(at(-20, 10)); await click(at(-20, -10));
+    const sketch = await page.evaluate(() => { const s = window.ContinuumSketchStudio.instance; return { types: s.sketch.entities.map(e => e.type), closed: s.lastSolve.closed_profiles, pen: s.pen.length }; });
+    assert.deepEqual(sketch, { types: ["line", "spline", "spline", "line"], closed: 1, pen: 0 });
+    await page.keyboard.press("Control+z");
+    assert.equal(await page.evaluate(() => window.ContinuumSketchStudio.instance.sketch.entities.length), 0, "one Undo takes the whole shape back");
+    await page.keyboard.press("Control+y");
+    await page.click("#studioCreateFeature");
+    await page.waitForFunction(() => window.ContinuumCreatorAPI.scene().length > 0);
+    const solid = await page.evaluate(() => { const row = window.ContinuumCreatorAPI.scene().at(-1); return { size: row.dimensions, sealed: window.ContinuumCSG.watertightTriangles(window.ContinuumCSG.sceneGeometry([row])).integrity.watertight }; });
+    assert.ok(solid.sealed && solid.size[0] >= 39.9 && Math.max(solid.size[1], solid.size[2]) > 22, JSON.stringify(solid));
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("Drawing zoom controls do not overlap", async () => {
     const { page, context } = await openPage();
     await openStudio(page, "drawing");

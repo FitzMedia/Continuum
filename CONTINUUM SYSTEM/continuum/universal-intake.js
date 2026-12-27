@@ -2,7 +2,7 @@
   "use strict";
 
   const EXTENSIONS = {
-    "png":"image","jpg":"image","jpeg":"image","gif":"image","webp":"image","bmp":"image","tif":"image","tiff":"image","svg":"vector","ai":"vector","eps":"vector","psd":"layered image",
+    "png":"image","jpg":"image","jpeg":"image","gif":"image","webp":"image","bmp":"image","tif":"image","tiff":"image","svg":"vector","ai":"vector","eps":"vector","psd":"layered image","psb":"layered image",
     "stl":"3D mesh","obj":"3D mesh","3mf":"3D print project","ply":"scan or mesh","gltf":"3D scene","glb":"3D scene","fbx":"3D scene","blend":"3D project","step":"CAD exchange","stp":"CAD exchange","iges":"CAD exchange","igs":"CAD exchange","dwg":"CAD drawing","dxf":"CAD drawing","skp":"3D project",
     "kicad_pcb":"PCB layout","kicad_sch":"electronic schematic","brd":"PCB layout","sch":"electronic schematic","gbr":"Gerber fabrication","ger":"Gerber fabrication","ipc":"electronics manufacturing",
     "pdf":"document or drawing","doc":"document","docx":"document","xls":"spreadsheet","xlsx":"spreadsheet","ppt":"presentation","pptx":"presentation","txt":"text","md":"text","csv":"data table","json":"structured data","xml":"structured data","yaml":"structured data","yml":"structured data",
@@ -25,6 +25,7 @@
     const text = new TextDecoder("utf-8", { fatal:false }).decode(bytes.slice(0, 128)).trim();
     if (hex.startsWith("89504e470d0a1a0a")) return "image";
     if (hex.startsWith("ffd8ff")) return "image";
+    if (hex.startsWith("38425053")) return "layered image";
     if (hex.startsWith("474946383761") || hex.startsWith("474946383961")) return "image";
     if (hex.startsWith("25504446")) return "document or drawing";
     if (hex.startsWith("504b0304")) return "archive";

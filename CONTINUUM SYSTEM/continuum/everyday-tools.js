@@ -18,7 +18,7 @@
     union: "combine", merge: "combine join", join: "combine join", boolean: "combine cut overlap", add: "combine shape", subtract: "cut", difference: "cut", intersect: "overlap",
     fillet: "round edges", radius: "round edges", bevel: "chamfer round", smooth: "smooth round", hollow: "hollow shell", shell: "hollow", thickness: "hollow wall",
     drill: "hole", screw: "hole", bolt: "hole", countersink: "hole", array: "repeat", pattern: "repeat", clone: "duplicate copy", scale: "resize", size: "resize",
-    stl: "stl printing", print: "print printing 3mf", printer: "printing 3mf", slicer: "printing 3mf", "3mf": "printing 3mf", cube: "shape", box: "shape", cylinder: "shape", sphere: "shape", primitive: "shape",
+    stl: "stl printing", print: "print printing 3mf", printer: "printing 3mf", slicer: "printing 3mf", "3mf": "printing 3mf", cube: "shape", box: "shape", cylinder: "shape", sphere: "shape", primitive: "shape", pen: "custom shape pen", freehand: "custom shape pen", custom: "custom shape", outline: "custom shape",
     extrude: "sketch finish 3d extrude", text: "text", letters: "text", logo: "text pictures", import: "import open", load: "open import", open: "open", photo: "pictures image photo", picture: "pictures image picture",
     flip: "flip mirror", mirror: "flip mirror", align: "line up", distribute: "space out", center: "center", floor: "ground", ground: "ground", bed: "ground printing", zoom: "fit", frame: "fit",
     hotkeys: "keyboard shortcuts", shortcut: "keyboard shortcuts", keys: "keyboard shortcuts", settings: "preferences", options: "preferences", help: "tour every tool", tutorial: "tour", guide: "tour",
@@ -293,7 +293,7 @@ body .objectRow .objectTools button.on{color:rgb(var(--accent-rgb))}
       ["Drop to ground", "", () => api().dropSelectedToFloor()], ["Zoom to it", "F", frame], null,
       ["Hide", "H", hide], [rows.every(row => row.locked) ? "Unlock" : "Lock", "", lock]
     ] : [
-      ["Add a shape…", "", trigger("#toolAdd")], ["Paste", "Ctrl+V", () => run("paste")], null,
+      ["Add a shape…", "", trigger("#toolAdd")], ["Draw my own shape…", "", pen], ["Paste", "Ctrl+V", () => run("paste")], null,
       ["Select all", "", trigger("#objectSelectAll")], ["Show everything", "Shift+H", showAll], ["Fit everything", "Home", () => api().viewport().fit()], null,
       ["Find a tool…", "Ctrl+K", find]
     ];
@@ -465,12 +465,20 @@ body .objectRow .objectTools button.on{color:rgb(var(--accent-rgb))}
     w.document.close(); w.focus(); setTimeout(() => w.print(), 250);
   }
 
+  // Straight to a blank sketch on the ground with the pen in hand.
+  function pen() {
+    const studio = global.ContinuumSketchStudio.instance;
+    if (!studio?.isOpen()) $("#sketchPlaneGround")?.click();
+    if (!studio?.isOpen()) throw new Error("The sketch could not be opened.");
+    studio.setTool("pen");
+  }
+
   // ---------- Commands ----------
   const COMMANDS = {
     find, tour: () => tour(0), save: () => { if (!api().hasUnsaved()) return notify("Everything is already saved."); return api().save(); },
     cut, copy: () => copy(), paste, hide, "show-all": showAll, lock, frame,
     "distribute-y": () => api().distributeSelected("y"), "distribute-z": () => api().distributeSelected("z"),
-    "print-check": printCheck, package: () => api().startPackage(),
+    pen, "print-check": printCheck, package: () => api().startPackage(),
     "sketch-new": sketch.new, "sketch-open": sketch.open, "sketch-save": sketch.save, "draw-print": printDrawing
   };
   function guard(work) {
@@ -517,6 +525,7 @@ body .objectRow .objectTools button.on{color:rgb(var(--accent-rgb))}
     holder.addEventListener("click", event => { const name = event.target.dataset?.everyday; if (name) run(name); });
     doc.body.prepend(holder);
     addHeaderButton(); watchPartsList();
+    $("#addCustomShape")?.addEventListener("click", () => run("pen"));
     $("#homeTour")?.addEventListener("click", () => tour(0));
     doc.addEventListener("keydown", keys, true);
     global.addEventListener("keydown", plainKeys);
