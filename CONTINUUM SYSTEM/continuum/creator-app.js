@@ -264,7 +264,7 @@
       position: clone(geometry.position || [0,0,0]),
       rotation: clone(geometry.rotation || [0,0,0]),
       dimensions: clone(geometry.dimensions || [1,1,1]),
-      color: clone(options.color || [0.38,0.72,0.88,1]),
+      color: clone(options.color || [0.66,0.72,0.88,1]),
       visible: true,
       locked: false,
       operation: "add",
@@ -291,7 +291,24 @@
     editingFaceFeatureId = null;
     viewport?.clearSelectedFace?.();
     setToolMode("face-sketch");
-    notify("Click a flat face on a creator solid. Continuum will anchor the sketch to that exact selected surface.");
+  }
+
+  // Flat planes through the origin, so a design can start from nothing.
+  // Each frame puts "up" on the sketch where the matching view shows it.
+  const SKETCH_PLANES={
+    ground:{label:"Ground",normal:[0,1,0],uAxis:[1,0,0]},
+    front:{label:"Front",normal:[0,0,1],uAxis:[1,0,0]},
+    side:{label:"Side",normal:[1,0,0],uAxis:[0,0,-1]}
+  };
+  function sketchOnPlane(name) {
+    const plane=SKETCH_PLANES[name];if(!plane)return;
+    if(viewport?.getSceneMode?.()==="image-interpretation")return notify("Leave the 2D to 3D view before starting a sketch.",true);
+    closeFloatingPanels();
+    // A part that is already selected can be added to or cut from this plane.
+    const target=selectedSolidObjects().find(item=>item.primitive!=="rig")||null;
+    selectedSketchFace={open_plane:name,label:plane.label,point:[0,0,0],normal:plane.normal.slice(),uAxis:plane.uAxis.slice(),objectId:target?.id||null,objectName:target?.name||""};
+    setToolMode("select");
+    sketchStudio?.open(selectedSketchFace);
   }
 
   function faceSketchConstraintsFromUi() {
@@ -442,14 +459,14 @@
       const target=faceSketchReferenceObject(priorFeature,face);
       if(operation!=="new_body"&&!target)throw new Error("The source solid for this sketch feature is no longer available. Restore the source or start a new sketch on a valid solid.");
       const geometry=mechanicalEngine().entitySketchGeometry(operation==="new_body"?null:target,{
-        operation,depth,flip_direction:Boolean(payload?.flip_direction),sketch:clone(payload?.sketch||{}),
+        operation,depth,extent:payload?.extent,draft:payload?.draft,openPlane:Boolean(face.open_plane),flip_direction:Boolean(payload?.flip_direction),sketch:clone(payload?.sketch||{}),
         center:face.point,normal:face.normal,uAxis:face.uAxis
       });
       const targetId=target?.id||face.objectId;
       const sourceIds=operation==="new_body"?[]:[targetId];
       const solved=geometry.sketch||{};
       const feature={
-        type:"entity_sketch",operation,depth_mm:depth,flip_direction:Boolean(payload?.flip_direction),
+        type:"entity_sketch",operation,depth_mm:depth,extent:solved.extent||"one",draft_deg:Number(solved.draft_deg)||0,flip_direction:Boolean(payload?.flip_direction),
         constraint_status:solved.constraint_status||payload?.solver?.status||"under_constrained",
         degrees_of_freedom:Number(solved.degrees_of_freedom??payload?.solver?.degrees_of_freedom??0),
         closed_profiles:Number(solved.closed_profiles??payload?.solver?.closed_profiles??0),
@@ -695,12 +712,12 @@
   async function importModelFile(file) {
     if(file&&/\.json$/i.test(file.name))return importSceneFile(file);
     try {
-      if(!file)throw new Error("Choose an STL or OBJ model.");
+      if(!file)throw new Error("Choose an STL, OBJ or PLY model.");
       const sourceUpAxis=String(byId("modelImportUpAxis")?.value||"auto"),ground=String(byId("modelImportGround")?.value||"yes")!=="no";
       const geometry=mechanicalEngine().importModel(file.name,await file.arrayBuffer(),{sourceUpAxis,ground});
       const unit=String(byId("modelImportUnits")?.value||"mm"),factor=unit==="in"?25.4:unit==="cm"?10:1;
       const sources=geometry.components?.length?geometry.components:[geometry];
-      const base=String(file.name).replace(/\.(stl|obj)$/i,"")||"Imported Model";
+      const base=String(file.name).replace(/\.(stl|obj|ply)$/i,"")||"Imported Model";
       const group=sources.length>1?"group-import-"+Date.now().toString(36):null;
       const objects=sources.map((component,index)=>{
         const scaled=clone(component);scaled.position=scaled.position.map(value=>value*factor);scaled.dimensions=scaled.dimensions.map(value=>value*factor);
@@ -725,16 +742,22 @@
       const objects=scope==="selected"?selectedSolidObjects():workingCreatorScene.filter(item=>item&&item.visible!==false);
       if(!objects.length)throw new Error(scope==="selected"?"Select at least one visible creator object first.":"The design has no visible solid geometry to export.");
       const geometry=mechanicalEngine().sceneGeometry(objects);
-      if(format==="stl"){
-        const bytes=mechanicalEngine().binaryStlFromGeometry(geometry,state?.project?.name||"Continuum Model");
+      const name=state?.project?.name||"Continuum Model",upAxis=byId("modelExportUp")?.value==="y"?"y":"z";
+      if(format==="3mf"){
+        const first=objects.find(item=>item.operation!=="subtract"&&item.primitive!=="rig"),rgb=Array.isArray(first?.color)?first.color:null;
+        const color=rgb?"#"+rgb.slice(0,3).map(value=>Math.max(0,Math.min(255,Math.round(value*255))).toString(16).padStart(2,"0")).join(""):null;
+        const bytes=window.ContinuumPrintExport.threeMfBytes(mechanicalEngine().watertightTriangles(geometry).triangles,{name,color});
+        downloadLocal(new Blob([bytes],{type:"model/3mf"}),projectFileStem("3mf"));
+      } else if(format==="stl"){
+        const bytes=mechanicalEngine().binaryStlFromGeometry(geometry,name,{upAxis});
         downloadLocal(new Blob([bytes],{type:"model/stl"}),projectFileStem("stl"));
       } else {
-        const source=mechanicalEngine().objFromGeometry(geometry,state?.project?.name||"Continuum Model");
+        const source=mechanicalEngine().objFromGeometry(geometry,name,{upAxis});
         downloadLocal(new Blob([source],{type:"model/obj"}),projectFileStem("obj"));
       }
       const integrity=typeof mechanicalEngine().exportIntegrity==="function"?mechanicalEngine().exportIntegrity(geometry):null;
-      const integrityNote=!integrity?"":integrity.watertight?" Watertight: every edge is shared by exactly two faces.":` Not fully watertight: ${integrity.open_edges} micro-gap edge${integrity.open_edges===1?"":"s"} (largest ${integrity.largest_open_edge_mm} mm)${integrity.non_manifold_edges?` and ${integrity.non_manifold_edges} non-manifold edge${integrity.non_manifold_edges===1?"":"s"}`:""}; slicers usually repair gaps this small automatically.`;
-      notify(`${format.toUpperCase()} geometry exported locally from ${objects.length} ${scope==="selected"?"selected":"visible"} component${objects.length===1?"":"s"}.${integrityNote} No printer or machine was contacted.`);
+      const integrityNote=!integrity?"":integrity.watertight?" The model is sealed and ready to slice.":` Not fully watertight: ${integrity.open_edges} micro-gap edge${integrity.open_edges===1?"":"s"} (largest ${integrity.largest_open_edge_mm} mm)${integrity.non_manifold_edges?` and ${integrity.non_manifold_edges} non-manifold edge${integrity.non_manifold_edges===1?"":"s"}`:""}; slicers usually repair gaps this small automatically.`;
+      notify(`Saved ${format.toUpperCase()} with ${objects.length} ${scope==="selected"?"selected":"visible"} part${objects.length===1?"":"s"}.${integrityNote}`);
     } catch(error){notify(error.message||String(error),true);}
   }
 
@@ -982,8 +1005,9 @@
     viewport?.setToolMode?.(toolMode);
     document.querySelectorAll("[data-tool-mode]").forEach(button=>button.classList.toggle("active",button.dataset.toolMode===toolMode));
     byId("toolSketch")?.classList.toggle("active",toolMode==="face-sketch" || byId("sketchPanel")?.classList.contains("open"));
-    const hints={select:"SELECT · Click a part. Shift-click creator objects to select several.",move:"MOVE · Drag the object itself across the X/Z work plane. Use the green Y handle or exact coordinates to change height.",rotate:"ROTATE · Select an added object, then drag an axis handle or enter exact angles.",scale:"SCALE · Select an added object, then drag an axis handle or enter exact dimensions.",measure:"MEASURE · Click two objects to read their center-to-center distance.","face-sketch":"FACE SKETCH · Click a flat face on a creator solid. Curved surfaces are rejected rather than approximated as flat."};
+    const hints={select:"Click a part to select it. Shift-click to select several.",move:"Drag a part to slide it across the ground. Drag the green handle to change its height.",rotate:"Select a part, then drag a ring or type exact angles.",scale:"Select a part, then drag a handle or type exact sizes.",measure:"Click two parts to measure between their centers.","face-sketch":"Pick a plane to sketch on, or click a flat face on a part."};
     if(byId("toolHint"))byId("toolHint").textContent=hints[toolMode];
+    if(byId("sketchPlanePicker"))byId("sketchPlanePicker").hidden=toolMode!=="face-sketch";
     renderInspector();
   }
 
@@ -1435,8 +1459,8 @@
     const fieldGroup=(title,key,labels,values,step)=>`<section class="creatorInspectorSection"><h3>${title}</h3><div class="creatorFieldGrid">${labels.map((label,index)=>`<div class="creatorField"><label>${label}</label><input data-creator-vector="${key}" data-axis="${index}" type="number" step="${step}" value="${Number(values[index]||0)}"></div>`).join("")}</div></section>`;
     list.innerHTML=`<section class="creatorInspectorSection"><h3>OBJECT</h3><div class="creatorNameField"><input id="creatorObjectName" type="text" value="${esc(object.name)}"><button class="button" id="creatorRename" type="button">RENAME</button></div><div class="creatorFlags" style="margin-top:8px"><button id="creatorVisible" class="${object.visible!==false?"active":""}" type="button">${object.visible!==false?"VISIBLE":"HIDDEN"}</button><button id="creatorLocked" class="${object.locked?"active":""}" type="button">${object.locked?"LOCKED":"UNLOCKED"}</button><button type="button" disabled>${esc(object.primitive.toUpperCase())}</button>${object.group_id?`<button class="active" type="button" disabled>GROUPED</button>`:""}</div></section>`+
       fieldGroup("POSITION · MM","position",["X","Y","Z"],object.position,0.5)+fieldGroup("ROTATION · DEGREES","rotation",["X","Y","Z"],object.rotation,1)+fieldGroup("SIZE · MM","dimensions",["WIDTH X","HEIGHT Y","DEPTH Z"],object.dimensions,0.5)+
-      (object.feature?.type==="face_sketch"?`<section class="creatorInspectorSection featureEditSection"><h3>PARAMETRIC FACE FEATURE</h3><div class="featureFacts"><span>${esc(String(object.feature.operation||"new_body").replace(/_/g," ").toUpperCase())}</span><span>${esc(String(object.feature.profile||"profile").toUpperCase())}</span><span>${esc(Number(object.feature.depth_mm||0))} MM</span><span>${esc(String(object.feature.constraint_status||"unknown").replace(/_/g," ").toUpperCase())}</span></div><button class="button primary" id="creatorEditFaceFeature" type="button">EDIT SKETCH + FEATURE</button></section>`:"")+
-      (object.feature?.type==="entity_sketch"?`<section class="creatorInspectorSection featureEditSection"><h3>SKETCH STUDIO FEATURE</h3><div class="featureFacts"><span>${esc(String(object.feature.operation||"new_body").replace(/_/g," ").toUpperCase())}</span><span>${esc(Number(object.feature.entity_count||0))} ENTITIES</span><span>${esc(Number(object.feature.closed_profiles||0))} CLOSED</span><span>${esc(Number(object.feature.depth_mm||0))} MM</span><span>${esc(String(object.feature.constraint_status||"unknown").replace(/_/g," ").toUpperCase())}</span></div><button class="button primary" id="creatorEditEntitySketchFeature" type="button">OPEN SKETCH STUDIO</button></section>`:"")+
+      (object.feature?.type==="face_sketch"?`<section class="creatorInspectorSection featureEditSection"><h3>PARAMETRIC FACE FEATURE</h3><div class="featureFacts"><span>${esc(String(object.feature.operation||"new_body").replace(/_/g," ").toUpperCase())}</span><span>${esc(String(object.feature.profile||"profile").toUpperCase())}</span><span>${object.feature.extent==="through"?"THROUGH ALL":esc(Number(object.feature.depth_mm||0))+" MM"}</span>${object.feature.draft_deg?`<span>${esc(object.feature.draft_deg)}° DRAFT</span>`:""}<span>${esc(String(object.feature.constraint_status||"unknown").replace(/_/g," ").toUpperCase())}</span></div><button class="button primary" id="creatorEditFaceFeature" type="button">EDIT SKETCH + FEATURE</button></section>`:"")+
+      (object.feature?.type==="entity_sketch"?`<section class="creatorInspectorSection featureEditSection"><h3>SKETCH STUDIO FEATURE</h3><div class="featureFacts"><span>${esc(String(object.feature.operation||"new_body").replace(/_/g," ").toUpperCase())}</span><span>${esc(Number(object.feature.entity_count||0))} ENTITIES</span><span>${esc(Number(object.feature.closed_profiles||0))} CLOSED</span><span>${object.feature.extent==="through"?"THROUGH ALL":esc(Number(object.feature.depth_mm||0))+" MM"}</span>${object.feature.draft_deg?`<span>${esc(object.feature.draft_deg)}° DRAFT</span>`:""}<span>${esc(String(object.feature.constraint_status||"unknown").replace(/_/g," ").toUpperCase())}</span></div><button class="button primary" id="creatorEditEntitySketchFeature" type="button">OPEN SKETCH STUDIO</button></section>`:"")+
       `<section class="creatorInspectorSection"><h3>QUICK ACTIONS</h3><div class="creatorActionGrid"><button id="creatorDuplicate" type="button">DUPLICATE</button><button id="creatorFloor" type="button">DROP TO FLOOR</button><button id="creatorCenter" type="button">CENTER X/Z</button><button id="creatorResetRotation" type="button">RESET ROTATION</button><button id="creatorMirrorX" type="button">MIRROR X</button><button id="creatorMirrorY" type="button">MIRROR Y</button><button id="creatorMirrorZ" type="button">MIRROR Z</button><button id="creatorGroup" type="button">GROUP SELECTED</button><button class="danger" id="creatorDelete" type="button">DELETE</button></div></section><div class="lockedCard"><strong>Reversible working geometry.</strong><br>This added object does not become part of project history until you choose Save This Change. Digital checks do not certify its load, fit, or manufacturability.</div>`;
     list.querySelectorAll("[data-creator-vector]").forEach(input=>input.addEventListener("change",()=>{const key=input.dataset.creatorVector,index=Number(input.dataset.axis),value=Number(input.value);if(!Number.isFinite(value))return;patchSelectedCreator(item=>{if(item.id!==object.id)return null;const vector=item[key].slice();vector[index]=key==="dimensions"?Math.max(.1,value):value;return {[key]:vector};},{ids:[object.id]});}));
     byId("creatorRename")?.addEventListener("click",()=>patchSelectedCreator(item=>item.id===object.id?{name:byId("creatorObjectName").value.trim()||item.name}:null,{ids:[object.id]}));
@@ -1535,7 +1559,7 @@
     if (count) {
       byId("changeTitle").textContent = "Review the shape you just changed.";
       byId("changeDetail").textContent = parameterDiffText();
-      next.textContent = "Save This Change";
+      next.textContent = "Save this change";
       next.dataset.action = "stage";
       next.disabled = false;
       setFlowStage(1);
@@ -1576,7 +1600,7 @@
     if (proposal?.preview_revision_id && !proposal.validation_id) {
       byId("changeTitle").textContent = "The change is saved as a reversible design version.";
       byId("changeDetail").textContent = "Now check the exact version against the current design requirements.";
-      next.textContent = "Check This Design";
+      next.textContent = "Check this design";
       next.dataset.action = "validate";
       next.disabled = false;
       setFlowStage(2);
@@ -1585,7 +1609,7 @@
 
     byId("changeTitle").textContent = "Choose a part and shape it.";
     byId("changeDetail").textContent = "Click the model, drag a colored handle, use the controls on the right, or describe a change above.";
-    next.textContent = "Show Me How";
+    next.textContent = "Show me how";
     next.dataset.action = "focus";
     next.disabled = false;
     setFlowStage(1);
@@ -1971,6 +1995,8 @@
     document.querySelectorAll("[data-material-preset]").forEach(button=>button.addEventListener("click",()=>applyStudioMaterial(button.dataset.materialPreset)));
     byId("toolObjects")?.addEventListener("click",()=>{renderObjectList();toggleFloatingPanel("objectPanel");});
     byId("toolSketch")?.addEventListener("click",beginFaceSketch);
+    document.querySelectorAll("[data-sketch-start]").forEach(button=>button.addEventListener("click",()=>{closeCreatorHome();byId("toolSketch")?.click();}));
+    document.querySelectorAll("[data-sketch-plane]").forEach(button=>button.addEventListener("click",()=>sketchOnPlane(button.dataset.sketchPlane)));
     byId("toolSolid")?.addEventListener("click",openSolidPanel);
     byId("toolHole")?.addEventListener("click",openHolePanel);
     byId("toolPattern")?.addEventListener("click",openPatternPanel);
@@ -1991,7 +2017,7 @@
     byId("patternPanelClose")?.addEventListener("click",()=>closeFloatingPanels());byId("patternType")?.addEventListener("change",updatePatternPanel);byId("patternApply")?.addEventListener("click",applyPattern);
     byId("modelIoPanelClose")?.addEventListener("click",()=>closeFloatingPanels());byId("modelImportChoose")?.addEventListener("click",()=>byId("modelImportInput")?.click());
     byId("modelImportInput")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file)importModelFile(file);event.target.value="";});
-    byId("modelExportStl")?.addEventListener("click",()=>exportModel("stl"));byId("modelExportObj")?.addEventListener("click",()=>exportModel("obj"));
+    byId("modelExport3mf")?.addEventListener("click",()=>exportModel("3mf"));byId("modelExportStl")?.addEventListener("click",()=>exportModel("stl"));byId("modelExportObj")?.addEventListener("click",()=>exportModel("obj"));
     byId("partIntelPanelClose")?.addEventListener("click",()=>closeFloatingPanels());byId("partExplodeToggle")?.addEventListener("click",()=>toggleExplodedView());
     byId("partExplosionDistance")?.addEventListener("input",event=>{explosionDistance=Math.max(1,Number(event.target.value)||35);byId("partExplosionValue").textContent=`${Math.round(explosionDistance)} mm`;if(explodedViewActive)syncViewportCreatorScene();});
     byId("partReportExport")?.addEventListener("click",exportPartReport);byId("partSnapshot")?.addEventListener("click",saveSnapshot);
@@ -2109,7 +2135,7 @@
           else if(event?.type==="geometry-component-selected") { window.ContinuumGeometryStudio?.handlePick?.(clone(event.face),Boolean(event.shift)); }
           else if(event?.type==="geometry-component-missed") { window.ContinuumGeometryStudio?.handleMiss?.(); }
           else if(event?.type==="face-sketch-rejected") notify(event.reason || "Choose a planar face for sketching.",true);
-          else if(event?.type==="face-sketch-missed") notify("No creator solid face was selected. Click directly on a visible solid.",true);
+          else if(event?.type==="face-sketch-missed") notify("Nothing was there. Click a flat face on a part, or pick Ground, Front or Side.",true);
         }
       });
     } catch(error) {
@@ -2120,6 +2146,7 @@
     sketchStudio = new window.ContinuumSketchStudio({
       notify,
       onCreate:applyEntitySketchFeature,
+      targetFor:face=>{const id=sketchStudio?.editingObject?.feature?.target_id||face?.objectId;const item=id?workingCreatorScene.find(row=>row.id===id):null;return item?Object.assign(clone(item),{visible:true}):null;},
       onClose:()=>{selectedSketchFace=null;viewport?.clearSelectedFace?.();setToolMode("select");}
     });
 

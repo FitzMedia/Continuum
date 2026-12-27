@@ -470,13 +470,14 @@
     const triangleCount = Math.floor(mesh.indices.length / 3);
     const buffer = new ArrayBuffer(84 + triangleCount * 50);
     const view = new DataView(buffer);
-    const header = new TextEncoder().encode(`SENTRA Continuum inferred draft · ${name}`.slice(0, 80));
+    const header = new TextEncoder().encode(`Z-up mm Continuum inferred draft ${name}`.slice(0, 80));
     new Uint8Array(buffer, 0, header.length).set(header);
     view.setUint32(80, triangleCount, true);
     let offset = 84;
     for (let t = 0; t < triangleCount; t += 1) {
       const ids = [mesh.indices[t * 3], mesh.indices[t * 3 + 1], mesh.indices[t * 3 + 2]];
-      const points = ids.map(id => [mesh.positions[id * 3], mesh.positions[id * 3 + 1], mesh.positions[id * 3 + 2]]);
+      // Y-up in Continuum, Z-up on a print bed: (x, y, z) -> (x, -z, y).
+      const points = ids.map(id => [mesh.positions[id * 3], -mesh.positions[id * 3 + 2], mesh.positions[id * 3 + 1]]);
       const normal = normalForTriangle(points[0], points[1], points[2]);
       for (const value of normal) { view.setFloat32(offset, value, true); offset += 4; }
       for (const point of points) for (const value of point) { view.setFloat32(offset, value, true); offset += 4; }

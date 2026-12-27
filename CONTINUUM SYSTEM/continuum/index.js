@@ -24,6 +24,10 @@ const ASSET_ROUTE_PREFIX = "/api/sentra/continuum/assets/";
 // served, so the asset route can never be used to read other files.
 const BROWSER_ASSETS = new Set([
   "continuum.css",
+  "look.js",
+  "icons.js",
+  "fonts/instrument-sans-latin.woff2",
+  "fonts/instrument-sans-latin-ext.woff2",
   "render-nodes.js",
   "render-kernel.js",
   "material-graph.js",
@@ -45,6 +49,9 @@ const BROWSER_ASSETS = new Set([
   "sketch-kernel.js",
   "csg-engine.js",
   "fillet-engine.js",
+  "print-export.js",
+  "face-merge.js",
+  "extrude-panel.js",
   "adaptive-mount-engine.js",
   "continuum-one.js",
   "studio3d-tools.js",
@@ -106,7 +113,7 @@ function sendHtml(res, html) {
 function sendJavaScript(res, file) {
   const bytes = fs.readFileSync(file);
   res.writeHead(200, {
-    "Content-Type": file.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8",
+    "Content-Type": file.endsWith(".css") ? "text/css; charset=utf-8" : file.endsWith(".woff2") ? "font/woff2" : "text/javascript; charset=utf-8",
     "Content-Length": bytes.length,
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",

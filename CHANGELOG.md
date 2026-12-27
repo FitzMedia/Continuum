@@ -2,6 +2,25 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased: printing, extrude and a new look
+
+**Printing**
+- STL and OBJ now stand upright for slicers (Z up). Choose "Animation and game apps" in Model Files for Y up.
+- New: export any model as 3MF, with real units and colour.
+- New: open PLY files from 3D scanners.
+- Cuts now rebuild whole flat faces (`face-merge.js`), so models have far fewer triangles and crossing holes no longer leave gaps.
+
+**Extrude**
+- Start a sketch on the Ground, Front or Side plane, with nothing in the scene.
+- Live 3D preview with an arrow you drag to set the depth. Arrow keys work too.
+- One side, both sides or through all, plus a draft angle.
+
+**Look**
+- New theme: graphite panels, one colour per studio, bundled Instrument Sans typeface, drawn icons, sentence case.
+- New Home screen. The Grid button is back on the left toolbar.
+- Fixed: left toolbar cut off, Blueprint toolbar floating mid-page, Image Forge menus hidden behind empty views.
+- New files: `look.js` (shapes, spacing), `icons.js`, theme colours at the top of `continuum.css`, `THIRD_PARTY_NOTICES.md`.
+
 ## Unreleased — Pictures for Sentra
 
 - **scene-render.js:** renders any Continuum scene to a PNG outside the browser with the same path tracer and denoiser as Rendering › Render, using the scene's first shot or camera, or an automatic three-quarter view that frames everything. Hard edges keep crisp shading. Sentra's workbench uses it to show a picture of every part and scene she builds.

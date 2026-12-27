@@ -39,20 +39,20 @@
   ];
 
   const CSS = `
-.forgeStepBar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:10px 12px;margin:0 0 10px;border-bottom:1px solid #1f2b30;background:#071012}
+.forgeStepBar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:10px 12px;margin:0 0 10px;border-bottom:1px solid rgb(var(--line-rgb));background:rgb(var(--bg1-rgb))}
 .forgeStepBar ol{display:flex;gap:4px;margin:0;padding:0;list-style:none}
-.forgeStepBar button.forgeStep{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 8px;border:1px solid #24343a;border-radius:999px;background:#0b1518;color:#9fb3ad;font:600 13px/1 Inter,Segoe UI,Arial,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
-.forgeStepBar button.forgeStep b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#16242a;color:#cfe3dd;font-size:12px}
-.forgeStepBar button.forgeStep:hover{color:#e8f2ef;border-color:#355058}
-.forgeStepBar button.forgeStep[aria-current="step"]{color:#f2f8f6;border-color:rgba(98,217,187,.6);background:rgba(98,217,187,.09)}
-.forgeStepBar button.forgeStep[aria-current="step"] b{background:var(--signal,#62d9bb);color:#062019}
-.forgeStepBar button.forgeStep.done b{background:#1f4d42;color:#bff3e4}
+.forgeStepBar button.forgeStep{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 8px;border:1px solid rgb(var(--line-rgb));border-radius:999px;background:rgb(var(--bg1-rgb));color:var(--soft);font:600 13px/1 var(--font);letter-spacing:0;text-transform:none;cursor:pointer}
+.forgeStepBar button.forgeStep b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgb(var(--bg3-rgb));color:var(--text);font-size:12px}
+.forgeStepBar button.forgeStep:hover{color:var(--text);border-color:rgb(var(--line2-rgb))}
+.forgeStepBar button.forgeStep[aria-current="step"]{color:var(--text);border-color:rgb(var(--accent-rgb) / 0.6);background:rgb(var(--accent-rgb) / 0.09)}
+.forgeStepBar button.forgeStep[aria-current="step"] b{background:var(--signal,rgb(var(--accent-rgb)));color:var(--on-accent)}
+.forgeStepBar button.forgeStep.done b{background:rgb(var(--line-rgb));color:var(--text)}
 .forgeStepBar button.forgeStep.done b:after{content:"✓"}
 .forgeStepBar button.forgeStep.done b span{display:none}
-.forgeStepHint{flex:1;min-width:0;margin-left:10px;color:#9fb3ad;font:500 13px/1.35 Inter,Segoe UI,Arial,sans-serif}
+.forgeStepHint{flex:1;min-width:0;margin-left:10px;color:var(--soft);font:500 13px/1.35 var(--font)}
 .forgeStepNav{display:flex;gap:6px}
-.forgeStepNav button{height:34px;padding:0 14px;border-radius:8px;border:1px solid #2b3d43;background:transparent;color:#dbe6e2;font:600 13px/1 Inter,Segoe UI,Arial,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
-.forgeStepNav button.primary{border-color:transparent;background:var(--signal,#62d9bb);color:#062019}
+.forgeStepNav button{height:34px;padding:0 14px;border-radius:8px;border:1px solid rgb(var(--line2-rgb));background:transparent;color:var(--text);font:600 13px/1 var(--font);letter-spacing:0;text-transform:none;cursor:pointer}
+.forgeStepNav button.primary{border-color:transparent;background:var(--signal,rgb(var(--accent-rgb)));color:var(--on-accent)}
 .forgeStepNav button:disabled{opacity:.35;cursor:default}
 .forgeStepHidden{display:none!important}
 /* Step controls sit above the images; detail panels below them. */

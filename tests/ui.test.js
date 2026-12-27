@@ -52,6 +52,58 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await context.close();
   });
 
+  await t.test("sketch on an empty plane, drag to extrude, cut through, save 3MF", async () => {
+    const { page, context, errors } = await openPage();
+    await page.click("[data-sketch-start]");
+    await page.click("#sketchPlaneGround");
+    await page.waitForTimeout(400);
+    const canvas = await page.locator("#studioCanvas").boundingBox();
+    const at = (x, y) => page.mouse.click(canvas.x + canvas.width / 2 + x, canvas.y + canvas.height / 2 + y);
+    await page.click('[data-studio-tool="rectangle"]'); await at(-150, -100); await at(150, 100);
+    await page.click('[data-studio-tool="circle"]'); await at(0, 0); await at(50, 0);
+    await page.fill("#studioDraft", "8");
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#studioOperation option[value="cut"]').isDisabled(), true, "nothing to cut yet");
+    const preview = await page.locator("#studioPreview").boundingBox();
+    const handle = await page.evaluate(() => window.ContinuumSketchStudio.instance.extrudePreview.handle());
+    await page.mouse.move(preview.x + handle[0], preview.y + handle[1]); await page.mouse.down();
+    await page.mouse.move(preview.x + handle[0], preview.y + handle[1] - 30, { steps: 5 }); await page.mouse.up();
+    assert.ok(Number(await page.inputValue("#studioDepth")) > 10, "dragging the arrow up makes it deeper");
+    await page.click("#studioCreateFeature");
+    await page.waitForTimeout(500);
+    await page.click("#toolSketch"); await page.click("#sketchPlaneFront"); await page.waitForTimeout(400);
+    await page.click('[data-studio-tool="circle"]'); await at(0, -30); await at(12, -30);
+    await page.selectOption("#studioOperation", "cut"); await page.selectOption("#studioExtent", "through");
+    await page.waitForTimeout(400);
+    assert.equal(await page.getAttribute("#studioPreview", "data-ready"), "yes");
+    await page.click("#studioCreateFeature");
+    await page.waitForTimeout(500);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => document.querySelector("#modelExport3mf").click())]);
+    assert.match(download.suggestedFilename(), /\.3mf$/);
+    assert.match(await page.textContent("#notice"), /sealed and ready to slice/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("the look: studio colour, drawn icons, bundled typeface, sentence case", async () => {
+    const { page, context, errors } = await openPage();
+    const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--accent-rgb").trim());
+    await openStudio(page, "main-3d"); const model = await accent();
+    await openStudio(page, "drawing"); assert.notEqual(await accent(), model);
+    const facts = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const visible = e => e.offsetParent !== null;
+      return {
+        font: document.fonts.check('13px "Instrument Sans"') && [...document.fonts].some(f => f.status === "loaded"),
+        plain: [...document.querySelectorAll(".drawingTool, .toolRail .toolButton")].filter(b => visible(b) && !b.querySelector("svg")).map(b => b.id || b.dataset.drawingTool),
+        shouting: [...document.querySelectorAll("button")].filter(b => visible(b) && /^[A-Z]{4,}( [A-Z]{2,})*$/.test(b.textContent.trim())).map(b => b.textContent.trim())
+      };
+    });
+    assert.deepEqual(facts, { font: true, plain: [], shouting: [] });
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   const commands = listCommands(readEmbeddedProfiles());
   for (const profile of Object.keys(OPEN_STUDIO)) {
     await t.test(`${profile}: every implemented menu command runs without errors`, async () => {
@@ -325,7 +377,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await page.click('[data-studio-tab="forge"]');
     await page.waitForTimeout(500);
     const forgeText = await page.$eval("#imageForgePanel", node => node.innerText);
-    assert.ok(forgeText.includes("FRONT · NEEDED"), "view header uses plain words");
+    assert.ok(forgeText.includes("Front · Needed"), "view header uses plain words");
     assert.ok(!forgeText.includes("REQUIRED X/Z"));
     assert.equal(await page.isVisible(".csm-capability"), false, "REAL + PLANNED badge hidden");
     // Text that modules write later is rewritten too; unrelated text is left alone.
@@ -1057,6 +1109,9 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
 
     // Paint: a full-strength stroke on one vertex for the Hips influence.
     await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), mesh);
+    // Frame the model: a corner behind the camera has no place on screen to paint.
+    await page.evaluate(() => window.ContinuumCreatorAPI.viewport().fit());
+    await page.waitForTimeout(300);
     await runMenu("Paint Skin Weights");
     const painted = await page.evaluate(id => {
       const RS = window.ContinuumRigStudio, api = window.ContinuumCreatorAPI, v = api.viewport(), o = api.objectById(id);

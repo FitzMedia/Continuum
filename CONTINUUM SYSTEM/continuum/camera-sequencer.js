@@ -17,37 +17,37 @@
   const $ = (sel, scope = root) => scope?.querySelector(sel);
 
   const STYLE = `
-.csqDock{position:fixed;left:0;right:0;bottom:0;height:248px;z-index:109;display:none;grid-template-rows:42px minmax(0,1fr);background:#071013;border-top:1px solid #22343a;color:#dbe6e2;font:500 13px/1.35 Inter,Segoe UI,system-ui,sans-serif;box-shadow:0 -12px 32px rgba(0,0,0,.45)}
+.csqDock{position:fixed;left:0;right:0;bottom:0;height:248px;z-index:109;display:none;grid-template-rows:42px minmax(0,1fr);background:rgb(var(--bg1-rgb));border-top:1px solid rgb(var(--line-rgb));color:var(--text);font:500 13px/1.35 var(--font);box-shadow:0 -12px 32px rgba(0,0,0,.45)}
 .csqDock.open{display:grid}
-.csqHeader{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #1c272b;background:#0a1114}
+.csqHeader{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid rgb(var(--line-rgb));background:rgb(var(--bg1-rgb))}
 .csqHeader strong{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;margin-right:4px}
-.csqStatus{flex:1;min-width:0;color:#8fa6a0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.csqBtn{height:28px;padding:0 11px;border:1px solid #2b3d43;border-radius:7px;background:transparent;color:#dbe6e2;font:600 12px Inter,Segoe UI,sans-serif;cursor:pointer;white-space:nowrap}
-.csqBtn:hover{background:rgba(255,255,255,.05)}.csqBtn.primary{border-color:transparent;background:var(--signal,#62d9bb);color:#062019}
+.csqStatus{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csqBtn{height:28px;padding:0 11px;border:1px solid rgb(var(--line2-rgb));border-radius:7px;background:transparent;color:var(--text);font:600 12px var(--font);cursor:pointer;white-space:nowrap}
+.csqBtn:hover{background:rgba(255,255,255,.05)}.csqBtn.primary{border-color:transparent;background:var(--signal,rgb(var(--accent-rgb)));color:var(--on-accent)}
 .csqBtn:disabled{opacity:.4;cursor:default}
-.csqIcon{width:28px;height:28px;border:1px solid #2a3a40;border-radius:6px;background:transparent;color:#c4d2cd;cursor:pointer}
+.csqIcon{width:28px;height:28px;border:1px solid rgb(var(--line2-rgb));border-radius:6px;background:transparent;color:var(--soft);cursor:pointer}
 .csqBody{display:grid;grid-template-columns:minmax(0,1fr) 270px;min-height:0}
 .csqTrackWrap{position:relative;overflow-x:auto;overflow-y:hidden;padding:0 12px}
-.csqRuler{position:relative;height:26px;border-bottom:1px solid #1c272b;cursor:ew-resize;user-select:none}
-.csqTick{position:absolute;top:0;height:100%;border-left:1px solid #1f2e33;color:#6f8781;font-size:10.5px;padding:2px 0 0 3px}
+.csqRuler{position:relative;height:26px;border-bottom:1px solid rgb(var(--line-rgb));cursor:ew-resize;user-select:none}
+.csqTick{position:absolute;top:0;height:100%;border-left:1px solid rgb(var(--line-rgb));color:var(--muted);font-size:11.5px;padding:2px 0 0 3px}
 .csqTrack{position:relative;height:92px;margin-top:12px}
-.csqShot{position:absolute;top:0;height:100%;box-sizing:border-box;border:1px solid #2d4a52;border-radius:8px;background:linear-gradient(#123038,#0e2328);padding:6px 8px;overflow:hidden;cursor:grab;user-select:none}
-.csqShot.selected{border-color:var(--signal,#62d9bb);box-shadow:inset 0 0 0 1px var(--signal,#62d9bb)}
-.csqShot.off{opacity:.45;background:repeating-linear-gradient(135deg,#0e2328 0 6px,#0b1b1f 6px 12px)}
-.csqShot b{display:block;font:650 12px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.csqShot span{display:block;color:#8fb0a8;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csqShot{position:absolute;top:0;height:100%;box-sizing:border-box;border:1px solid rgb(var(--line2-rgb));border-radius:8px;background:linear-gradient(rgb(var(--bg3-rgb)),rgb(var(--bg2-rgb)));padding:6px 8px;overflow:hidden;cursor:grab;user-select:none}
+.csqShot.selected{border-color:var(--signal,rgb(var(--accent-rgb)));box-shadow:inset 0 0 0 1px var(--signal,rgb(var(--accent-rgb)))}
+.csqShot.off{opacity:.45;background:repeating-linear-gradient(135deg,rgb(var(--bg2-rgb)) 0 6px,rgb(var(--bg2-rgb)) 6px 12px)}
+.csqShot b{display:block;font:650 12px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csqShot span{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .csqShot.dragging{opacity:.7;cursor:grabbing;z-index:2}
-.csqHead{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#f2c14e;pointer-events:none;z-index:3}
-.csqEmpty{position:absolute;inset:40px 12px 0;display:grid;place-items:center;color:#6f8781;text-align:center}
+.csqHead{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgb(var(--warn-rgb));pointer-events:none;z-index:3}
+.csqEmpty{position:absolute;inset:40px 12px 0;display:grid;place-items:center;color:var(--muted);text-align:center}
 .csqEmpty[hidden]{display:none}
-.csqSide{overflow-x:hidden;overflow-y:auto;min-width:0;border-left:1px solid #1c272b;background:#081013;padding:10px 12px;display:grid;align-content:start;gap:8px}
-.csqSide label{display:grid;gap:3px;min-width:0;color:#8fa6a0;font-size:11.5px}
+.csqSide{overflow-x:hidden;overflow-y:auto;min-width:0;border-left:1px solid rgb(var(--line-rgb));background:rgb(var(--bg1-rgb));padding:10px 12px;display:grid;align-content:start;gap:8px}
+.csqSide label{display:grid;gap:3px;min-width:0;color:var(--muted);font-size:11.5px}
 .csqSide .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
-.csqSide input,.csqSide select{box-sizing:border-box;width:100%;min-width:0;height:28px;border:1px solid #2a3a40;border-radius:6px;background:#0d1619;color:#dbe6e2;font:500 12.5px Inter,Segoe UI,sans-serif;padding:0 6px}
-.csqSide .chk{display:flex;align-items:center;gap:6px;color:#b8c9c4}
+.csqSide input,.csqSide select{box-sizing:border-box;width:100%;min-width:0;height:28px;border:1px solid rgb(var(--line2-rgb));border-radius:6px;background:rgb(var(--bg1-rgb));color:var(--text);font:500 12.5px var(--font);padding:0 6px}
+.csqSide .chk{display:flex;align-items:center;gap:6px;color:var(--soft)}
 .csqSide .chk input{width:auto;height:auto}
 .csqSide .btns{display:flex;flex-wrap:wrap;gap:6px}
-.csqHint{color:#6f8781;font-size:11.5px;line-height:1.45}
+.csqHint{color:var(--muted);font-size:11.5px;line-height:1.45}
 #csqCommands{display:none}`;
 
   let root = null, selectedShot = null, seqFrame = 1, playing = false, playHandle = 0, drag = null;

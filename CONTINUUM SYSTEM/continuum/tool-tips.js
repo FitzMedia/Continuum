@@ -311,12 +311,12 @@
     doc.body.appendChild(tip);
     const style = doc.createElement("style");
     style.textContent = `
-.ctTip{position:fixed;z-index:6000;pointer-events:none;max-width:260px;padding:7px 9px;border-radius:7px;border:1px solid rgba(98,217,187,.40);background:#0c1416;color:#e8f2ef;box-shadow:0 10px 28px rgba(0,0,0,.55);font:500 12px/1.35 Inter,Segoe UI,system-ui,sans-serif;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}
+.ctTip{position:fixed;z-index:6000;pointer-events:none;max-width:260px;padding:7px 9px;border-radius:7px;border:1px solid rgb(var(--accent-rgb) / 0.4);background:rgb(var(--bg1-rgb));color:var(--text);box-shadow:0 10px 28px rgba(0,0,0,.55);font:500 12px/1.35 var(--font);opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}
 .ctTip.show{opacity:1;transform:none}
 .ctTip .ctHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.ctTip strong{font-weight:650;color:#f4faf8}
-.ctTip kbd{flex:0 0 auto;padding:1px 6px;border:1px solid #3a4b50;border-bottom-width:2px;border-radius:4px;background:#141e21;color:#cfe3dd;font:600 11px/1.5 ui-monospace,Consolas,monospace}
-.ctTip small{display:block;margin-top:3px;color:#9fb5af;font-size:11.5px}
+.ctTip strong{font-weight:650;color:var(--text)}
+.ctTip kbd{flex:0 0 auto;padding:1px 6px;border:1px solid rgb(var(--line2-rgb));border-bottom-width:2px;border-radius:4px;background:rgb(var(--bg2-rgb));color:var(--text);font:600 11.5px/1.5 ui-monospace,Consolas,monospace}
+.ctTip small{display:block;margin-top:3px;color:var(--soft);font-size:11.5px}
 .dsTooltip{display:none!important}`;
     doc.head.appendChild(style);
     return tip;

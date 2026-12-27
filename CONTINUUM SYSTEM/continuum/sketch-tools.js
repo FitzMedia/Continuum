@@ -24,15 +24,15 @@
     extend: "Click near the end of a line to extend it to the next boundary."
   };
   const CSS = `
-.sketchToolGrid .sketchTool.newTool{border-color:#2f4a58}
+.sketchToolGrid .sketchTool.newTool{border-color:rgb(var(--line2-rgb))}
 .sketchModify{display:grid;gap:6px}
 .sketchModify .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sketchModify .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.sketchModify label{display:block;color:#7f96a3;font-size:11px;margin-bottom:2px}
-.sketchModify input,.sketchModify select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #29414f;background:#050a0e;color:#d9e7ee;border-radius:6px;padding:5px 4px;font-size:11.5px}
+.sketchModify label{display:block;color:var(--muted);font-size:11.5px;margin-bottom:2px}
+.sketchModify input,.sketchModify select{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgb(var(--line2-rgb));background:rgb(var(--bg0-rgb));color:var(--text);border-radius:6px;padding:5px 4px;font-size:11.5px}
 .sketchModify .row>*{min-width:0}
-.sketchModify .check input{width:auto;flex:none;accent-color:#75e7ca}
-.sketchModify .check{display:flex;align-items:center;gap:5px;color:#9fb4bf;font-size:11px}
+.sketchModify .check input{width:auto;flex:none;accent-color:rgb(var(--accent-rgb))}
+.sketchModify .check{display:flex;align-items:center;gap:5px;color:var(--soft);font-size:11.5px}
 .sketchUndoBar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
 `;
 
@@ -226,13 +226,13 @@
       if (entity.construction) ctx.setLineDash([6, 4]);
       if (entity.type === "point") {
         const s = studio.worldToScreen(entity.p);
-        ctx.strokeStyle = selected ? "#f2c66d" : "#a4efe0"; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = selected ? "#ffffff" : "#f4d060"; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(s[0] - 5, s[1]); ctx.lineTo(s[0] + 5, s[1]); ctx.moveTo(s[0], s[1] - 5); ctx.lineTo(s[0], s[1] + 5); ctx.stroke();
       } else if (entity.type === "ellipse") {
         const pts = K().tessellateEntity(entity, 96).map(p => studio.worldToScreen(p));
-        ctx.strokeStyle = selected ? "#f2c66d" : (entity.fixed ? "#9da9ff" : "#75e7ca"); ctx.lineWidth = selected ? 2.2 : 1.5;
+        ctx.strokeStyle = selected ? "#ffffff" : (entity.fixed ? "#94aaff" : "#f4d060"); ctx.lineWidth = selected ? 2.2 : 1.5;
         ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.stroke();
-        const c = studio.worldToScreen(entity.c); ctx.fillStyle = selected ? "#f2c66d" : "#a4efe0"; ctx.fillRect(c[0] - 3, c[1] - 3, 6, 6);
+        const c = studio.worldToScreen(entity.c); ctx.fillStyle = selected ? "#ffffff" : "#f4d060"; ctx.fillRect(c[0] - 3, c[1] - 3, 6, 6);
       } else {
         if (entity.construction) ctx.globalAlpha = 0.7;
         originalDrawEntity(ctx, entity, selected);

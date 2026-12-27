@@ -227,25 +227,25 @@
 
   // ---------- Effects panel ----------
   const STYLE = `
-.fxPanel{position:fixed;right:12px;top:120px;width:320px;max-height:calc(100vh - 140px);z-index:108;display:none;flex-direction:column;border:1px solid #22343a;border-radius:12px;background:#081013;color:#dbe6e2;font:500 12.5px/1.35 Inter,Segoe UI,system-ui,sans-serif;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+.fxPanel{position:fixed;right:12px;top:120px;width:320px;max-height:calc(100vh - 140px);z-index:108;display:none;flex-direction:column;border:1px solid rgb(var(--line-rgb));border-radius:12px;background:rgb(var(--bg1-rgb));color:var(--text);font:500 12.5px/1.35 var(--font);box-shadow:0 18px 44px rgba(0,0,0,.55)}
 .fxPanel.open{display:flex}
-.fxHead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #1c272b}
+.fxHead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgb(var(--line-rgb))}
 .fxHead strong{flex:1;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .fxBody{overflow:auto;padding:8px 12px 14px;display:grid;gap:10px}
-.fxBody h4{margin:6px 0 0;color:#8fa6a0;font:700 10.5px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase}
+.fxBody h4{margin:6px 0 0;color:var(--muted);font:700 11.5px var(--font);letter-spacing:.09em;text-transform:uppercase}
 .fxGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px}
-.fxGrid label{display:grid;gap:3px;min-width:0;color:#8fa6a0;font-size:11.5px}
+.fxGrid label{display:grid;gap:3px;min-width:0;color:var(--muted);font-size:11.5px}
 .fxGrid label.wide{grid-column:1 / -1}
-.fxGrid label.chk{display:flex;align-items:center;gap:6px;color:#c4d4cf}
-.fxPanel input,.fxPanel select{box-sizing:border-box;width:100%;min-width:0;height:27px;border:1px solid #2a3a40;border-radius:6px;background:#0d1619;color:#dbe6e2;font:500 12px Inter,sans-serif;padding:0 6px}
+.fxGrid label.chk{display:flex;align-items:center;gap:6px;color:var(--soft)}
+.fxPanel input,.fxPanel select{box-sizing:border-box;width:100%;min-width:0;height:27px;border:1px solid rgb(var(--line2-rgb));border-radius:6px;background:rgb(var(--bg1-rgb));color:var(--text);font:500 12px var(--font);padding:0 6px}
 .fxPanel label.chk input{width:auto;height:auto}
-.fxBtn{height:28px;padding:0 10px;border:1px solid #2b3d43;border-radius:7px;background:transparent;color:#dbe6e2;font:600 12px Inter,sans-serif;cursor:pointer}
-.fxBtn:hover{background:rgba(255,255,255,.05)}.fxBtn.primary{border-color:transparent;background:var(--signal,#62d9bb);color:#062019}
+.fxBtn{height:28px;padding:0 10px;border:1px solid rgb(var(--line2-rgb));border-radius:7px;background:transparent;color:var(--text);font:600 12px var(--font);cursor:pointer}
+.fxBtn:hover{background:rgba(255,255,255,.05)}.fxBtn.primary{border-color:transparent;background:var(--signal,rgb(var(--accent-rgb)));color:var(--on-accent)}
 .fxRow{display:flex;flex-wrap:wrap;gap:6px}
-.fxList button{display:flex;width:100%;justify-content:space-between;gap:8px;margin:2px 0;padding:5px 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:#cfe0da;font:500 12px Inter,sans-serif;cursor:pointer;text-align:left}
-.fxList button.active{border-color:var(--signal,#62d9bb)}
-.fxList small{color:#6f8781}
-.fxHint{color:#6f8781;font-size:11.5px;line-height:1.45}
+.fxList button{display:flex;width:100%;justify-content:space-between;gap:8px;margin:2px 0;padding:5px 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text);font:500 12px var(--font);cursor:pointer;text-align:left}
+.fxList button.active{border-color:var(--signal,rgb(var(--accent-rgb)))}
+.fxList small{color:var(--muted)}
+.fxHint{color:var(--muted);font-size:11.5px;line-height:1.45}
 #fxCommands{display:none}`;
   let root = null, focusId = null;
   const kindOf = o => o.rig?.kind === "particles" ? "Particles" : o.rig?.kind === "liquid" ? "Liquid" : o.rig?.kind === "smoke" ? (Number(o.rig.fuel) > 0 ? "Fire" : "Smoke") : o.rig?.kind === "field" ? `${o.rig.type || "turbulence"} field` : o.fx?.rigid ? (o.fx.rigid.type === "passive" ? "Passive rigid body" : "Rigid body") : o.fx?.cloth ? "Cloth" : o.fx?.rope ? "Rope" : o.fx?.hair ? "Hair" : o.fx?.collider ? "Collider" : "";

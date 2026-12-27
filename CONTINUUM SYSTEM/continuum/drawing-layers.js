@@ -16,30 +16,30 @@
 
   const CSS = `
 .drawingSelectionOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:2}
-.drawingRuler{position:absolute;z-index:6;background:#0d1316;pointer-events:auto;cursor:crosshair}
-.drawingRuler.top{left:18px;top:0;width:calc(100% - 33px);height:18px;border-bottom:1px solid #2a353a}
-.drawingRuler.left{top:18px;left:0;width:18px;height:calc(100% - 33px);border-right:1px solid #2a353a}
+.drawingRuler{position:absolute;z-index:6;background:rgb(var(--bg1-rgb));pointer-events:auto;cursor:crosshair}
+.drawingRuler.top{left:18px;top:0;width:calc(100% - 33px);height:18px;border-bottom:1px solid rgb(var(--line-rgb))}
+.drawingRuler.left{top:18px;left:0;width:18px;height:calc(100% - 33px);border-right:1px solid rgb(var(--line-rgb))}
 .drawingStudio:not(.hideRulers) .drawingNavigator{left:28px;top:28px}
-.drawingRulerCorner{position:absolute;left:0;top:0;width:18px;height:18px;z-index:7;background:#0d1316;border-right:1px solid #2a353a;border-bottom:1px solid #2a353a}
+.drawingRulerCorner{position:absolute;left:0;top:0;width:18px;height:18px;z-index:7;background:rgb(var(--bg1-rgb));border-right:1px solid rgb(var(--line-rgb));border-bottom:1px solid rgb(var(--line-rgb))}
 .drawingStudio.hideRulers .drawingRuler,.drawingStudio.hideRulers .drawingRulerCorner{display:none}
 #drawingStudio[aria-hidden="true"] .drawingRuler,#drawingStudio[aria-hidden="true"] .drawingRulerCorner{pointer-events:none!important;visibility:hidden}
-.drawingSelectPanel{position:absolute;right:14px;top:44px;z-index:9;width:236px;border:1px solid #3b4b52;border-radius:9px;background:rgba(9,13,16,.97);box-shadow:0 18px 50px rgba(0,0,0,.6);padding:9px;display:none}
+.drawingSelectPanel{position:absolute;right:14px;top:44px;z-index:9;width:236px;border:1px solid rgb(var(--line2-rgb));border-radius:9px;background:rgb(var(--bg1-rgb) / 0.97);box-shadow:0 18px 50px rgba(0,0,0,.6);padding:9px;display:none}
 .drawingSelectPanel.open{display:block}
-.drawingSelectPanel h3{margin:0 0 7px;color:#62d9bb;font-size:11px;letter-spacing:.14em}
-.drawingSelectPanel .row{display:grid;grid-template-columns:72px minmax(0,1fr) 30px;align-items:center;gap:5px;margin:5px 0;color:#8f9ba2;font-size:11px}
-.drawingSelectPanel .row input[type=range]{accent-color:#62d9bb;width:100%}
-.drawingSelectPanel .row output{color:#d9e4e0;text-align:right}
+.drawingSelectPanel h3{margin:0 0 7px;color:rgb(var(--accent-rgb));font-size:11.5px;letter-spacing:.14em}
+.drawingSelectPanel .row{display:grid;grid-template-columns:72px minmax(0,1fr) 30px;align-items:center;gap:5px;margin:5px 0;color:var(--muted);font-size:11.5px}
+.drawingSelectPanel .row input[type=range]{accent-color:rgb(var(--accent-rgb));width:100%}
+.drawingSelectPanel .row output{color:var(--text);text-align:right}
 .drawingSelectPanel .actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
-.drawingSelectPanel button{border:1px solid #3a484e;background:#141d21;color:#dce5e0;border-radius:5px;padding:6px;font-size:11px;font-weight:800}
-.drawingSelectPanel .swatch{display:flex;align-items:center;gap:6px;color:#8f9ba2;font-size:11px}
-.drawingSelectPanel .swatch input{width:40px;height:20px;padding:0;border:1px solid #364247;background:none}
+.drawingSelectPanel button{border:1px solid rgb(var(--line2-rgb));background:rgb(var(--bg2-rgb));color:var(--text);border-radius:5px;padding:6px;font-size:11.5px;font-weight:800}
+.drawingSelectPanel .swatch{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11.5px}
+.drawingSelectPanel .swatch input{width:40px;height:20px;padding:0;border:1px solid rgb(var(--line2-rgb));background:none}
 .drawingHistory{display:grid;gap:2px;max-height:180px;overflow:auto;margin-bottom:6px}
-.drawingHistory button{display:flex;justify-content:space-between;gap:6px;text-align:left;border:1px solid #273238!important;background:#0c1215!important;color:#aeb9be!important;padding:4px 6px!important;font-size:11px!important;font-weight:600!important;border-radius:4px!important}
-.drawingHistory button.current{border-color:#62d9bb!important;color:#dff8f0!important}
+.drawingHistory button{display:flex;justify-content:space-between;gap:6px;text-align:left;border:1px solid rgb(var(--line-rgb))!important;background:rgb(var(--bg1-rgb))!important;color:var(--soft)!important;padding:4px 6px!important;font-size:11.5px!important;font-weight:600!important;border-radius:4px!important}
+.drawingHistory button.current{border-color:rgb(var(--accent-rgb))!important;color:var(--text)!important}
 .drawingHistory button.future{opacity:.45}
-.drawingHistory button span{color:#68777e}
-.layerItem .layerKind{display:inline-block;margin-right:4px;padding:0 3px;border:1px solid #3d4c53;border-radius:3px;font-size:10px;color:#9cc;letter-spacing:.06em;vertical-align:1px}
-.layerItem.clippedLayer strong:before{content:"↳ ";color:#62d9bb}
+.drawingHistory button span{color:var(--muted)}
+.layerItem .layerKind{display:inline-block;margin-right:4px;padding:0 3px;border:1px solid rgb(var(--line2-rgb));border-radius:3px;font-size:11.5px;color:var(--soft);letter-spacing:.06em;vertical-align:1px}
+.layerItem.clippedLayer strong:before{content:"↳ ";color:rgb(var(--accent-rgb))}
 `;
 
   function attach(studio) {

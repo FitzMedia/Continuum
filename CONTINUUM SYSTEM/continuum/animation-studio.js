@@ -113,33 +113,33 @@
 
   // ---------- Timeline UI -----------------------------------------------------
   const css = `
-#animTimeline{position:absolute;left:8px;right:236px;bottom:34px;z-index:30;display:none;grid-template-columns:auto 52px minmax(0,1fr) 52px auto;gap:6px;align-items:center;padding:6px 8px;background:rgba(8,15,17,.92);border:1px solid rgba(90,220,200,.28);border-radius:6px;font-family:inherit;color:#cfe3df}
+#animTimeline{position:absolute;left:8px;right:236px;bottom:34px;z-index:30;display:none;grid-template-columns:auto 52px minmax(0,1fr) 52px auto;gap:6px;align-items:center;padding:6px 8px;background:rgb(var(--bg1-rgb) / 0.92);border:1px solid rgb(var(--accent-rgb) / 0.28);border-radius:6px;font-family:inherit;color:var(--text)}
 #animTimeline.open{display:grid}
-#animTimeline button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;min-width:24px;height:24px;padding:0 6px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer}
+#animTimeline button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;min-width:24px;height:24px;padding:0 6px;border:1px solid rgb(var(--accent-rgb) / 0.3);background:rgb(var(--bg3-rgb) / 0.85);color:var(--text);border-radius:3px;cursor:pointer}
 #animTimeline button.active{background:rgba(220,70,70,.45);border-color:#e66}
-#animTimeline input,#animTimeline select{width:100%;box-sizing:border-box;height:24px;background:#0b1416;border:1px solid #2a3b3d;color:#e4f0ee;border-radius:3px;font-size:12.5px;padding:0 4px;font-family:inherit}
+#animTimeline input,#animTimeline select{width:100%;box-sizing:border-box;height:24px;background:rgb(var(--bg1-rgb));border:1px solid rgb(var(--line2-rgb));color:var(--text);border-radius:3px;font-size:12.5px;padding:0 4px;font-family:inherit}
 .animGroup{display:flex;gap:3px;align-items:center}
 #animTrack{width:100%;height:30px;display:block;cursor:pointer}
-#animWindow{position:absolute;left:70px;bottom:100px;width:min(820px,calc(100% - 320px));height:360px;z-index:31;display:none;flex-direction:column;background:rgba(8,15,17,.96);border:1px solid rgba(90,220,200,.35);border-radius:6px;color:#cfe3df;font-family:inherit}
+#animWindow{position:absolute;left:70px;bottom:100px;width:min(820px,calc(100% - 320px));height:360px;z-index:31;display:none;flex-direction:column;background:rgb(var(--bg1-rgb) / 0.96);border:1px solid rgb(var(--accent-rgb) / 0.35);border-radius:6px;color:var(--text);font-family:inherit}
 #animWindow.open{display:flex}
 #animWindow header{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.07);cursor:move}
-#animWindow header strong{font-size:12px;letter-spacing:.14em;color:#7fd8c8;margin-right:6px}
-#animWindow header button,#animWindow .animTools button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.08em;padding:5px 7px;border:1px solid rgba(120,200,190,.3);background:rgba(20,40,42,.85);color:#d8f3ee;border-radius:3px;cursor:pointer}
-#animWindow header button.active{background:rgba(70,190,170,.3);border-color:#5bd}
+#animWindow header strong{font-size:12px;letter-spacing:.14em;color:rgb(var(--accent-rgb));margin-right:6px}
+#animWindow header button,#animWindow .animTools button{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.08em;padding:5px 7px;border:1px solid rgb(var(--accent-rgb) / 0.3);background:rgb(var(--bg3-rgb) / 0.85);color:var(--text);border-radius:3px;cursor:pointer}
+#animWindow header button.active{background:rgb(var(--accent-rgb) / 0.3);border-color:rgb(var(--accent-rgb))}
 #animWindow .animClose{margin-left:auto;font-size:15px;background:none;border:0}
 #animWindow .animTools{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.05)}
 #animBody{flex:1;display:grid;grid-template-columns:170px minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;overflow:hidden}
 .animCanvasWrap{position:relative;min-width:0;min-height:0}
 #animChannels{overflow:auto;border-right:1px solid rgba(255,255,255,.06);font-size:12.5px;padding:4px}
 #animChannels label{display:flex;gap:6px;align-items:center;padding:2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-#animChannels .animObj{color:#e6c37a;font-weight:600;margin-top:4px}
+#animChannels .animObj{color:rgb(var(--warn-rgb));font-weight:600;margin-top:4px}
 #animCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 .animLayers{padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;overflow:auto;grid-column:1/3}
 .animLayerRow{display:grid;grid-template-columns:22px 1fr 90px 110px 60px 26px;gap:6px;align-items:center;padding:4px 6px;border:1px solid rgba(255,255,255,.06);border-radius:4px}
-.animLayerRow.active{border-color:rgba(90,220,200,.6);background:rgba(70,190,170,.12)}
-.animLayerRow input[type=text],.animLayerRow select{background:#0b1416;border:1px solid #2a3b3d;color:#e4f0ee;border-radius:3px;font-size:12.5px;padding:2px 4px;min-width:0}
-.animLayerRow button{background:none;border:0;color:#9ab;cursor:pointer}
-.animNote{font-size:12px;color:#8ea6a1;margin:0}
+.animLayerRow.active{border-color:rgb(var(--accent-rgb) / 0.6);background:rgb(var(--accent-rgb) / 0.12)}
+.animLayerRow input[type=text],.animLayerRow select{background:rgb(var(--bg1-rgb));border:1px solid rgb(var(--line2-rgb));color:var(--text);border-radius:3px;font-size:12.5px;padding:2px 4px;min-width:0}
+.animLayerRow button{background:none;border:0;color:var(--soft);cursor:pointer}
+.animNote{font-size:12px;color:var(--muted);margin:0}
 `;
   function injectStyles() { if (doc.getElementById("animationStudioStyles")) return; const st = doc.createElement("style"); st.id = "animationStudioStyles"; st.textContent = css; doc.head.appendChild(st); }
 

@@ -196,6 +196,30 @@
     "What are you creating? Include what it must do, what it must never do, and any measurements or evidence you already have.": "What are you making? Include what it must do and any measurements you have."
   };
 
+  // ALL-CAPS labels read as shouting. Turn them into sentence case, keeping real
+  // abbreviations. Only interface labels: never text the owner typed.
+  const KEEP = new Set("2D 3D AI AO API CAD CMYK CPU CSG DOF DPI DXF EDL EXR FBX FIT FPS FX GLB GPU HDR HTML ID IK JPG JSON MB NURBS OBJ PBR PDF PLY PNG PSD RAW RGB RGBA SDF SHA STEP STL SVG UDIM UI URL USD UV WEBP XYZ ZIP 3MF 4K FM&M".split(" ").filter(word => word !== "FIT" && word !== "STEP" && word !== "ID"));
+  const NAMES = { sentra: "Sentra", continuum: "Continuum", bezier: "Bezier", gaussian: "Gaussian", mm: "mm" };
+  const LABELS = "button,h1,h2,h3,h4,h5,label,legend,summary,option,optgroup,th,.floatingToolHeader strong,.viewportChip,.inspectorKicker,.hubSectionLabel,.drawingToolGroupLabel,.drawingToolSection,.constraintState strong,.sketchStatus strong,.studioStats strong,.sketchFaceBadge,.homeEyebrow,.csm-profileLabel,.drawingChip,.drawingFooter span,.drawingStatus,.mechanicalTruth strong,.studioTarget b,.imageViewHead strong,.imageForgeState,.imageForgeHeaderText strong,.sketchStudioHeader strong,.studioSelection b,.guidanceLabel,.inspector span,.inspector b,.inspector strong,.selectionState,.scanStudio b,.scanStudio strong,.scanStudio span,.scanStudio div,.blueprintStudio b,.blueprintStudio strong,.blueprintStudio span,.drawingPanelHandle strong,.drawingCanvasHelp,.drawingStudio .layerItem span,.drawingCanvasLabel,.drawingStage>div,.oneStage,.forgeSegmentList span";
+  const OWNED = "#projectName,.shellProject,.projectMenuList,.drawingLayerName,.objectRow,.inspectorHeader h2,.layerItem strong,.blueprintSheet,svg,[data-owner-text]";
+  function sentenceCase(text) {
+    if (/[a-z]/.test(text) || !/[A-Z]{2}/.test(text)) return text;
+    let first = true;
+    return text.replace(/[A-Z0-9&][A-Z0-9&'’+]*/g, (word, at) => {
+      const starts = first || /[.!?·:]\s*$/.test(text.slice(0, at));
+      first = false;
+      if (KEEP.has(word) || /\d/.test(word) || (word.length === 1 && word !== "A") || /^[XYZUV]{2,3}$/.test(word)) return word;
+      const low = word.toLowerCase();
+      return NAMES[low] || (starts ? low[0].toUpperCase() + low.slice(1) : low);
+    }).replace(/\bimage forge\b/gi, "Image Forge");
+  }
+  function labelCase(text, element) {
+    if (!element || !element.closest(LABELS) || element.closest(OWNED)) return text;
+    // An option without a value attribute uses its text as the value.
+    const option = element.closest("option");
+    return option && !option.hasAttribute("value") ? text : sentenceCase(text);
+  }
+
   const SKIP = "script,style,textarea,.ctTip,[contenteditable=true],[data-plain-skip]";
 
   function rewrite(text, element) {
@@ -217,8 +241,8 @@
   function fixTextNode(node) {
     const parent = node.parentElement;
     if (!parent || parent.closest(SKIP)) return;
-    const next = rewrite(node.nodeValue, parent);
-    if (next !== null) node.nodeValue = next;
+    const next = labelCase(rewrite(node.nodeValue, parent) ?? node.nodeValue, parent);
+    if (next !== node.nodeValue) node.nodeValue = next;
   }
 
   function fixElement(element) {
@@ -251,7 +275,7 @@
     }).observe(doc.body, { subtree: true, childList: true, characterData: true });
   }
 
-  global.ContinuumPlainWords = { rewrite, exact: EXACT, phrases: PHRASES };
+  global.ContinuumPlainWords = { rewrite, sentenceCase, exact: EXACT, phrases: PHRASES };
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", install);
   else install();
 })(window);

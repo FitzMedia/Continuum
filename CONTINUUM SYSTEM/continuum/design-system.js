@@ -17,7 +17,7 @@
 .app.continuumMenusReady{grid-template-rows:auto minmax(0,1fr)!important}
 .topbar{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:8px!important;padding:0 10px!important;min-width:0;overflow:visible}
 .topbar>.brand{flex:0 0 auto;min-width:0!important;height:48px}
-.topbar>.brand span{font-size:11px!important;white-space:nowrap}
+.topbar>.brand span{font-size:11.5px!important;white-space:nowrap}
 .topbar>.creationFlow{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;flex-wrap:nowrap;gap:10px;height:48px;align-items:center}
 .topbar>.creationFlow .flowStep{white-space:nowrap}
 .topbar>.topStatus,.topbar>[class*="Top"],.topbar>.topActions{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-width:0;height:48px}
@@ -40,14 +40,14 @@
 .workspace{grid-template-columns:var(--ds-rail) minmax(0,1fr) var(--ds-inspector)!important;gap:6px!important;padding:6px!important;min-height:0}
 @media(max-width:1000px){.workspace{grid-template-columns:var(--ds-rail) minmax(0,1fr)!important}.workspace>.inspector{display:none!important}}
 /* ---------- Tool rail: icons with tooltips ---------- */
-.toolRail{width:var(--ds-rail)!important;padding:4px 3px!important;gap:2px!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;scrollbar-color:#35464d transparent;align-items:center}
+.toolRail{width:var(--ds-rail)!important;padding:4px 3px!important;gap:2px!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;scrollbar-color:rgb(var(--line-rgb)) transparent;align-items:center}
 .toolRail .toolButton{width:38px!important;min-height:34px!important;height:34px!important;padding:0!important;display:grid!important;place-items:center;position:relative;flex:0 0 auto}
 .toolRail .toolButton .toolIcon{font-size:16px!important;line-height:1}
 .toolRail .toolButton .toolText{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
 .toolRail .toolDivider{flex:0 0 auto;width:26px;margin:3px 0}
-.dsTooltip{position:fixed;z-index:5000;pointer-events:none;padding:5px 8px;border-radius:5px;background:#0d1719;border:1px solid rgba(90,220,200,.45);color:#e3f4f0;font:600 12px/1.3 Inter,Segoe UI,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:280px;opacity:0;transition:opacity .08s}
+.dsTooltip{position:fixed;z-index:5000;pointer-events:none;padding:5px 8px;border-radius:5px;background:rgb(var(--bg1-rgb));border:1px solid rgb(var(--accent-rgb) / 0.45);color:var(--text);font:600 12px/1.3 var(--font);box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:280px;opacity:0;transition:opacity .08s}
 .dsTooltip.show{opacity:1}
-.dsTooltip small{display:block;font-weight:400;color:#9fb7b2;font-size:11px;margin-top:2px}
+.dsTooltip small{display:block;font-weight:400;color:var(--soft);font-size:11.5px;margin-top:2px}
 /* ---------- Stage header ---------- */
 .stageHeader{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;min-width:0;align-items:center}
 .stageHeader .commandBox{flex:1 1 260px;min-width:0}
@@ -73,7 +73,7 @@
 /* ---------- Floating panels stay on screen ---------- */
 .floatingToolPanel{max-width:calc(100vw - 80px);max-height:calc(100vh - 110px)}
 /* ---------- Drawing studio: tool labels fit their buttons ---------- */
-.drawingTool span{font-size:10.5px!important}
+.drawingTool span{font-size:11.5px!important}
 .drawingBody{grid-template-columns:96px minmax(200px,230px) minmax(320px,1fr) minmax(230px,270px)!important}
 @media(max-width:1200px){.drawingBody{grid-template-columns:52px minmax(190px,210px) minmax(300px,1fr) minmax(220px,250px)!important}.drawingTool{width:40px!important;grid-template-columns:1fr!important;justify-items:center!important}.drawingTool span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important}.drawingToolRail .drawingToolSection,.drawingToolRail .drawingToolGroupLabel{display:none!important}}
 .drawingCursor{max-width:calc(100% - 360px);overflow:hidden;flex-wrap:nowrap}
@@ -82,8 +82,8 @@
 /* One zoom bar: the quick-nav pill duplicated FIT / 100% / CENTER. */
 .drawingQuickNav{display:none!important}
 .drawingZoom{max-width:calc(100% - 24px);flex-wrap:nowrap}
-.drawingZoom button{min-width:28px;width:auto!important;padding:0 7px!important;font-size:11px!important}
-.drawingZoom span{font-size:11px!important}
+.drawingZoom button{min-width:28px;width:auto!important;padding:0 7px!important;font-size:11.5px!important}
+.drawingZoom span{font-size:11.5px!important}
 @media(max-width:1300px){.drawingZoom input[type=range]{width:70px!important}}
 .drawingCanvasHelp{white-space:nowrap}
 @media(max-width:1400px){.drawingCanvasHelp{display:none!important}}
