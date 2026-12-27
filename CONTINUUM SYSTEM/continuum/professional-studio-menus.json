@@ -243,6 +243,14 @@
               }
             },
             {
+              "label": "Custom shape (pen)…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-everyday=\"pen\"]"
+              }
+            },
+            {
               "label": "3D text…",
               "status": "implemented",
               "action": {
@@ -287,6 +295,14 @@
             },
             {
               "heading": "From the real world"
+            },
+            {
+              "label": "Reference pictures…",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "#openReferencePictures"
+              }
             },
             {
               "label": "3D from pictures…",
@@ -679,7 +695,23 @@
               }
             },
             {
-              "label": "Side view",
+              "label": "Back view",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-view=\"back\"]"
+              }
+            },
+            {
+              "label": "Left view",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-view=\"left\"]"
+              }
+            },
+            {
+              "label": "Right view",
               "status": "implemented",
               "action": {
                 "type": "click",
@@ -2532,7 +2564,7 @@
               }
             },
             {
-              "label": "Open image…",
+              "label": "Open image or PSD…",
               "status": "implemented",
               "shortcut": "Ctrl+O",
               "action": {
@@ -2595,10 +2627,6 @@
                 "selector": "[data-everyday=\"draw-print\"]"
               },
               "shortcut": "Ctrl+P"
-            },
-            {
-              "label": "Open PSD / PSB",
-              "status": "planned"
             },
             {
               "label": "Save PSD / PSB",
@@ -3783,6 +3811,15 @@
         {
           "label": "Create",
           "items": [
+            {
+              "label": "Pen",
+              "status": "implemented",
+              "action": {
+                "type": "click",
+                "selector": "[data-studio-tool=\"pen\"]"
+              },
+              "shortcut": "N"
+            },
             {
               "label": "Line",
               "status": "implemented",

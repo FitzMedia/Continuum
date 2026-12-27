@@ -6,11 +6,41 @@
 // menus a guide teaches ("studio/Menu"); tests fail when any menu has no guide.
 const GUIDES = Object.freeze([
   {
+    id: "reference-pictures",
+    title: "Put pictures behind the model and build to match them",
+    when: "The owner has front, back, side or top drawings or photos and wants to line them up in the 3D view and model against them.",
+    menu: ["Add › Reference pictures…", "View › Front view", "View › Back view", "View › Left view", "View › Right view", "View › Top view"],
+    steps: [
+      "In the 3D Model studio choose Add › Reference pictures…, then Choose pictures. PNG, JPG and PSD work, several at once. Put front, back, left, right or top in the file names and each one goes to its own side.",
+      "They line up on their own by the object in each picture: same height, centered, feet on the ground. Object height sets how tall the object is in millimetres for all of them.",
+      "To adjust one, press the target button on its row and drag the picture, or type Size, Left / right and Up / down. Line them up starts again.",
+      "In Right view the front should be on the left. If a side picture faces the wrong way, press Swap left and right, or use Mirror.",
+      "Lock the pictures when they agree. Strength makes them fainter; In front of parts shows the lines over the model.",
+      "The Front, Back, Left, Right and Top views are flat, with no perspective, so sizes can be compared. Pictures show only from their own side and are never exported or printed."
+    ],
+    sentra_can: "Sentra can explain this and build parts to the owner's measurements, but the owner chooses the pictures."
+  },
+  {
+    id: "psd-and-picture-models",
+    title: "Open a PSD, and build a 3D model from front, back, side and top pictures",
+    when: "The owner has a PSD file, or several pictures of one object and wants a 3D model from them.",
+    menu: ["Add › 3D from pictures…"],
+    menu_paths_in_studio: { drawing: ["File › Open image or PSD…"] },
+    steps: [
+      "In Draw, File › Open image or PSD… opens a PSD with its layers, groups, masks and blend modes. Text and effects come in as pictures. A note says what did not carry over; the hidden Original look layer shows how it was saved.",
+      "For a model, open Image Forge with Add › 3D from pictures… and choose the pictures together. File names with front, back, side and top put them in the right places.",
+      "Two or more pictures are combined into one solid. Side picture faces says which way the front points in the side picture. In a line drawing every closed area becomes its own solid part. One front drawing is enough for that; with lines on the back too, the parts sit on a core. The lines only show where one part ends and the next begins: the parts touch, with no space between them. Lines drawn on the object can be set to one piece with grooves instead.",
+      "Be honest about the limit: pictures cannot show what they hide, such as the space between an arm and the body. Expect a good starting shape, then refine it against reference pictures."
+    ],
+    sentra_can: "Sentra can explain this; the owner chooses the files."
+  },
+  {
     id: "custom-shape",
     title: "Draw a custom shape and turn it into a solid (the pen-tool workflow)",
     when: "The owner wants a shape no primitive gives: a bracket outline, a logo plate, a cam, a gusset.",
-    menu: ["Add › Sketch on a part…", "Modeling › Mesh › Join meshes without cutting"],
+    menu: ["Add › Custom shape (pen)…", "Add › Sketch on a part…", "Modeling › Mesh › Join meshes without cutting"],
     steps: [
+      "Quickest way: Add › Custom shape (pen)…. Click for corners, click and drag for curves, click the first point to close it, then Sketch › Finish and make 3D. Backspace takes back a point.",
       "In the 3D Model studio choose Add › Sketch on a part… (SKETCH on the left rail) and click the face or ground plane to draw on.",
       "In the Sketch studio draw the outline with Line, Spline (click points, then Finish spline), 3-Point Arc, Rectangle, Circle, Ellipse, Polygon or Slot. A closed shape inside another becomes a hole.",
       "Set exact sizes: select an edge, type a number in Size to set, then Set size of selection. Constrain › Horizontal, Parallel, Tangent, Equal… lock the shape; Modify › Trim, Extend, Offset, Mirror tidy it.",
@@ -18,7 +48,7 @@ const GUIDES = Object.freeze([
       "Resize or place it exactly afterwards with Move/Rotate/Scale (W/E/R) or Window › Properties."
     ],
     sentra_can: "Sentra can build the same thing herself with an extrude op whose profile kind is \"sketch\" (a list of points), or rect/circle/ellipse/polygon/slot.",
-    menu_paths_in_studio: { sketch: ["Create › Spline", "Create › Finish spline", "Dimension › Set size of selection", "Sketch › Finish and make 3D"] }
+    menu_paths_in_studio: { sketch: ["Create › Pen", "Create › Spline", "Create › Finish spline", "Dimension › Set size of selection", "Sketch › Finish and make 3D"] }
   },
   {
     id: "round-edges",
@@ -364,7 +394,7 @@ const GUIDES = Object.freeze([
       "View › Zoom to selection",
       "View › 3D view",
       "View › Front view",
-      "View › Side view",
+      "View › Right view",
       "View › Top view",
       "View › Grid",
       "View › See through parts",
@@ -623,7 +653,7 @@ const GUIDES = Object.freeze([
       "Help › Find a tool…"
     ],
     "steps": [
-      "Open Draw at the top. File › New drawing… starts one and File › Open image… brings in a photo.",
+      "Open Draw at the top. File › New drawing… starts one and File › Open image or PSD… brings in a photo.",
       "Brushes, shapes, text and selections are on the left; layers are on the right. Layer masks hide parts without erasing.",
       "Fix a photo in Image: Levels…, Curves…, Color balance…, Black & white. Image › Remove white background makes a cut-out. Select › Select the subject picks out the main object.",
       "Create 3D at the top right turns a drawing into a solid.",
@@ -632,7 +662,7 @@ const GUIDES = Object.freeze([
     "menu_paths_in_studio": {
       "drawing": [
         "File › New drawing…",
-        "File › Open image…",
+        "File › Open image or PSD…",
         "File › Save drawing",
         "File › Print…",
         "Image › Levels…",

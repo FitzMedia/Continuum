@@ -1191,6 +1191,20 @@
     };
   }
 
+  // An outline drawing on plain paper selects only its lines. When what the
+  // lines enclose is much bigger than the lines, select the inside as well.
+  function fillOutline(mask, width, height) {
+    const outside = new Uint8Array(mask.length), stack = [];
+    const visit = p => { if (!outside[p] && mask[p] < .42) { outside[p] = 1; stack.push(p); } };
+    for (let x = 0; x < width; x += 1) { visit(x); visit((height - 1) * width + x); }
+    for (let y = 0; y < height; y += 1) { visit(y * width); visit(y * width + width - 1); }
+    while (stack.length) { const p = stack.pop(), x = p % width; if (x) visit(p - 1); if (x < width - 1) visit(p + 1); if (p >= width) visit(p - width); if (p < mask.length - width) visit(p + width); }
+    let lines = 0, inside = 0; for (let p = 0; p < mask.length; p += 1) if (mask[p] >= .42) lines += 1; else if (!outside[p]) inside += 1;
+    if (inside < lines * .8) return mask;
+    for (let p = 0; p < mask.length; p += 1) if (!outside[p]) mask[p] = Math.max(mask[p], 1);
+    return mask;
+  }
+
   function inferAutomaticMask(source, settings) {
     const { pixels, width, height, luminance } = source;
     const threshold = clamp(settings.threshold, 1, 99) / 100;
@@ -1215,6 +1229,7 @@
       const soft = clamp((score - threshold * 0.60) / Math.max(0.05, threshold * 0.65), 0, 1);
       mask[p] = soft;
     }
+    if (settings.mode === "form" && !useAlpha) fillOutline(mask, width, height);
     let processed = boxBlur(mask, width, height, settings.smoothing);
     if (settings.mode === "form" && settings.keepLargest) processed = retainLargestComponent(processed, width, height, 0.42);
     return processed;

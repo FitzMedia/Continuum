@@ -10,7 +10,7 @@
   const DrawingStudio = global.ContinuumDrawingStudio;
   if (!Studio?.Selection || !DrawingStudio?.extend) return;
   const Sel = Studio.Selection;
-  const clone = value => JSON.parse(JSON.stringify(value));
+  const clone = global.ContinuumStudio2D.clone;
   const uid = prefix => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   const MAX_MASK_SIDE = 2048;
 

@@ -101,7 +101,10 @@
     if(entity.type==="point")return [entity.p.slice()];
     if(entity.type==="ellipse"){const n=Math.max(24,segments),ca=Math.cos(entity.angle),sa=Math.sin(entity.angle);return Array.from({length:n},(_,i)=>{const t=i*Math.PI*2/n,x=Math.cos(t)*entity.rx,y=Math.sin(t)*entity.ry;return [entity.c[0]+x*ca-y*sa,entity.c[1]+x*sa+y*ca];});}
     if(entity.type==="spline") {
-      const pts=entity.points||[]; if(pts.length<2)return pts.map(p=>p.slice());
+      const pts=entity.points||[];
+      // A pen curve: start, two pull handles, end.
+      if(entity.bezier&&pts.length===4){const [a,b,c,d]=pts,n=Math.max(12,Math.round(segments/2));return Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return [0,1].map(k=>u*u*u*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t*t*t*d[k]);});}
+      if(pts.length<2)return pts.map(p=>p.slice());
       if(pts.length===2)return pts.map(p=>p.slice());
       const out=[];
       const get=i=>pts[Math.max(0,Math.min(pts.length-1,i))];

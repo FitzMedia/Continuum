@@ -242,7 +242,7 @@
       else if (e.type === "ellipse") { if (Math.min(e.rx, e.ry) + d <= EPS) throw new Error("That offset would collapse the ellipse."); next = { type: "ellipse", c: e.c, rx: e.rx + d, ry: e.ry + d, angle: e.angle }; }
       else if (e.type === "spline") {
         const pts = e.points;
-        next = { type: "spline", points: pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; return add(p, scale(leftNormal(unit(sub(b, a))), d)); }) };
+        next = { type: "spline", ...(e.bezier ? { bezier: true } : {}), points: pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; return add(p, scale(leftNormal(unit(sub(b, a))), d)); }) };
       }
       if (next) { const ent = newEntity(next); s.entities.push(ent); created.push(ent.id); }
     }

@@ -59,7 +59,7 @@
     function syncUndo() { if (q("studioUndo")) q("studioUndo").disabled = !undo.length; if (q("studioRedo")) q("studioRedo").disabled = !redo.length; }
 
     // Every built-in mutation records an undo step first.
-    for (const name of ["addEntity", "deleteSelected", "addConstraint", "addDimension", "removeSelectedConstraints"]) {
+    for (const name of ["addEntity", "deleteSelected", "addConstraint", "addDimension", "removeSelectedConstraints", "finishPen"]) {
       const original = studio[name].bind(studio);
       studio[name] = function recorded(...args) { record(); return original(...args); };
     }
@@ -281,7 +281,7 @@
       if ((event.ctrlKey || event.metaKey) && key === "z") { event.preventDefault(); event.shiftKey ? studio.redoSketch() : studio.undoSketch(); return; }
       if ((event.ctrlKey || event.metaKey) && key === "y") { event.preventDefault(); studio.redoSketch(); return; }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const tools = { l: "line", r: "rectangle", c: "circle", t: "trim", e: "extend", p: "polygon", x: "construction", o: "offset" };
+      const tools = { l: "line", r: "rectangle", c: "circle", t: "trim", e: "extend", p: "polygon", n: "pen", x: "construction", o: "offset" };
       const tool = tools[key];
       if (!tool) return;
       event.preventDefault();

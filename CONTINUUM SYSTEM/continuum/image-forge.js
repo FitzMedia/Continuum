@@ -35,6 +35,8 @@
         threshold: 24,
         smoothing: 1,
         roundness: 62,
+        sideFaces: "right",
+        lines: "auto",
         invertMask: false,
         invertDepth: false,
         cropBackground: true,
@@ -745,8 +747,9 @@
         choose?.addEventListener("click", () => input?.click());
         chooseInner?.addEventListener("click", () => input?.click());
         input?.addEventListener("change", event => {
-          const file = event.target.files?.[0];
-          if (file) this.loadSource(view, file);
+          const files = [...(event.target.files || [])];
+          if (files.length > 1) this.loadSeveral(files);
+          else if (files[0]) this.loadSource(view, files[0]);
           event.target.value = "";
         });
         const canvas = byId(`image${view[0].toUpperCase()}${view.slice(1)}Canvas`);
@@ -765,7 +768,7 @@
         imageForgeSubjectInterpretation: ["subjectInterpretation", String], imageForgeMode: ["mode", String], imageForgeAssumption: ["assumption", String], imageForgeName: ["name", String], imageForgeWidth: ["widthMm", Number],
         imageForgeHeight: ["heightMm", Number], imageForgeDepth: ["depthMm", Number], imageForgeBase: ["baseMm", Number],
         imageForgeResolution: ["resolution", Number], imageForgeThreshold: ["threshold", Number], imageForgeSmoothing: ["smoothing", Number],
-        imageForgeRoundness: ["roundness", Number], imageForgeBrushSize: ["brushSize", Number]
+        imageForgeRoundness: ["roundness", Number], imageForgeSideFaces: ["sideFaces", String], imageForgeLines: ["lines", String], imageForgeBrushSize: ["brushSize", Number]
       };
       for (const [id, [key, transform]] of Object.entries(fields)) {
         const element = byId(id);
@@ -1379,7 +1382,8 @@
         for(const view of VIEW_KEYS){if(this.sources[view])sources[view]={name:this.sources[view].name,pixels:[this.sources[view].originalWidth,this.sources[view].originalHeight],scope:this.sources[view].scope,region:this.sources[view].region,projection:this.sources[view].projection,reference_transform:JSON.parse(JSON.stringify(this.sources[view].referenceTransform||{})),manual_landmarks:JSON.parse(JSON.stringify(this.sources[view].manualLandmarks||{})),manual_evidence_points:JSON.parse(JSON.stringify(cleanManualEvidencePoints(this.sources[view].manualEvidencePoints,view))),learning_recorded_at:this.sources[view].guidanceLearnedAt||null};}
         const accepted=await this.onCommit({
           name:this.settings.name||"Image-Derived Draft",
-          mesh:JSON.parse(JSON.stringify(this.currentMesh)),
+          mesh:this.currentParts?null:JSON.parse(JSON.stringify(this.currentMesh)),
+          parts:this.currentParts&&this.reconstructionMode==="visual_hull"?JSON.parse(JSON.stringify(this.currentParts)):null,
           settings:JSON.parse(JSON.stringify(this.settings)),
           stats:JSON.parse(JSON.stringify(this.currentStats||{})),
           sources,
@@ -1400,7 +1404,7 @@
         imageForgeSubjectInterpretation: this.settings.subjectInterpretation||"exterior_assembly", imageForgeMode: this.settings.mode, imageForgeAssumption: this.settings.assumption, imageForgeName: this.settings.name, imageForgeWidth: this.settings.widthMm,
         imageForgeHeight: this.settings.heightMm, imageForgeDepth: this.settings.depthMm, imageForgeBase: this.settings.baseMm,
         imageForgeResolution: this.settings.resolution, imageForgeThreshold: this.sources[this.activeView]?.maskSettings?.threshold ?? this.settings.threshold,
-        imageForgeSmoothing: this.sources[this.activeView]?.maskSettings?.smoothing ?? this.settings.smoothing, imageForgeRoundness: this.settings.roundness,
+        imageForgeSmoothing: this.sources[this.activeView]?.maskSettings?.smoothing ?? this.settings.smoothing, imageForgeRoundness: this.settings.roundness, imageForgeSideFaces: this.settings.sideFaces, imageForgeLines: this.settings.lines,
         imageForgeBrushSize: this.brushSize
       };
       for (const [id, value] of Object.entries(map)) {
@@ -1461,9 +1465,23 @@
       this.renderEvidenceEditor();
     }
 
+    // Several pictures at once: put each in its place by the word in its name.
+    async loadSeveral(files) {
+      const word = name => { const n = String(name).toLowerCase(); return /top|above|overhead/.test(n) ? "top" : /back|rear|behind/.test(n) ? "back" : /right/.test(n) ? "right" : /left/.test(n) ? "left" : /side|profile/.test(n) ? "side" : /front|face/.test(n) ? "front" : null; };
+      const place = {}, extra = [], unknown = [];
+      for (const file of files) { const role = word(file.name); if (!role) unknown.push(file.name); else if (place[role]) extra.push(file.name); else place[role] = file; }
+      const side = place.right ? "right" : place.side ? "side" : place.left ? "left" : null;
+      for (const other of ["right", "side", "left"]) if (place[other] && other !== side) extra.push(place[other].name);
+      const queue = [["front", place.front], ["back", place.back], ["side", side && place[side]], ["top", place.top]].filter(row => row[1]), done = [];
+      for (const [view, file] of queue) if (await this.loadSource(view, file, { quiet: true })) done.push(view);
+      if (side) { this.settings.sideFaces = side === "left" ? "left" : "right"; this.syncFields(); if (this.sources.front) this.generate({ quiet: true }); }
+      this.notify([done.length ? `Loaded ${done.join(", ")}.` : "", extra.length ? `Not used: ${extra.join(", ")}. Each view takes one picture.` : "", unknown.length ? `Could not tell which view this is: ${unknown.join(", ")}. Put front, back, side or top in the name, or load it with that view's own button.` : ""].filter(Boolean).join(" "), !done.length);
+    }
+
     async loadSource(view, file, options = {}) {
       try {
-        if (!/^image\/(png|jpe?g|webp|gif|bmp)$/i.test(file.type || "")) throw new Error("Choose a PNG, JPG, WebP, GIF, or BMP image.");
+        if (global.ContinuumPsd?.isPsd(file)) file = await global.ContinuumPsd.flatten(file);
+        if (!/^image\/(png|jpe?g|webp|gif|bmp)$/i.test(file.type || "")) throw new Error("Choose a PNG, JPG, WebP, GIF, BMP, or PSD picture.");
         const dataUrl = await readFileAsDataUrl(file);
         const image = await decodeImage(dataUrl);
         const prepared = createSourceCanvas(image, 1600);
@@ -1503,6 +1521,7 @@
         };
         const restoredGuidance=this.restoreGuidanceForSource(source);
         this.sources[view] = source;
+        this.settings.keepSize=false;
         this.blueprintEvidencePackage=null;this.settings.blueprintDimensions=null;this.settings.blueprintDimensionUnits=null;
         this.clearIntelligentAnalysis();
 
@@ -1902,6 +1921,7 @@
       const numeric = Number(value);
       if(!Number.isFinite(numeric))return false;
       this.settings[key] = Math.max(key === "depthMm" ? 0.4 : 1, numeric);
+      this.settings.keepSize = true;
       this.syncFields();
       if (!this.analysisReady) this.scheduleGenerate(); else this.calibrateReferences(false);
       clearTimeout(this.dimensionHistoryTimer);
@@ -1910,6 +1930,12 @@
         this.notify(`${key === "widthMm" ? "Width" : key === "heightMm" ? "Height" : "Depth"} changed directly in the 3D viewport. The source image and prior interpretation remain reversible.`);
       }, 520);
       return true;
+    }
+
+    // One picture is enough when it is a line drawing with closed-off areas.
+    drawnParts() {
+      if (this.settings.lines === "off" || this.settings.lines === "on") return false;
+      try { const V = global.ContinuumFourView, built = V.buildFromViews({ front: this.sources.front }, { ...this.settings, detail: 120 }); return (built.drawing || this.settings.lines === "parts") && V.areas(built.active, built.lines, built.nx, built.ny, built.distance).count > 1; } catch (_) { return false; }
     }
 
     generate(options = {}) {
@@ -1926,10 +1952,20 @@
         if (this.settings.mode === "relief") result = generateReliefMesh(this.sources, this.settings);
         else if (this.settings.mode === "linework") result = generateLineworkMesh(this.sources, this.settings);
         else if (this.settings.assumption === "rotational_form") result = generateRotationalMesh(this.sources, this.settings);
+        else if (this.settings.assumption !== "flat_extrusion" && (this.sources.side || this.sources.back || this.sources.top || this.drawnParts())) {
+          // Two or more pictures: build from all of them (image-forge-views.js).
+          const s=this.settings,built=global.ContinuumFourView.buildFromViews(this.sources,{...s,detail:clamp(s.resolution*5,60,320),keepSize:Boolean(s.keepSize||s.blueprintDimensions)});
+          const repairs=resolveLayerDiagonalPinches(built.active,built.zFront,built.zBack,built.occupancy,built.nx,built.ny);
+          s.widthMm=Number(built.widthMm.toFixed(3));s.depthMm=Number(built.depthMm.toFixed(3));
+          const wanted=s.lines==="parts"||(s.lines==="auto"&&built.drawing),split=wanted?global.ContinuumFourView.buildParts(built,{buildAdaptiveLayeredMesh,resolveLayerDiagonalPinches}):null,pictures=built.views===1?"1 picture":`${built.views} pictures`;
+          if(split)result={mesh:split.mesh,parts:split.parts,stats:{nx:built.nx,ny:built.ny,topologyRepairs:repairs,method:`${pictures}: ${split.parts.length} separate parts${split.back?` (${split.front} front, ${split.back} back, and the core)`:""}`,assumption:s.assumption,surface:"one part for each area between the lines, touching",notes:built.notes,outline_match:built.match}};
+          else result={mesh:global.ContinuumFourView.finishMesh(buildAdaptiveLayeredMesh(built.active,built.zFront,built.zBack,built.nx,built.ny,built.widthMm,built.heightMm),built),stats:{nx:built.nx,ny:built.ny,topologyRepairs:repairs,method:`${built.views} pictures`,assumption:s.assumption,surface:built.grooves?"drawn lines cut in as grooves":"smooth",notes:built.notes,outline_match:built.match}};
+        }
         else result = generateFormMesh(this.sources, this.settings);
         this.reconstructionMode = "visual_hull";
         this.intelligentAssembly = null;
         this.currentMesh = result.mesh;
+        this.currentParts = result.parts || null;
         this.currentStats = { ...result.stats, truth_state: "rough_visual_hull", reconstruction_mode: "visual_hull" };
         const viewportStats = this.viewport.setCustomMesh(result.mesh, {
           semanticId: "image.interpretation",
@@ -1945,7 +1981,7 @@
         this.generated = true;
         this.onModeChange({ active: true, generated: true, forge: this, stats: { ...this.currentStats, ...viewportStats } });
         this.renderAll();
-        if (!options.quiet) this.notify(`ROUGH VISUAL HULL generated from ${result.stats.method}. For complex subjects use INTELLIGENT RECONSTRUCTION before judging the model.`);
+        if (!options.quiet) this.notify([`Built from ${result.stats.method}.`,...(result.stats.notes||[])].join(" "));
       } catch (error) {
         this.notify(error.message, true);
       }
