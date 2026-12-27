@@ -248,12 +248,12 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     assert.equal(await page.evaluate(() => window.ContinuumCreatorAPI.viewport().displayMode), "wireframe");
 
     await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), ids[0]);
-    await runMenu("Mirror Across World X");
+    await runMenu("Flip left to right");
     assert.equal(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).position[0], ids[0]), -10);
 
     await page.evaluate(([a, b]) => { const api = window.ContinuumCreatorAPI; api.replaceObject(a, { ...api.objectById(a), position: [10, 10, 0] }); api.selectIds([a, b]); }, ids);
     const before = await page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
-    await runMenu("Boolean Union");
+    await runMenu("Combine parts");
     await page.waitForTimeout(300);
     const after = await page.evaluate(() => window.ContinuumCreatorAPI.scene().filter(o => o.visible !== false).length);
     assert.ok(after < before, `union combined the selection (${before} → ${after} visible)`);
@@ -282,8 +282,8 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     }
     // Old launchers are hidden from the rail but remain reachable from the menus.
     assert.equal(await page.isVisible("#toolBlueprint"), false);
-    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Create")');
-    await page.locator('.continuumStudioMenuBar.main .csm-menu.open .csm-item', { hasText: /^Blueprint/ }).first().click();
+    await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Add")');
+    await page.locator('.continuumStudioMenuBar.main .csm-menu.open .csm-item', { hasText: /^Blueprint drawing/ }).first().click();
     await page.waitForTimeout(500);
     assert.equal(await active(), "blueprint");
     // The header keeps project, Sentra and the More menu; the old status strip is gone.
@@ -443,7 +443,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     // Menu: Rendering › Render › Render Current Frame.
     await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Rendering");
     await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Render")');
-    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Render Current Frame/ }).first().click();
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Render current frame/ }).first().click();
     await page.waitForFunction(() => document.querySelector("#renderStudio")?.dataset.renderState === "done", null, { timeout: 60000 });
     assert.match(await page.textContent("#renderStatus"), /Done · 4 samples/);
     // The image is lit: the centre (the red ball) is reddish and not black.
@@ -470,9 +470,9 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     assert.ok(names.includes("manifest.json") && names.some(n => n.startsWith("passes/")), names.join(", "));
     // Depth of field typed for a scene camera is saved on that camera.
     await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Cameras")');
-    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Create Camera/ }).first().click();
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Create camera/ }).first().click();
     await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Cameras")');
-    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Depth of Field/ }).first().click();
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Depth of field/ }).first().click();
     const camId = await page.evaluate(() => window.ContinuumCreatorAPI.scene().find(o => o.rig?.kind === "camera").id);
     await page.selectOption("#renderCamera", camId);
     await page.fill('[data-rs="dof.fStop"]', "2.8");
@@ -494,7 +494,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     // Menu: Rendering › Lighting / Shading › Shader Graph opens the editor on the selection.
     await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Rendering");
     await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Lighting / Shading")');
-    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Shader Graph/ }).first().click();
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Shader graph/ }).first().click();
     await page.waitForSelector("#materialGraph:not([hidden])");
     await page.selectOption("#mgPreset", "marble");
     await page.waitForFunction(id => window.ContinuumCreatorAPI.scene().find(o => o.id === id).material?.graph?.nodes?.wave1 || Object.values(window.ContinuumCreatorAPI.scene().find(o => o.id === id).material?.graph?.nodes || {}).some(n => n.type === "wave"), ballId, { timeout: 5000 });
@@ -511,7 +511,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     assert.ok(img.links.some(l => img.nodes[l.from[0]].type === "texcoord" && l.from[1] === "object"), "box projection reads object coordinates");
     // UDIM: tile numbers come from the file names.
     await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Texturing")');
-    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^UDIM Workflows/ }).first().click();
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^UDIM workflows/ }).first().click();
     await page.setInputFiles("#mgUdimFiles", [1001, 1002].map(t => ({ name: `paint.${t}.png`, mimeType: "image/png", buffer: Buffer.from(png, "base64") })));
     await page.waitForFunction(id => { const g = window.ContinuumCreatorAPI.scene().find(o => o.id === id).material.graph; return Object.values(g.nodes).some(n => n.params?.udim && n.params.udim[1001] && n.params.udim[1002]); }, ballId, { timeout: 10000 });
     // Back to the box-projected image, then render: the ball shows two colours and the result is denoised.
@@ -519,7 +519,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await page.click("#mgClose");
     await page.evaluate(() => window.ContinuumRender.update({ width: 64, height: 40, samples: 4, cameraId: "view", denoise: { enabled: true, strength: 1 }, layers: [{ id: "beauty", name: "Beauty", enabled: true, objectIds: null, override: "none" }] }));
     await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Render")');
-    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Render Current Frame/ }).first().click();
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Render current frame/ }).first().click();
     await page.waitForFunction(() => document.querySelector("#renderStudio")?.dataset.renderState === "done", null, { timeout: 60000 });
     assert.match(await page.textContent("#renderStatus"), /denoised in/);
     assert.equal(await page.isChecked('[data-rs="denoise.enabled"]'), true);
@@ -542,7 +542,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     // Menu: Rendering › Cameras › Camera Sequencer.
     await page.selectOption(".continuumStudioMenuBar.main .csm-menuSet", "Rendering");
     await page.click('.continuumStudioMenuBar.main .csm-menuLabel:text-is("Cameras")');
-    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Camera Sequencer/ }).first().click();
+    await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: /^Camera sequencer/ }).first().click();
     await page.waitForSelector("#cameraSequencer.open");
     await page.click("#csqAdd");
     await page.click("#csqAdd");
@@ -633,11 +633,11 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
       await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: new RegExp("^" + item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
     };
     const select = id => page.evaluate(i => window.ContinuumCreatorAPI.selectIds([i]), id);
-    await select(ids.crate); await menu("FX", "Fields / Solvers", "Rigid Body Solver");
-    await select(ids.ball); await menu("FX", "Fields / Solvers", "Collision Solver");
+    await select(ids.crate); await menu("FX", "Fields / Solvers", "Rigid body solver");
+    await select(ids.ball); await menu("FX", "Fields / Solvers", "Collision solver");
     await select(ids.sheet); await menu("FX", "Cloth / Hair", "Cloth");
-    await menu("FX", "Particles", "Particle System");
-    await menu("FX", "Fields / Solvers", "Gravity / Turbulence Fields");
+    await menu("FX", "Particles", "Particle system");
+    await menu("FX", "Fields / Solvers", "Gravity / turbulence fields");
     const fx = await page.evaluate(i => { const s = window.ContinuumCreatorAPI.scene(); return { crate: s.find(o => o.id === i.crate).fx, ball: s.find(o => o.id === i.ball).fx, sheet: [s.find(o => o.id === i.sheet).primitive, Boolean(s.find(o => o.id === i.sheet).fx?.cloth)], particles: s.filter(o => o.rig?.kind === "particles").length, fields: s.filter(o => o.rig?.kind === "field").length }; }, ids);
     assert.equal(fx.crate.rigid.type, "active"); assert.ok(fx.ball.collider); assert.deepEqual(fx.sheet, ["mesh", true]);
     assert.equal(fx.particles, 1); assert.equal(fx.fields, 1);
@@ -655,12 +655,12 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     if (snapCrate != null) assert.ok(snapCrate < 25);
     await page.evaluate(() => window.ContinuumRender.close());
     // Solver settings live in the Effects panel.
-    await menu("FX", "Fields / Solvers", "Effects Panel");
+    await menu("FX", "Fields / Solvers", "Effects panel");
     await page.fill('[data-fx-group="solver"][data-fx-path="gravity"]', "4000");
     await page.dispatchEvent('[data-fx-group="solver"][data-fx-path="gravity"]', "change");
     assert.equal(await page.evaluate(() => window.ContinuumAnimationKernel.settingsOf(window.ContinuumCreatorAPI.scene()).fx.gravity), 4000);
     // Bake: the crate gets keyframes and stops being simulated.
-    await menu("FX", "Fields / Solvers", "Bake Rigid Bodies to Keys");
+    await menu("FX", "Fields / Solvers", "Bake rigid bodies to keys");
     const baked = await page.evaluate(i => { const o = window.ContinuumCreatorAPI.scene().find(x => x.id === i.crate); return { keys: o.anim?.layers?.base?.ty?.length || 0, rigid: Boolean(o.fx?.rigid) }; }, ids);
     assert.ok(baked.keys >= 100, `${baked.keys} keys`); assert.equal(baked.rigid, false);
     // Undo brings the rigid body back.
@@ -678,7 +678,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
       await page.click(`.continuumStudioMenuBar.main .csm-menuLabel:text-is("${label}")`);
       await page.locator(".continuumStudioMenuBar.main .csm-menu.open .csm-item", { hasText: new RegExp("^" + item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
     };
-    await menu("FX", "Fluids", "Liquid Simulation");
+    await menu("FX", "Fluids", "Liquid simulation");
     // Keep the browser test quick: a small, coarse block.
     await page.fill('[data-fx-group="liquid"][data-fx-path="size"]', "30, 30, 30");
     await page.dispatchEvent('[data-fx-group="liquid"][data-fx-path="size"]', "change");
@@ -714,12 +714,12 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     const id = await api(() => { const a = window.ContinuumCreatorAPI.addPrimitive("box", { position: [0, 15, 0], dimensions: [60, 30, 40] }); window.ContinuumCreatorAPI.selectIds([a.id]); return a.id; });
     const pixels = () => page.evaluate(() => { const v = window.ContinuumCreatorAPI.viewport(); v.setView("front"); v.render?.(); return v.canvas.toDataURL("image/png").length; });
     const sharp = await pixels();
-    await runMenu("Round Edges…");
+    await runMenu("Round edges…");
     await page.fill("#stEdgeSize", "8");
     await page.click("#stEdgeApply");
     assert.deepEqual(await api(id => window.ContinuumCreatorAPI.objectById(id).edge, id), { kind: "round", size: 8, segments: 8 });
     assert.notEqual(await pixels(), sharp, "the viewport draws the rounded box");
-    await runMenu("Chamfer Edges…");
+    await runMenu("Chamfer edges…");
     assert.equal(await page.$eval("#stEdgeKind", n => n.value), "chamfer");
     assert.equal(await page.$eval("#stEdgeSize", n => n.value), "8", "the panel shows the current size");
     await page.fill("#stEdgeSize", "3");
@@ -730,10 +730,10 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
 
     // A boolean result is rebuilt with its inside corner filleted.
     await api(() => { const api = window.ContinuumCreatorAPI; const a = api.addPrimitive("box", { position: [100, 5, 0], dimensions: [40, 10, 30] }); const b = api.addPrimitive("cylinder", { position: [100, 15, 0], dimensions: [14, 20, 14] }); api.selectIds([a.id, b.id]); });
-    await runMenu("Boolean Union");
+    await runMenu("Combine parts");
     const union = await api(() => window.ContinuumCreatorAPI.selectedObjects()[0]);
     assert.equal(union.primitive, "mesh");
-    await runMenu("Round Edges…");
+    await runMenu("Round edges…");
     await page.fill("#stEdgeSize", "2");
     await page.selectOption("#stEdgeWhich", "inner");
     await page.selectOption("#stEdgeQuality", "draft");
@@ -930,13 +930,13 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     const cam = await api(() => window.ContinuumCreatorAPI.selectedObjects()[0]);
     assert.equal(cam.rig.kind, "camera");
     assert.equal(await page.$eval("#sceneToolsPanel", n => n.getAttribute("aria-hidden")), "false", "Attribute Editor opens for the new camera");
-    await runMenu("Spot Light");
-    await runMenu("Use Scene Lights");
+    await runMenu("Spot light");
+    await runMenu("Use scene lights");
     assert.equal(await api(() => window.ContinuumCreatorAPI.viewport().sceneLightUniforms().count), 1);
 
     // Look Through returns to the camera's angle after orbiting away.
     await api(id => { const api = window.ContinuumCreatorAPI; api.viewport().setView("front"); api.selectIds([id]); }, cam.id);
-    await runMenu("Look Through Selected Camera");
+    await runMenu("Look through selected camera");
     const view = await api(() => { const c = window.ContinuumCreatorAPI.viewport().camera; return { target: c.target, d: c.distance, yaw: c.yaw, pitch: c.pitch }; });
     const eye = [view.target[0] + view.d * Math.cos(view.pitch) * Math.sin(view.yaw), view.target[1] + view.d * Math.sin(view.pitch), view.target[2] + view.d * Math.cos(view.pitch) * Math.cos(view.yaw)];
     eye.forEach((v, i) => assert.ok(Math.abs(v - cam.position[i]) < 1e-6, "eye matches the camera"));
@@ -948,7 +948,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await page.keyboard.press("Enter");
     assert.equal(await api(id => window.ContinuumCreatorAPI.objectById(id).name, ids[0]), "Left Block");
     await page.click(`#sceneToolsPanel [data-st-row="${ids[0]}"]`);
-    await runMenu("Attribute Editor");
+    await runMenu("Properties");
     const x = page.locator('#sceneToolsPanel [data-st-attr="position"][data-st-index="0"]');
     await x.fill("-35");
     await x.press("Tab");
@@ -956,25 +956,25 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
 
     // Selection set, Select Similar, then Combine in one undoable step.
     await api(ids => window.ContinuumCreatorAPI.selectIds(ids), ids);
-    await runMenu("Selection Sets");
+    await runMenu("Saved selections…");
     await page.fill("#stSetName", "Blocks");
     await page.click('[data-st-action="save-set"]');
     await api(() => window.ContinuumCreatorAPI.selectIds([]));
     await page.click("#sceneToolsPanel [data-st-set]");
     assert.deepEqual((await api(() => window.ContinuumCreatorAPI.selectedIds())).sort(), ids.slice().sort());
     await api(id => window.ContinuumCreatorAPI.selectIds([id]), ids[0]);
-    await runMenu("Select Similar");
+    await runMenu("Select similar shapes");
     assert.ok((await api(() => window.ContinuumCreatorAPI.selectedIds())).length >= 2);
     await api(ids => window.ContinuumCreatorAPI.selectIds(ids), ids);
     const before = await api(() => window.ContinuumCreatorAPI.scene().length);
-    await runMenu("Combine");
+    await runMenu("Join meshes without cutting");
     assert.equal(await api(() => window.ContinuumCreatorAPI.scene().length), before - 1);
     await page.click("#undoCreator");
     assert.equal(await api(() => window.ContinuumCreatorAPI.scene().length), before, "one Undo restores both originals");
 
     // Rebind Freeze Transforms and use the new shortcut.
     await api(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), rotation: [0, 30, 0] }); api.selectIds([id]); }, ids[1]);
-    await api(() => window.ContinuumProfessionalStudioMenus.shortcuts.set("main-3d", "Modify › Freeze Transforms", "Ctrl+Alt+F"));
+    await api(() => window.ContinuumProfessionalStudioMenus.shortcuts.set("main-3d", "Arrange › Freeze transforms", "Ctrl+Alt+F"));
     assert.ok(await page.evaluate(() => [...document.querySelectorAll(".continuumStudioMenuBar.main .csm-shortcut")].some(n => n.textContent === "Ctrl+Alt+F")), "menu shows the new shortcut");
     await page.mouse.click(800, 980);
     await api(id => window.ContinuumCreatorAPI.selectIds([id]), ids[1]);
@@ -983,10 +983,10 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     await api(() => window.ContinuumProfessionalStudioMenus.shortcuts.reset());
 
     // Docs open from the Help menu; Save As carries cameras and lights.
-    await runMenu("Studio Documentation");
-    assert.ok(await page.$eval("#sceneToolsDialog", n => n.textContent.includes("3D MODEL")));
+    await runMenu("List of every tool…");
+    assert.ok(await page.$eval("#sceneToolsDialog", n => n.textContent.includes("Model")));
     await page.keyboard.press("Escape");
-    await runMenu("Save Project As…");
+    await runMenu("Save project as…");
     await page.fill("#stSaveAsName", "Scene Copy");
     await Promise.all([page.waitForURL(/project=/, { timeout: 20000 }), page.click("#stSaveAsGo")]);
     await page.waitForTimeout(1500);
@@ -1009,21 +1009,21 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     const id = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", { position: [0, 10, 0], dimensions: [20, 20, 20] }); api.selectIds([o.id]); return o.id; });
     const shownX = () => page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).position[0], id);
 
-    await runMenu("Time Slider");
+    await runMenu("Time slider");
     await page.evaluate(() => window.ContinuumAnimation.setTime(1));
     await page.mouse.click(700, 300); // focus the canvas area without selecting
     await page.evaluate(id => window.ContinuumCreatorAPI.selectIds([id]), id);
     await page.keyboard.press("s");
     await page.evaluate(() => window.ContinuumAnimation.setTime(25));
     await page.evaluate(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), position: [80, 10, 0] }); api.selectIds([id]); }, id);
-    await runMenu("Set Key");
+    await runMenu("Set key");
     await page.evaluate(() => window.ContinuumAnimation.setTime(13));
     const mid = await shownX();
     assert.ok(mid > 20 && mid < 60, `frame 13 is between the keys (x=${mid})`);
     assert.deepEqual(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).position, id), [80, 10, 0], "rest pose is not overwritten");
 
     // Graph Editor: drag the frame-25 Translate X key down by about 40 units; one Undo reverts it.
-    await runMenu("Graph Editor");
+    await runMenu("Graph editor");
     for (const other of ["ty", "tz", "rx", "ry", "rz", "sx", "sy", "sz"]) await page.evaluate(([id, ch]) => { const box = document.querySelector(`[data-curve="${id}|base|${ch}"]`); if (box?.checked) box.click(); }, [id, other]);
     await page.click('#animWindow [data-anim-cmd="frame"]');
     const pos = await page.evaluate(() => document.getElementById("animCanvas").getBoundingClientRect().toJSON());
@@ -1038,7 +1038,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     assert.equal(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).anim.layers.base.tx.find(k => k.t === 25)?.v, id), 80, "one Undo restores the key");
 
     // Additive layer offsets Y; muting removes it.
-    await runMenu("Animation Layers");
+    await runMenu("Animation layers");
     await page.click('[data-layer-add="additive"]');
     await page.evaluate(() => window.ContinuumAnimation.setTime(13));
     await page.evaluate(id => window.ContinuumAnimation.keyObjects([id], { channels: ["ty"], silent: true }), id);
@@ -1057,7 +1057,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     assert.equal(await page.evaluate(() => window.ContinuumAnimation.isPlaying()), false, "Alt+V stops playback");
 
     // Animated glTF from File › Export glTF, and a playblast video.
-    const [file] = await Promise.all([page.waitForEvent("download"), runMenu("Export Animated glTF")]);
+    const [file] = await Promise.all([page.waitForEvent("download"), runMenu("Export animated glTF")]);
     const bytes = await require("fs").promises.readFile(await file.path());
     const parsed = require("../CONTINUUM SYSTEM/continuum/gltf-export.js").parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
     assert.equal(parsed.json.animations?.[0]?.channels.length, 3);
@@ -1084,7 +1084,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
 
     // Joint Tool: three clicks make a three-joint chain.
     await page.evaluate(() => window.ContinuumCreatorAPI.selectIds([]));
-    await runMenu("Joint Tool");
+    await runMenu("Create joints");
     const box = await page.$eval("#designCanvas", n => n.getBoundingClientRect().toJSON());
     for (const dx of [-120, 0, 120]) await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2);
     await page.keyboard.press("Enter");
@@ -1095,11 +1095,11 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
 
     // Humanoid fitted to a tall mesh, bound with automatic weights.
     const mesh = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const o = api.addPrimitive("box", { position: [200, 85, 0], dimensions: [50, 170, 24] }); api.selectIds([o.id]); window.ContinuumSceneTools.run("freeze-transforms"); api.selectIds([o.id]); return o.id; });
-    await runMenu("Humanoid Skeleton (with IK)");
+    await runMenu("Humanoid skeleton (with IK)");
     assert.equal(await count("joint"), 27);
     assert.equal(await count("ik"), 4);
     await page.evaluate(id => { const api = window.ContinuumCreatorAPI; const hips = api.scene().find(o => o.name === "Hips"); api.selectIds([id, hips.id]); }, mesh);
-    await runMenu("Bind Skin");
+    await runMenu("Bind skin");
     assert.ok(await page.evaluate(id => window.ContinuumCreatorAPI.objectById(id).skin?.joints.length === 24, mesh));
     const shown = () => page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).mesh.positions.slice(), mesh);
     const before = await shown();
@@ -1112,7 +1112,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     // Frame the model: a corner behind the camera has no place on screen to paint.
     await page.evaluate(() => window.ContinuumCreatorAPI.viewport().fit());
     await page.waitForTimeout(300);
-    await runMenu("Paint Skin Weights");
+    await runMenu("Paint skin weights");
     const painted = await page.evaluate(id => {
       const RS = window.ContinuumRigStudio, api = window.ContinuumCreatorAPI, v = api.viewport(), o = api.objectById(id);
       RS.setPaint({ joint: 0, mode: "replace", value: 1, radius: 30 });
@@ -1127,7 +1127,7 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
 
     // Point constraint from the menu: target first, driven last.
     const ids = await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const a = api.addPrimitive("sphere", { position: [-80, 20, 0], dimensions: [10, 10, 10] }); const b = api.addPrimitive("box", { position: [-40, 20, 0], dimensions: [6, 6, 6] }); api.selectIds([a.id, b.id]); return [a.id, b.id]; });
-    await runMenu("Point Constraint");
+    await runMenu("Point constraint");
     await page.evaluate(id => { const api = window.ContinuumCreatorAPI; api.replaceObject(id, { ...api.objectById(id), position: [-80, 60, 0] }); }, ids[0]);
     const followed = await page.evaluate(id => window.ContinuumCreatorAPI.viewport().creatorScene.find(o => o.id === id).position, ids[1]);
     assert.deepEqual(followed.map(v => Math.round(v)), [-40, 60, 0], "constrained box keeps its offset and follows");
@@ -1171,6 +1171,136 @@ test("Continuum UI", { skip: !playwright && "Playwright is not installed (run np
     const fit = await page.evaluate(() => { const a = document.querySelector(".drawingArtboard").getBoundingClientRect(), v = document.getElementById("drawingViewport").getBoundingClientRect(); return { dx: (a.left + a.right) / 2 - (v.left + v.right) / 2, dy: (a.top + a.bottom) / 2 - (v.top + v.bottom) / 2, inside: a.left >= v.left - 1 && a.right <= v.right + 1 }; });
     assert.ok(Math.abs(fit.dx) < 2 && Math.abs(fit.dy) < 2 && fit.inside, `artboard centered after Fit: ${JSON.stringify(fit)}`);
     assert.equal(await page.$$eval(".drawingQuickNav", n => n.filter(x => getComputedStyle(x).display !== "none").length), 0, "single zoom bar");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("everyday tools: find, save, copy and paste, nudge, right-click, hide, lock and rename", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    const scene = () => page.evaluate(() => window.ContinuumCreatorAPI.scene());
+    const id = await page.evaluate(() => window.ContinuumCreatorAPI.addPrimitive("box", { dimensions: [40, 20, 30] }).id);
+    assert.deepEqual((await scene())[0].position, [0, 10, 0], "a first shape stands on the ground in the middle");
+    await page.mouse.click(800, 985);
+
+    await page.keyboard.press("Control+c"); await page.keyboard.press("Control+v");
+    let rows = await scene();
+    assert.equal(rows.length, 2); assert.notEqual(rows[1].id, id); assert.deepEqual(rows[1].position, [10, 10, 10]);
+    await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowRight"); await page.keyboard.press("Shift+ArrowUp"); await page.keyboard.press("PageUp");
+    assert.deepEqual((await scene())[1].position, [12, 11, 0]);
+    await page.keyboard.press("Control+z");
+    assert.deepEqual((await scene())[1].position, [10, 10, 10], "a run of nudges is one undo");
+    await page.keyboard.press("Control+x");
+    assert.equal((await scene()).length, 1);
+    await page.keyboard.press("Control+v");
+    assert.deepEqual((await scene())[1].position, [10, 10, 10], "cut then paste puts it back where it was");
+    await page.keyboard.press("h");
+    assert.equal((await scene())[1].visible, false);
+    await page.keyboard.press("Shift+H");
+    assert.equal((await scene())[1].visible, true);
+
+    // Right-click selects the part under the pointer; a right-drag still pans.
+    await page.evaluate(first => { const api = window.ContinuumCreatorAPI; api.selectIds([]); api.viewport().fit(); }, id);
+    await page.waitForTimeout(200);
+    const view = await page.locator("#designCanvas").boundingBox(), middle = [view.x + view.width / 2, view.y + view.height / 2];
+    await page.mouse.click(...middle, { button: "right" });
+    await page.waitForSelector("#everydayMenu");
+    assert.equal(await page.evaluate(() => window.ContinuumCreatorAPI.selectedIds().length), 1);
+    await page.click('#everydayMenu button:has-text("Lock")');
+    assert.equal((await scene()).filter(row => row.locked).length, 1);
+    await page.mouse.move(...middle); await page.mouse.down({ button: "right" }); await page.mouse.move(middle[0] + 60, middle[1] + 20, { steps: 4 }); await page.mouse.up({ button: "right" });
+    await page.waitForTimeout(100);
+    assert.equal(await page.$("#everydayMenu"), null);
+
+    // Rename in the parts list.
+    await page.evaluate(() => document.querySelector("#toolObjects").click());
+    await page.dblclick(`[data-object-row="${id}"] .objectName`);
+    await page.fill(".objectRename", "Base plate"); await page.keyboard.press("Enter");
+    assert.equal((await scene())[0].name, "Base plate");
+
+    // One press saves; nothing is left to approve.
+    await page.keyboard.press("Control+s");
+    await page.waitForFunction(() => !window.ContinuumCreatorAPI.hasUnsaved());
+    assert.equal((await page.textContent("#guidedNext")).trim(), "Saved");
+
+    // Ctrl+K finds a tool by an everyday word and opens the studio it lives in.
+    await page.keyboard.press("Control+k"); await page.keyboard.type("drill a hole");
+    assert.match(await page.textContent("#everydayOverlay .etRow.active"), /^Hole/);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.$("#everydayOverlay"), null);
+    await page.keyboard.press("Control+k"); await page.keyboard.type("canvas width");
+    assert.match(await page.textContent("#everydayOverlay .etRow.active"), /Draw/);
+    await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => document.body.dataset.activeStudio), "draw");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("unsaved work is offered back after the page closes", async () => {
+    const { page, context, errors } = await openPage();
+    page.on("dialog", dialog => dialog.accept());
+    const before = await page.evaluate(() => window.ContinuumCreatorAPI.scene().length);
+    assert.equal(await page.$("#recoveryBanner"), null);
+    await openStudio(page, "main-3d");
+    await page.evaluate(() => { window.ContinuumCreatorAPI.addPrimitive("cone", { name: "Lost cone" }); return window.ContinuumEveryday.keepDraft(); });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForSelector("#recoveryBanner");
+    assert.equal(await page.evaluate(() => window.ContinuumCreatorAPI.scene().length), before);
+    await page.click("#recoveryBanner [data-restore]");
+    await page.waitForFunction(n => window.ContinuumCreatorAPI.scene().length === n + 1, before);
+    assert.ok(await page.evaluate(() => window.ContinuumCreatorAPI.scene().some(row => row.name === "Lost cone") && window.ContinuumCreatorAPI.hasUnsaved()));
+    await page.keyboard.press("Control+s");
+    await page.waitForFunction(() => !window.ContinuumCreatorAPI.hasUnsaved());
+    await page.evaluate(() => window.ContinuumEveryday.keepDraft());
+    await page.reload({ waitUntil: "networkidle" }); await page.waitForTimeout(1200);
+    assert.equal(await page.$("#recoveryBanner"), null, "saved work is not offered again");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("menus show only working tools, screw holes cut to size, and the print check reads the model", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    assert.equal(await page.$$eval(".csm-item.planned", nodes => nodes.length), 0);
+    assert.deepEqual(await page.$$eval(".csm-menu", nodes => nodes.filter(n => !n.querySelector(".csm-item")).map(n => n.textContent)), [], "no empty menus");
+    await page.evaluate(() => { localStorage.setItem("continuum.preferences.v1", JSON.stringify({ showPlanned: true })); window.ContinuumProfessionalStudioMenus.refresh(); });
+    assert.ok(await page.$$eval(".csm-item.planned", nodes => nodes.length) > 50, "Preferences can show the rest");
+    await page.evaluate(() => { const api = window.ContinuumCreatorAPI; const box = api.addPrimitive("box", { dimensions: [40, 20, 30], position: [0, 10, 200] }); api.mutateScene(rows => rows.forEach(row => { if (row.id !== box.id) row.visible = false; }), { selection: [box.id] }); });
+    await page.click("#toolHole");
+    await page.selectOption("#holeScrew", "m5"); await page.selectOption("#holeHead", "counterbore");
+    assert.deepEqual(await page.evaluate(() => ["holeDiameter", "holeHeadDiameter", "holeHeadDepth"].map(id => Number(document.getElementById(id).value))), [5.5, 10, 5.4]);
+    await page.click("#holeCut");
+    const feature = await page.evaluate(() => window.ContinuumCreatorAPI.selectedObjects()[0].feature);
+    assert.equal(feature.head.type, "counterbore"); assert.equal(feature.diameter_mm, 5.5);
+    await page.evaluate(() => window.ContinuumEveryday.run("print-check"));
+    const report = await page.textContent("#everydayOverlay");
+    assert.match(report, /40 × 30 × 20 mm/); assert.match(report, /model is sealed/); assert.match(report, /fits a 220/);
+    await page.fill('[data-bed="0"]', "30"); await page.fill('[data-bed="1"]', "30");
+    assert.match(await page.textContent("#everydayOverlay"), /too big/);
+    await page.keyboard.press("Escape");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("a sketch saves to a file, clears, and opens again; a drawing prints", async () => {
+    const { page, context, errors } = await openPage();
+    await openStudio(page, "main-3d");
+    await page.evaluate(() => document.querySelector('[data-scene-command="sketch-ground"]')?.click() ?? null);
+    await page.evaluate(() => { const studio = window.ContinuumSketchStudio.instance; if (!studio.isOpen()) studio.open({ open_plane: true, label: "Ground", center: [0, 0, 0], normal: [0, 1, 0] }); studio.addEntity({ type: "circle", c: [0, 0], r: 12 }); });
+    const [file] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => window.ContinuumEveryday.run("sketch-save"))]);
+    assert.match(file.suggestedFilename(), /\.sketch\.json$/);
+    const saved = await file.path();
+    await page.evaluate(() => window.ContinuumEveryday.run("sketch-new"));
+    assert.equal(await page.evaluate(() => window.ContinuumSketchStudio.instance.sketch.entities.length), 0);
+    await page.evaluate(() => window.ContinuumEveryday.run("sketch-open"));
+    await page.setInputFiles("#sketchFileInput", saved);
+    await page.waitForFunction(() => window.ContinuumSketchStudio.instance.sketch.entities.length === 1);
+    assert.equal(await page.evaluate(() => window.ContinuumSketchStudio.instance.sketch.entities[0].r), 12);
+    const printed = await page.evaluate(async () => {
+      let html = "", printed = 0; window.open = () => ({ document: { write: text => { html += text; }, close() {} }, focus() {}, print() { printed += 1; } });
+      window.ContinuumEveryday.run("draw-print"); await new Promise(done => setTimeout(done, 400)); return { html: html.slice(0, 2000), printed };
+    });
+    assert.equal(printed.printed, 1); assert.match(printed.html, /<svg/);
     assert.deepEqual(errors, []);
     await context.close();
   });

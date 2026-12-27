@@ -23,12 +23,12 @@ function implementedPaths(profileId) {
 }
 
 test("every owner guide names working menu commands", () => {
-  const main = implementedPaths("main-3d"), sketch = implementedPaths("sketch");
+  const main = implementedPaths("main-3d");
   const missing = [];
   for (const guide of GUIDES) {
     assert.ok(guide.title && guide.steps.length >= 2, guide.id);
     for (const p of guide.menu) if (!main.has(p)) missing.push(`${guide.id}: ${p}`);
-    for (const p of guide.menu_paths_in_studio?.sketch || []) if (!sketch.has(p)) missing.push(`${guide.id}: sketch ${p}`);
+    for (const [studio, paths] of Object.entries(guide.menu_paths_in_studio || {})) { const known = implementedPaths(studio); for (const p of paths) if (!known.has(p)) missing.push(`${guide.id}: ${studio} ${p}`); }
   }
   assert.deepEqual(missing, []);
   assert.ok(GUIDES.some(g => g.id === "custom-shape"), "the custom-shape (pen tool) workflow is taught");
@@ -79,4 +79,30 @@ test("scene documents merge into a project: ids that clash are renamed along wit
   assert.throws(() => T.mergeSceneDocument([], { scene: [{ id: "x", primitive: "teapot" }] }), /unknown shape/);
   assert.throws(() => T.mergeSceneDocument([], { nope: 1 }), /not a Continuum scene/);
   assert.throws(() => T.mergeSceneDocument([], [{ id: "x", primitive: "box", position: [0, "a", 0] }]), /invalid position/);
+});
+
+test("every menu in every studio has a guide, and guide text names real tools", () => {
+  const covers = GUIDES.flatMap(guide => guide.covers || []), uncovered = new Set(), used = new Set();
+  const commands = listCommands(readEmbeddedProfiles()).filter(row => row.item.status === "implemented");
+  for (const row of commands) {
+    const hit = covers.find(prefix => `${row.profile}/${row.path}`.startsWith(prefix + " › "));
+    if (hit) used.add(hit); else uncovered.add(`${row.profile}/${row.path.split(" › ").slice(0, -1).join(" › ")}`);
+  }
+  assert.deepEqual([...uncovered], []);
+  assert.deepEqual(covers.filter(prefix => !used.has(prefix)), [], "no guide covers a menu that is gone");
+  assert.equal(new Set(GUIDES.map(guide => guide.id)).size, GUIDES.length);
+});
+
+test("Sentra makes screw holes with heads, on every axis and side", () => {
+  const CSG = require(path.join(DIR, "csg-engine.js")), { triangleBounds } = require(path.join(DIR, "everyday-tools.js"));
+  const build = hole => { const { scene } = applyPlan([], { units: "mm", ops: [{ op: "add", id: "b", primitive: "plate", size: [40, 20, 30], at: [0, 10, 0] }, ...(hole ? [{ op: "hole", id: "h", target: "b", at: [0, 10, 0], ...hole }] : [])] }); const sealed = CSG.watertightTriangles(CSG.sceneGeometry(scene)); assert.ok(sealed.integrity.watertight, JSON.stringify(hole)); return triangleBounds(sealed.triangles).volume; };
+  const [bore, sink, cap, depth] = CSG.SCREW_SIZES.m5, disc = d => Math.PI * d * d / 4;
+  for (const [axis, length] of [["x", 40], ["y", 20], ["z", 30]]) for (const from of ["high", "low"]) {
+    const tall = (sink - bore) / 2, cone = tall / 3 * (disc(sink) + disc(bore) + Math.sqrt(disc(sink) * disc(bore)));
+    const flat = 24000 - build({ screw: "m5", head: "countersink", axis, from }), pocket = 24000 - build({ screw: "M5", head: "counterbore", axis, from });
+    assert.ok(Math.abs(flat / (disc(bore) * (length - tall) + cone) - 1) < .02, `${axis} ${from} countersink ${flat}`);
+    assert.ok(Math.abs(pocket / (disc(bore) * (length - depth) + disc(cap) * depth) - 1) < .02, `${axis} ${from} counterbore ${pocket}`);
+  }
+  assert.throws(() => build({ screw: "m99" }), /Unknown screw/);
+  assert.throws(() => build({ diameter: 8, head: { type: "countersink", diameter: 6 } }), /wider/);
 });

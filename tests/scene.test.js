@@ -132,9 +132,9 @@ test("documentation is generated from the live menus and every Help docs item wo
   assert.ok(rigging.sections.some(s => s.title.startsWith("Rigging › Skeleton")));
   assert.ok(!rigging.sections.some(s => s.title.startsWith("Modeling")));
   const docItems = [];
-  const walk = items => { for (const item of items || []) { if (item.children) walk(item.children); else if (/Documentation/.test(item.label || "")) docItems.push(item); } };
+  const walk = items => { for (const item of items || []) { if (item.children) walk(item.children); else if (/every tool/i.test(item.label || "")) docItems.push(item); } };
   for (const p of Object.values(profiles)) { for (const m of [...(p.persistent_menus || []), ...(p.menus || [])]) walk(m.items); for (const ms of Object.values(p.menu_sets || {})) for (const m of ms) walk(m.items); }
-  assert.ok(docItems.length >= 10);
+  assert.ok(docItems.length >= 6);
   assert.deepEqual(docItems.filter(i => i.status !== "implemented").map(i => i.label), []);
 });
 

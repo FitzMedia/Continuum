@@ -28,6 +28,10 @@ body :is(button,input,select,textarea,summary,a,[tabindex]):focus-visible{outlin
 *::-webkit-scrollbar-thumb:hover{background-color:var(--muted)}
 input[type=range],input[type=checkbox],input[type=radio]{accent-color:rgb(var(--accent-rgb))!important}
 
+body .homeTour{margin-top:12px;padding:4px 0;border:0;background:none;color:rgb(var(--accent-rgb));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.floatingToolIntro b{display:block;color:var(--text);font-size:13px;margin-bottom:3px}
+.mechanicalField.hidden{display:none!important}
+
 /* ---------- Header ---------- */
 .topbar{background:rgb(var(--bg1-rgb))!important;border-bottom:1px solid rgb(var(--bg0-rgb))!important;backdrop-filter:none!important;padding:0 12px!important}
 .brand{gap:9px!important}

@@ -53,7 +53,7 @@
 .shellTab[aria-selected="true"]:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:var(--signal,rgb(var(--accent-rgb)))}
 .shellTab:focus-visible,.shellIconButton:focus-visible,.shellProject:focus-visible{outline:2px solid var(--signal,rgb(var(--accent-rgb)));outline-offset:-2px}
 .topbar>.topStatus{gap:6px!important}
-.topbar>.topStatus>*:not(#coreBadge):not(.shellMore){display:none!important}
+.topbar>.topStatus>*:not(#coreBadge):not(.shellMore):not(.shellFind){display:none!important}
 #coreBadge.shellSentra{height:30px;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:8px;border:1px solid rgb(var(--accent-rgb) / 0.35);background:rgb(var(--accent-rgb) / 0.07);color:var(--text);font:600 13px/1 var(--font);letter-spacing:0;text-transform:none}
 #coreBadge.shellSentra:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--signal,rgb(var(--accent-rgb)));box-shadow:0 0 8px rgb(var(--accent-rgb) / 0.6)}
 .shellMore{position:relative}

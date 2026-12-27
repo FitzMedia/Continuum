@@ -2,6 +2,37 @@
 
 Release notes, newest first. The first part is the release history; the second part keeps the detailed notes that used to ship as `CONTINUUM SYSTEM/RUNTIME.txt`.
 
+## Unreleased: easier to use
+
+**Find, save, undo mistakes**
+- New: Find a tool (Ctrl+K, or the button in the header). Type what you want in everyday words, such as "screw hole" or "fillet". It opens the right studio and runs the tool.
+- Saving is one press (Ctrl+S or the Save button). The checks, approval and project package are still there, in File › Check and package design.
+- New: a recovery copy of unsaved work every two seconds, offered again after a crash or an accidental close.
+- New: cut, copy and paste (also between projects), arrow-key nudge, hide, show, lock, zoom to selection, and a right-click menu on parts.
+- New: Quick tour, from Home and the Help menu.
+
+**Menus**
+- Rebuilt and renamed in plain words, in the same order in every studio. Tools that are not built yet are hidden; Preferences can show them.
+- Built from the hidden list: sketch New, Open and Save, and Print in Draw. New: Space out heights and front to back.
+- Keyboard shortcuts you changed yourself for a renamed tool go back to the default. Set them again in Help › Keyboard shortcuts.
+
+**Panels**
+- Hole: screw sizes (M2 to M10, #4 to 1/4 in), countersunk heads and cap head pockets.
+- New: Check for printing. Size, volume, PLA weight, gaps, bed contact, overhangs, and whether it fits your printer.
+- Parts list: rename, hide, lock and delete on each row. Import and export, Repeat, Combine and the inspector are in plain words.
+- New shapes stand on the ground beside what is there, instead of floating.
+
+**Sentra**
+- 20 new guides, so every menu in every studio has one, including what moved in this update.
+- She can make screw holes with countersunk or cap heads, and her check reports bed contact, overhangs and PLA weight.
+
+**Fixed**
+- Parts and grid lines showing through each other when zoomed in.
+- Fit left the model off-center.
+- Drop to ground put turned parts at the wrong height.
+- Blueprints and DXF drew the triangles inside flat faces. They now show corners and outlines only.
+- New file: `everyday-tools.js`.
+
 ## Unreleased: printing, extrude and a new look
 
 **Printing**

@@ -196,8 +196,8 @@ test("Sentra builds a featured part over the signed link and sees the tool catal
   for (const op of ["camera", "light", "key", "timeline", "skeleton", "constrain", "freeze", "combine", "bind"]) {
     assert.ok(caps.ops.includes(op) && caps.op_reference[op], `Sentra knows the ${op} op`);
   }
-  assert.ok(caps.owner_guides.some(g => g.id === "custom-shape" && g.steps.some(step => /Sketch on Face/.test(step))), "Sentra can teach the custom-shape workflow");
-  assert.ok(caps.tool_catalog.studios["main-3d"].some(path => /Rigging › Skin › Bind Skin/.test(path)));
+  assert.ok(caps.owner_guides.some(g => g.id === "custom-shape" && g.steps.some(step => /Sketch on a part/.test(step))), "Sentra can teach the custom-shape workflow");
+  assert.ok(caps.tool_catalog.studios["main-3d"].some(path => /Rigging › Skin › Bind skin/.test(path)));
   const draft = await client.call("create_draft", { project_id: projectId, title: "Lid", request: "lid with a hex boss and a slot" });
   const built = await client.call("apply_plan", { project_id: projectId, branch_id: draft.branch_id, plan: FEATURE_PLAN, replace: true });
   assert.equal(built.facts.integrity.watertight, true, "the featured part is sealed");
